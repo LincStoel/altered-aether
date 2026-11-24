@@ -1,0 +1,348 @@
+/*
+ * Altered Aether
+ * Copyright (C) 2026 Linc Stoel
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If not, see
+ * <https://www.gnu.org/licenses/>.
+ */
+package com.linc.alteredaether.gametest;
+
+import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.block.GolemTabletBlock;
+import com.linc.alteredaether.entity.golem.GolemMode;
+import com.linc.alteredaether.entity.golem.GolemNetworks;
+import com.linc.alteredaether.entity.golem.GolemSorter;
+import com.linc.alteredaether.entity.golem.GolemStorage;
+import com.linc.alteredaether.entity.golem.GolemTabletView;
+import com.linc.alteredaether.entity.golem.GolemTablets;
+import com.linc.alteredaether.entity.golem.GravititeGolem;
+import com.linc.alteredaether.registry.AARegistries;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Golem tablets: linked with the pebble (not counted among the links), unlinked when broken; with one, the network's
+ * priority list decides which chests fill first, in tidy mode (within a family) and in compact mode (the network
+ * packs to the top of the list); without one, the network sorts as before. A family spread over chests is chained,
+ * and the list outlives the network being worked out again.
+ */
+@GameTestHolder(AlteredAether.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GolemTabletTests {
+    private static final BlockPos HOME = new BlockPos(16, 2, 16);
+    private static final BlockPos TABLET = new BlockPos(16, 2, 22);
+
+    private GolemTabletTests() {
+    }
+
+    private static void floor(GameTestHelper helper) {
+        for (int x = 1; x < 40; x++) {
+            for (int z = 1; z < 40; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    private static GravititeGolem golem(GameTestHelper helper, BlockPos at) {
+        return helper.spawn(AARegistries.GRAVITITE_GOLEM.get(), Vec3.atBottomCenterOf(at));
+    }
+
+    private static FakePlayer player(GameTestHelper helper, String name) {
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+        player.moveTo(helper.absoluteVec(new Vec3(14, 2, 14)));
+        helper.getLevel().addNewPlayer(player);
+        return player;
+    }
+
+    private static BaseContainerBlockEntity chest(GameTestHelper helper, BlockPos pos, ItemStack... stacks) {
+        helper.setBlock(pos, Blocks.CHEST);
+        BaseContainerBlockEntity chest = (BaseContainerBlockEntity) helper.getBlockEntity(pos);
+        for (int i = 0; i < stacks.length; i++) {
+            chest.setItem(i, stacks[i]);
+        }
+        return chest;
+    }
+
+    private static ItemStack[] stacks(Item item, int count) {
+        ItemStack[] stacks = new ItemStack[count];
+        for (int i = 0; i < count; i++) {
+            stacks[i] = new ItemStack(item, 64);
+        }
+        return stacks;
+    }
+
+    private static int count(BaseContainerBlockEntity container, Item item) {
+        int n = 0;
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            if (container.getItem(slot).is(item)) {
+                n += container.getItem(slot).getCount();
+            }
+        }
+        return n;
+    }
+
+    /** A tablet hung on a stone wall, facing north. */
+    private static void tablet(GameTestHelper helper) {
+        helper.setBlock(TABLET.south(), Blocks.STONE);
+        BlockState state = AARegistries.GOLEM_TABLET.get().defaultBlockState()
+                .setValue(GolemTabletBlock.FACE, AttachFace.WALL).setValue(GolemTabletBlock.FACING, Direction.NORTH);
+        helper.setBlock(TABLET, state);
+    }
+
+    private static GolemNetworks.Net net(GameTestHelper helper, GravititeGolem golem) {
+        GolemNetworks.Net net = GolemNetworks.get(helper.getLevel()).netOf(golem.getUUID());
+        helper.assertTrue(net != null, "the golem has no network");
+        return net;
+    }
+
+    private static void link(GameTestHelper helper, GravititeGolem golem, BlockPos... positions) {
+        ServerLevel level = helper.getLevel();
+        GolemNetworks networks = GolemNetworks.get(level);
+        GolemNetworks.Net net = net(helper, golem);
+        List<BlockPos> linked = new ArrayList<>();
+        for (BlockPos pos : positions) {
+            BlockPos abs = helper.absolutePos(pos);
+            BlockPos partner = GolemStorage.partner(level, abs);
+            helper.assertTrue(networks.link(net, abs, partner, p -> GolemStorage.inventoryKey(level, p))
+                    == GolemNetworks.LinkResult.LINKED, "couldn't link " + pos);
+            linked.add(abs);
+        }
+        GolemSorter.linked(level, net, linked);
+    }
+
+    private static void linkTablet(GameTestHelper helper, GravititeGolem golem) {
+        GolemNetworks.Net net = net(helper, golem);
+        helper.assertTrue(GolemNetworks.get(helper.getLevel()).toggleTablet(net, helper.absolutePos(TABLET))
+                == GolemNetworks.LinkResult.LINKED, "couldn't link the tablet");
+    }
+
+    private static long key(GameTestHelper helper, BlockPos pos) {
+        return GolemStorage.inventoryKey(helper.getLevel(), helper.absolutePos(pos));
+    }
+
+    /** Puts the chests at {@code positions} in that order at the top of the list, and sorts everything. */
+    private static void order(GameTestHelper helper, GravititeGolem golem, BlockPos... positions) {
+        ServerLevel level = helper.getLevel();
+        GolemNetworks networks = GolemNetworks.get(level);
+        GolemNetworks.Net net = net(helper, golem);
+        GolemTablets.order(level, networks, net);
+        for (int i = positions.length - 1; i >= 0; i--) {
+            List<Long> now = GolemTablets.order(level, networks, net);
+            networks.reorder(net, List.of(key(helper, positions[i])), now.getFirst());
+        }
+        GolemSorter.requestFullSort(level, net);
+    }
+
+    private static void assertSettled(GameTestHelper helper, GravititeGolem golem) {
+        GolemSorter.Report report = GolemSorter.report(helper.getLevel(), net(helper, golem));
+        helper.assertTrue(!report.waiting() && report.status() == GolemSorter.Status.SORTED, "not done yet: " + report);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aPebbleLinksATabletWithoutCountingIt(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12);
+        chest(helper, a);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-linker");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            link(helper, golem, a);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLOWSTONE_DUST));
+            golem.interact(player, InteractionHand.MAIN_HAND);
+            ItemStack pebble = ItemStack.EMPTY;
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                if (player.getInventory().getItem(slot).is(AARegistries.STORAGE_PEBBLE.get())) {
+                    pebble = player.getInventory().getItem(slot).copy();
+                    player.getInventory().setItem(slot, ItemStack.EMPTY);
+                }
+            }
+            helper.assertTrue(!pebble.isEmpty(), "the golem gave no pebble");
+            player.setItemInHand(InteractionHand.MAIN_HAND, pebble);
+            BlockPos abs = helper.absolutePos(TABLET);
+            player.gameMode.useItemOn(player, helper.getLevel(), pebble, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(abs), Direction.NORTH, abs, false));
+            GolemNetworks.Net net = net(helper, golem);
+            helper.assertTrue(net.tablets().contains(abs), "the pebble didn't link the tablet");
+            helper.assertTrue(net.links().size() == 1, "the tablet counted as a link");
+            player.gameMode.useItemOn(player, helper.getLevel(), pebble, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(abs), Direction.NORTH, abs, false));
+            helper.assertTrue(!net.hasTablet(), "the pebble didn't unlink the tablet");
+            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void breakingATabletUnlinksIt(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        tablet(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            linkTablet(helper, golem);
+            helper.assertTrue(net(helper, golem).hasTablet(), "not linked");
+            helper.destroyBlock(TABLET);
+            helper.assertTrue(!net(helper, golem).hasTablet(), "a broken tablet stayed linked");
+            helper.assertTrue(GolemNetworks.get(helper.getLevel()).netOfTablet(helper.absolutePos(TABLET)) == null,
+                    "the tablet's place still names a network");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aTabletFallsWithoutItsWall(GameTestHelper helper) {
+        floor(helper);
+        tablet(helper);
+        helper.startSequence().thenIdle(2).thenExecute(() -> helper.setBlock(TABLET.south(), Blocks.AIR))
+                .thenIdle(2).thenExecute(() -> helper.assertBlockNotPresent(AARegistries.GOLEM_TABLET.get(), TABLET))
+                .thenSucceed();
+    }
+
+    /** Tidy: cobblestone fills two chests; the one first in the list is the one filled up. */
+    @GameTest(template = "arena", timeoutTicks = 1200)
+    public static void tidyFillsTheFirstChestInTheList(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12), b = new BlockPos(20, 2, 12);
+        BaseContainerBlockEntity first = chest(helper, a, stacks(Items.COBBLESTONE, 20));
+        BaseContainerBlockEntity second = chest(helper, b, stacks(Items.COBBLESTONE, 20));
+        tablet(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            link(helper, golem, a, b);
+            linkTablet(helper, golem);
+            order(helper, golem, b, a);
+        }).thenWaitUntil(() -> {
+            assertSettled(helper, golem);
+            helper.assertTrue(count(second, Items.COBBLESTONE) == 27 * 64,
+                    "the first chest in the list holds " + count(second, Items.COBBLESTONE));
+            helper.assertTrue(count(first, Items.COBBLESTONE) == 13 * 64, "the second holds " + count(first, Items.COBBLESTONE));
+        }).thenExecute(() -> {
+            // the two are chained, side by side in the list
+            GolemNetworks.Net net = net(helper, golem);
+            GolemTabletView.View view = GolemTabletView.build(helper.getLevel(), GolemNetworks.get(helper.getLevel()), net);
+            helper.assertTrue(view.chains().size() == 1 && view.chains().getFirst().size() == 2,
+                    "chains: " + view.chains());
+            helper.assertTrue(view.cards().size() == 2 && view.cards().getFirst().key() == key(helper, b),
+                    "the list isn't as ordered");
+        }).thenSucceed();
+    }
+
+    /** Compact: everything packs into the first chest in the list, even an empty one. */
+    @GameTest(template = "arena", timeoutTicks = 1200)
+    public static void compactPacksToTheTopOfTheList(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12), b = new BlockPos(20, 2, 12), c = new BlockPos(12, 2, 20);
+        BaseContainerBlockEntity first = chest(helper, a, stacks(Items.COBBLESTONE, 5));
+        BaseContainerBlockEntity top = chest(helper, b);
+        BaseContainerBlockEntity third = chest(helper, c, stacks(Items.DIRT, 3));
+        tablet(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            GolemNetworks.get(helper.getLevel()).setMode(net(helper, golem), GolemMode.COMPACT);
+            link(helper, golem, a, b, c);
+            linkTablet(helper, golem);
+            order(helper, golem, b, c, a);
+        }).thenWaitUntil(() -> {
+            assertSettled(helper, golem);
+            helper.assertTrue(count(top, Items.COBBLESTONE) == 5 * 64 && count(top, Items.DIRT) == 3 * 64,
+                    "the first chest in the list didn't take it all");
+            helper.assertTrue(first.isEmpty() && third.isEmpty(), "the rest aren't empty");
+        }).thenSucceed();
+    }
+
+    /** Without a tablet, compact empties the least-used chest into the others in use, never into an empty one. */
+    @GameTest(template = "arena", timeoutTicks = 1200)
+    public static void withoutATabletCompactIsAsBefore(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12), b = new BlockPos(20, 2, 12), c = new BlockPos(12, 2, 20);
+        BaseContainerBlockEntity first = chest(helper, a, stacks(Items.COBBLESTONE, 5));
+        BaseContainerBlockEntity empty = chest(helper, b);
+        BaseContainerBlockEntity third = chest(helper, c, stacks(Items.DIRT, 3));
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            GolemNetworks.get(helper.getLevel()).setMode(net(helper, golem), GolemMode.COMPACT);
+            link(helper, golem, a, b, c);
+            GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
+        }).thenWaitUntil(() -> {
+            assertSettled(helper, golem);
+            helper.assertTrue(empty.isEmpty(), "compact filled an empty chest without a tablet");
+            helper.assertTrue(count(first, Items.DIRT) == 3 * 64 && third.isEmpty(), "the least-used chest wasn't emptied");
+        }).thenSucceed();
+    }
+
+    /** The list outlives the network being worked out again: a second golem joining keeps it. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void theListOutlivesAGolemJoining(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12), b = new BlockPos(20, 2, 12), c = new BlockPos(12, 2, 20);
+        chest(helper, a);
+        chest(helper, b);
+        chest(helper, c);
+        tablet(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            link(helper, golem, a, b, c);
+            linkTablet(helper, golem);
+            order(helper, golem, c, a, b);
+            golem(helper, HOME.offset(4, 0, 0));
+        }).thenIdle(20).thenExecute(() -> {
+            GolemNetworks.Net net = net(helper, golem);
+            helper.assertTrue(net.members().size() == 2, "the second golem didn't join");
+            helper.assertTrue(net.hasTablet(), "the tablet was lost");
+            List<Long> order = GolemTablets.order(helper.getLevel(), GolemNetworks.get(helper.getLevel()), net);
+            helper.assertTrue(order.equals(List.of(key(helper, c), key(helper, a), key(helper, b))), "the order was lost: "
+                    + order);
+        }).thenSucceed();
+    }
+
+    /** A comparator reads a linked tablet as it reads the block under a golem: how full the network is. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void aTabletReadsHowFullTheNetworkIs(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12);
+        chest(helper, a, stacks(Items.COBBLESTONE, 27));
+        tablet(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos abs = helper.absolutePos(TABLET);
+            BlockState state = helper.getLevel().getBlockState(abs);
+            helper.assertTrue(state.getAnalogOutputSignal(helper.getLevel(), abs) == 0, "an unlinked tablet gives a signal");
+            link(helper, golem, a);
+            linkTablet(helper, golem);
+        }).thenIdle(20).thenExecute(() -> {
+            BlockPos abs = helper.absolutePos(TABLET);
+            int signal = helper.getLevel().getBlockState(abs).getAnalogOutputSignal(helper.getLevel(), abs);
+            helper.assertTrue(signal == 15, "a full network reads " + signal);
+        }).thenSucceed();
+    }
+}

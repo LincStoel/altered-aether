@@ -1,0 +1,1152 @@
+/*
+ * Altered Aether
+ * Copyright (C) 2026 Linc Stoel
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If not, see
+ * <https://www.gnu.org/licenses/>.
+ */
+package com.linc.alteredaether.client.golem;
+
+import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.entity.golem.GolemSelections;
+import com.linc.alteredaether.entity.golem.GolemTabletMenu;
+import com.linc.alteredaether.entity.golem.GolemTabletView;
+import com.linc.alteredaether.entity.golem.sort.PriorityList;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * A golem tablet's screen: its network's priority list, one card for each chest, first to fill first. A card shows the
+ * chest's block, what it is kept for, its name and where it is, how full it is, and anything wrong with it; hovering
+ * one shows what it holds. Chests that fill one after another (one family's, or sharing a pin) are chained: their
+ * cards sit together with links between them, and move together.
+ *
+ * <p>Drag a card to move it: it follows the cursor freely and the others make room. Within its chain it moves among
+ * the chain; dragged past the chain's ends, the whole chain comes along. A click picks the chest (or its chain) out in
+ * the world, as the Golem Chest Network screen picks items. The search box filters by name, what a chest is kept for,
+ * coordinates and contents; dragging still works on what it shows. The golems sort once the screen closes.
+ *
+ * <p>Drawn as the Golem Chest Network screen is: a vanilla-style window tinted towards the network's colour.
+ */
+public final class GolemTabletScreen extends AbstractContainerScreen<GolemTabletMenu> {
+    private static final String KEY = "gui." + AlteredAether.MOD_ID + ".golem_tablet.";
+    private static final String NETWORK_KEY = "gui." + AlteredAether.MOD_ID + ".golem_network.";
+    private static final ResourceLocation CHAIN = sprite("chain_link");
+    private static final ResourceLocation STUCK = sprite("stuck");
+    private static final ResourceLocation IN_USE = sprite("in_use");
+    private static final ResourceLocation CUT_OFF = sprite("cut_off");
+    private static final ResourceLocation REVERT = sprite("revert");
+
+    private static final int WIDTH = 220;
+    private static final int MARGIN = 8;
+    private static final int SEARCH_Y = 18;
+    private static final int BUTTON = 12;
+    private static final int LIST_Y = 34;
+    private static final int CARD_H = 24;
+    private static final int GAP = 4;
+    private static final int PITCH = CARD_H + GAP;
+    private static final int SCROLLBAR_WIDTH = 4;
+    private static final int CARD_W = WIDTH - MARGIN * 2 - SCROLLBAR_WIDTH - 2;
+    private static final int SCROLLBAR_X = MARGIN + CARD_W + 2;
+    private static final int FOOTER = BUTTON + 4;
+    private static final int BOTTOM = 7;
+    private static final int CHAIN_W = 5, CHAIN_H = 10;
+    /** How far the mouse must move with the button down before a press becomes a drag. */
+    private static final double DRAG_START = 3;
+    /** The most of the game window's height the screen takes. */
+    private static final float MAX_SHARE = 0.75F;
+    private static final int FLASH_TICKS = 6;
+    /** Strict chests' edge: the yellow their glow takes in the world. */
+    private static final int STRICT_EDGE = 0xFFE0B040;
+
+    /** One card shown: the chest, its chain (an index into the view's chains, or -1), and whether the search matched it. */
+    private record Row(GolemTabletView.Card card, int chain, boolean match) {
+        long key() {
+            return card.key();
+        }
+    }
+
+    private EditBox search;
+    private Button revertButton;
+    private GolemNetworkScreen.Style style;
+    private int listHeight = CARD_H;
+    private int tallest;
+
+    /** The cards in the order shown (the server's, or this screen's own while a move is on its way). */
+    private List<GolemTabletView.Card> cards = List.of();
+    private List<List<Long>> chains = List.of();
+    private final Map<Long, Integer> chainOf = new HashMap<>();
+    private List<Row> rows = List.of();
+    private int listedReceived = -1;
+    private String listedFilter = "";
+    /** The order moved to here and sent, kept until the server's list (by its version) has moved on. */
+    @Nullable
+    private List<Long> pending;
+    private int pendingVersion = Integer.MIN_VALUE;
+
+    /** Where each card is drawn (content pixels from the list's top), easing towards where it belongs. */
+    private final Map<Long, Float> shownY = new HashMap<>();
+    private long lastFrame = Util.getMillis();
+    private double scroll;
+    private boolean draggingScrollbar;
+
+    // a press on a card, and the drag it may become
+    @Nullable
+    private Row pressed;
+    private double pressX, pressY;
+    private boolean dragging;
+    /** What is dragged, in order: one card, or a whole chain. */
+    private List<Long> block = List.of();
+    /** Whether a chained card is dragged on its own, within its chain. */
+    private boolean withinChain;
+    /** Where the cursor holds the dragged block, from its top left. */
+    private double grabX, grabY;
+    /** Where the block would drop: an index among the shown cards not dragged. */
+    private int dropIndex;
+    private double mouseXNow, mouseYNow;
+
+    @Nullable
+    private Long lastPicked;
+    @Nullable
+    private Long flashed;
+    private int flashTicks;
+
+    public GolemTabletScreen(GolemTabletMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        style = GolemNetworkScreen.Style.of(menu.color().getTextureDiffuseColor());
+    }
+
+    private static ResourceLocation sprite(String name) {
+        return AlteredAether.id("golem_tablet/" + name);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Layout
+
+    @Override
+    protected void init() {
+        imageWidth = WIDTH;
+        tallest = 0;
+        resize();
+        super.init();
+        String text = search != null ? search.getValue() : "";
+        boolean focused = search != null && search.isFocused();
+        search = addRenderableWidget(new EditBox(font, 0, 0, CARD_W + SCROLLBAR_WIDTH + 2 - 5, BUTTON - 2,
+                Component.translatable(KEY + "search")));
+        search.setBordered(false);
+        search.setMaxLength(100);
+        search.setTextColor(0xFFFFFF);
+        search.setHint(Component.translatable(KEY + "search").withStyle(ChatFormatting.GRAY));
+        search.setValue(text);
+        search.setFocused(focused);
+        revertButton = addRenderableWidget(new GolemNetworkScreen.SpriteButton(BUTTON, BUTTON, () -> REVERT,
+                () -> style, button -> {
+                    menu.revert();
+                    pending = null;
+                }));
+        Component label = Component.translatable(KEY + "revert");
+        revertButton.setTooltip(Tooltip.create(Component.translatable(KEY + "revert.tooltip")));
+        revertButton.setMessage(label);
+        resize();
+    }
+
+    /**
+     * Sizes the window to the list, up to three quarters of the game window; its top stays put as it shrinks, and it is
+     * centred again when it grows past its tallest.
+     */
+    private void resize() {
+        int room = (int) (height * MAX_SHARE) - LIST_Y - FOOTER - BOTTOM;
+        int wanted = Math.max(CARD_H, rows.size() * PITCH - GAP);
+        listHeight = Math.max(CARD_H, Math.min(wanted, Math.max(CARD_H, room)));
+        imageHeight = LIST_Y + listHeight + FOOTER + BOTTOM;
+        leftPos = (width - imageWidth) / 2;
+        if (imageHeight > tallest) {
+            tallest = imageHeight;
+            topPos = (height - imageHeight) / 2;
+        }
+        if (search != null) {
+            search.setPosition(leftPos + MARGIN + 3, topPos + SEARCH_Y + 2);
+        }
+        if (revertButton != null) {
+            revertButton.setPosition(leftPos + WIDTH - MARGIN - BUTTON, topPos + LIST_Y + listHeight + 4);
+            revertButton.active = menu.preview() != GolemTabletMenu.PREVIEW_NONE;
+        }
+        scroll = Mth.clamp(scroll, 0, maxScroll());
+    }
+
+    private int listTop() {
+        return topPos + LIST_Y;
+    }
+
+    private int listLeft() {
+        return leftPos + MARGIN;
+    }
+
+    private double maxScroll() {
+        return Math.max(0, rows.size() * PITCH - GAP - listHeight);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The list
+
+    /** Lists the cards again if the server's list, this screen's own order or the search changed. */
+    private void relist() {
+        String filter = search == null ? "" : search.getValue();
+        boolean fresh = menu.received() != listedReceived;
+        if (!fresh && filter.equals(listedFilter)) {
+            return;
+        }
+        if (dragging && fresh) {
+            // nothing moves under the cursor: the new list waits for the drop
+            return;
+        }
+        if (fresh && pending != null && menu.view().version() != pendingVersion) {
+            pending = null;
+        }
+        listedReceived = menu.received();
+        listedFilter = filter;
+        GolemNetworkScreen.Style restyled = GolemNetworkScreen.Style.of(menu.color().getTextureDiffuseColor());
+        if (!restyled.equals(style)) {
+            style = restyled;
+        }
+        GolemTabletView.View view = menu.view();
+        chains = view.chains();
+        chainOf.clear();
+        for (int c = 0; c < chains.size(); c++) {
+            for (long key : chains.get(c)) {
+                chainOf.put(key, c);
+            }
+        }
+        cards = pending == null ? view.cards() : ordered(view.cards(), pending);
+        rows = rowsFor(cards, filter);
+    }
+
+    /** {@code cards} in the order {@code keys} gives (any it doesn't name after, as they were). */
+    private static List<GolemTabletView.Card> ordered(List<GolemTabletView.Card> cards, List<Long> keys) {
+        Map<Long, GolemTabletView.Card> byKey = new HashMap<>();
+        cards.forEach(card -> byKey.put(card.key(), card));
+        List<GolemTabletView.Card> out = new ArrayList<>(cards.size());
+        for (long key : keys) {
+            GolemTabletView.Card card = byKey.remove(key);
+            if (card != null) {
+                out.add(card);
+            }
+        }
+        for (GolemTabletView.Card card : cards) {
+            if (byKey.containsKey(card.key())) {
+                out.add(card);
+            }
+        }
+        return out;
+    }
+
+    /** The cards the search shows: those it matches, and whole chains where it matches one of them (the rest dimmed). */
+    private List<Row> rowsFor(List<GolemTabletView.Card> cards, String filter) {
+        Matcher matcher = Matcher.of(filter);
+        Set<Integer> matchedChains = new HashSet<>();
+        List<Boolean> matched = new ArrayList<>(cards.size());
+        for (GolemTabletView.Card card : cards) {
+            boolean match = matcher.test(card);
+            matched.add(match);
+            Integer chain = chainOf.get(card.key());
+            if (match && chain != null) {
+                matchedChains.add(chain);
+            }
+        }
+        List<Row> out = new ArrayList<>();
+        for (int i = 0; i < cards.size(); i++) {
+            GolemTabletView.Card card = cards.get(i);
+            int chain = chainOf.getOrDefault(card.key(), -1);
+            if (matched.get(i) || chain >= 0 && matchedChains.contains(chain)) {
+                out.add(new Row(card, chain, matched.get(i)));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What the search box matches: a card's name, what it is kept for (as saved, or in words), its coordinates (numbers
+     * typed in order: "120 64" matches x 120 and y 64, or y 120 and z 64, each number found within the coordinate), and
+     * what it holds (read as the Golem Chest Network screen reads it: {@code @mod}, {@code #tag} and the rest).
+     */
+    private record Matcher(String text, List<String> numbers, Predicate<ItemStack> items) {
+        static Matcher of(String filter) {
+            String text = filter.trim().toLowerCase(Locale.ROOT);
+            List<String> numbers = new ArrayList<>();
+            if (text.matches("[-0-9 ,]+")) {
+                for (String part : text.split("[ ,]+")) {
+                    if (!part.isEmpty()) {
+                        numbers.add(part);
+                    }
+                }
+            }
+            return new Matcher(text, numbers, ItemSearch.parse(filter));
+        }
+
+        boolean test(GolemTabletView.Card card) {
+            if (text.isEmpty()) {
+                return true;
+            }
+            if (card.name().getString().toLowerCase(Locale.ROOT).contains(text)
+                    || card.family().toLowerCase(Locale.ROOT).replace('_', ' ').contains(text)
+                    || card.pinned().toLowerCase(Locale.ROOT).contains(text)) {
+                return true;
+            }
+            if (!numbers.isEmpty()) {
+                String[] at = {Integer.toString(card.pos().getX()), Integer.toString(card.pos().getY()),
+                        Integer.toString(card.pos().getZ())};
+                for (int start = 0; start + numbers.size() <= at.length; start++) {
+                    boolean all = true;
+                    for (int j = 0; j < numbers.size() && all; j++) {
+                        all = at[start + j].contains(numbers.get(j));
+                    }
+                    if (all) {
+                        return true;
+                    }
+                }
+            }
+            for (ItemStack stack : card.contents()) {
+                if (items.test(stack)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** The keys of {@code row}'s chain in the order shown, or just its own. */
+    private List<Long> unitOf(Row row) {
+        if (row.chain() < 0) {
+            return List.of(row.key());
+        }
+        List<Long> unit = new ArrayList<>();
+        for (GolemTabletView.Card card : cards) {
+            if (chainOf.getOrDefault(card.key(), -1) == row.chain()) {
+                unit.add(card.key());
+            }
+        }
+        return unit;
+    }
+
+    private List<Long> order() {
+        List<Long> keys = new ArrayList<>(cards.size());
+        cards.forEach(card -> keys.add(card.key()));
+        return keys;
+    }
+
+    /** Moves {@code moved} before {@code before} (null: the bottom), here at once and on the server. */
+    private void move(List<Long> moved, @Nullable Long before) {
+        List<Long> keys = order();
+        if (!PriorityList.move(keys, moved, before)) {
+            return;
+        }
+        PriorityList.gather(keys, chains);
+        pending = keys;
+        pendingVersion = menu.view().version();
+        menu.reorder(moved, before);
+        cards = ordered(cards, keys);
+        rows = rowsFor(cards, listedFilter);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_ON, 1.6F, 0.25F));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Drawing
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        mouseXNow = mouseX;
+        mouseYNow = mouseY;
+        relist();
+        resize();
+        long now = Util.getMillis();
+        float dt = Math.min(0.1F, (now - lastFrame) / 1000F);
+        lastFrame = now;
+        if (dragging) {
+            autoscroll(mouseY, dt);
+            updateDrop();
+        }
+        ease(dt);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderCards(graphics, mouseX, mouseY);
+        renderFooter(graphics);
+        if (!dragging) {
+            renderHoverTooltip(graphics, mouseX, mouseY);
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        style.blit(graphics, GolemNetworkScreen.WINDOW, style.tint(), leftPos, topPos, imageWidth, imageHeight);
+        int x = leftPos + MARGIN, y = topPos + SEARCH_Y;
+        int x1 = x + CARD_W + SCROLLBAR_WIDTH + 2, y1 = y + BUTTON;
+        graphics.fill(x, y, x1, y1, style.field());
+        graphics.fill(x, y, x1 - 1, y + 1, style.engraveDark());
+        graphics.fill(x, y, x + 1, y1 - 1, style.engraveDark());
+        graphics.fill(x + 1, y1 - 1, x1, y1, style.engraveLight());
+        graphics.fill(x1 - 1, y + 1, x1, y1, style.engraveLight());
+        renderScrollbar(graphics);
+    }
+
+    private void renderScrollbar(GuiGraphics graphics) {
+        int x = leftPos + SCROLLBAR_X;
+        int y = listTop();
+        graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + listHeight, style.track());
+        double content = Math.max(1, rows.size() * PITCH - GAP);
+        int thumb = maxScroll() == 0 ? listHeight : Math.max(8, (int) (listHeight * listHeight / content));
+        int offset = maxScroll() == 0 ? 0 : (int) ((listHeight - thumb) * scroll / maxScroll());
+        graphics.fill(x, y + offset, x + SCROLLBAR_WIDTH, y + offset + thumb, style.shadow());
+        graphics.fill(x, y + offset, x + SCROLLBAR_WIDTH - 1, y + offset + thumb - 1, style.thumb());
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, GolemNetworkScreen.trimmed(font, title, imageWidth - MARGIN * 2), MARGIN, 6,
+                style.text(), false);
+        if (rows.isEmpty()) {
+            Component empty = Component.translatable(KEY + (menu.view().cards().isEmpty() ? "empty" : "no_match"));
+            graphics.drawString(font, empty, (imageWidth - font.width(empty)) / 2, LIST_Y + CARD_H / 2 - 4, style.text(),
+                    false);
+        }
+    }
+
+    /** Where each card belongs now: in order, with a gap where a dragged block would drop. */
+    private Map<Long, Float> targets() {
+        Map<Long, Float> targets = new HashMap<>();
+        int index = 0;
+        for (Row row : rows) {
+            if (dragging && block.contains(row.key())) {
+                continue;
+            }
+            if (dragging && index == dropIndex) {
+                index += block.size();
+            }
+            targets.put(row.key(), (float) (index * PITCH));
+            index++;
+        }
+        return targets;
+    }
+
+    private void ease(float dt) {
+        Map<Long, Float> targets = targets();
+        float k = Math.min(1, dt * 18);
+        for (Map.Entry<Long, Float> target : targets.entrySet()) {
+            Float shown = shownY.get(target.getKey());
+            shownY.put(target.getKey(), shown == null ? target.getValue() : shown + (target.getValue() - shown) * k);
+        }
+        shownY.keySet().retainAll(unionKeys(targets.keySet()));
+    }
+
+    private Set<Long> unionKeys(Set<Long> keys) {
+        Set<Long> out = new HashSet<>(keys);
+        out.addAll(block);
+        return out;
+    }
+
+    private void renderCards(GuiGraphics graphics, int mouseX, int mouseY) {
+        int left = listLeft();
+        int top = listTop();
+        graphics.enableScissor(left - 2, top, left + CARD_W + 2, top + listHeight);
+        Row hovered = dragging ? null : rowAt(mouseX, mouseY);
+        List<Row> shown = new ArrayList<>();
+        for (Row row : rows) {
+            if (!(dragging && block.contains(row.key()))) {
+                shown.add(row);
+            }
+        }
+        for (Row row : shown) {
+            int y = top + Math.round(shownY.getOrDefault(row.key(), 0F) - (float) scroll);
+            if (y + CARD_H < top || y > top + listHeight) {
+                continue;
+            }
+            renderCard(graphics, row, left, y, row == hovered);
+        }
+        // links between chained cards side by side
+        for (int i = 0; i + 1 < shown.size(); i++) {
+            Row a = shown.get(i), b = shown.get(i + 1);
+            if (a.chain() >= 0 && a.chain() == b.chain()) {
+                float ya = shownY.getOrDefault(a.key(), 0F), yb = shownY.getOrDefault(b.key(), 0F);
+                if (yb - ya <= PITCH + 1) {
+                    renderLinks(graphics, left, top + Math.round(ya - (float) scroll) + CARD_H);
+                }
+            }
+        }
+        graphics.disableScissor();
+        if (dragging) {
+            renderDragged(graphics);
+        }
+    }
+
+    /** The dragged card (or chain), under the cursor wherever it goes, over everything else. */
+    private void renderDragged(GuiGraphics graphics) {
+        int x = (int) Math.round(mouseXNow - grabX);
+        int y = (int) Math.round(mouseYNow - grabY);
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 300);
+        int height = block.size() * PITCH - GAP;
+        graphics.fill(x + 3, y + 3, x + CARD_W + 3, y + height + 3, 0x50000000);
+        for (int i = 0; i < block.size(); i++) {
+            Row row = rowOf(block.get(i));
+            if (row != null) {
+                renderCard(graphics, row, x, y + i * PITCH, false);
+            }
+            if (i + 1 < block.size()) {
+                renderLinks(graphics, x, y + i * PITCH + CARD_H);
+            }
+        }
+        graphics.pose().popPose();
+    }
+
+    @Nullable
+    private Row rowOf(long key) {
+        for (Row row : rows) {
+            if (row.key() == key) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    /** The links across the gap below a card at {@code bottom}, near both ends. */
+    private void renderLinks(GuiGraphics graphics, int left, int bottom) {
+        int y = bottom + GAP / 2 - CHAIN_H / 2;
+        graphics.blitSprite(CHAIN, left + 7, y, CHAIN_W, CHAIN_H);
+        graphics.blitSprite(CHAIN, left + CARD_W - 7 - CHAIN_W, y, CHAIN_W, CHAIN_H);
+    }
+
+    /**
+     * One card: raised in the window's tint; its pick's colour around it; a yellow edge if pinned; the chest's block,
+     * what it is kept for, its name and place, its place in the list, any trouble, and how full it is along the
+     * bottom. Greyed while not loaded, dimmed when only its chain matched the search.
+     */
+    private void renderCard(GuiGraphics graphics, Row row, int x, int y, boolean hovered) {
+        GolemTabletView.Card card = row.card();
+        int x1 = x + CARD_W, y1 = y + CARD_H;
+        graphics.fill(x, y, x1, y1, 0xFF000000 | style.slotTint());
+        graphics.fill(x, y, x1 - 1, y + 1, style.engraveLight());
+        graphics.fill(x, y, x + 1, y1 - 1, style.engraveLight());
+        graphics.fill(x + 1, y1 - 1, x1, y1, style.engraveDark());
+        graphics.fill(x1 - 1, y + 1, x1, y1, style.engraveDark());
+        if (card.has(GolemTabletView.STRICT)) {
+            graphics.fill(x + 1, y + 1, x + 3, y1 - 1, STRICT_EDGE);
+        }
+        GolemSelections.Pick pick = pickOf(card.key());
+        if (pick != null) {
+            GolemNetworkScreen.renderPickFrame(graphics, pick, x - 1, y - 1, CARD_W + 2, CARD_H + 2);
+        }
+        graphics.renderItem(card.icon(), x + 4, y + 4);
+        int textX = x + 24;
+        int right = x1 - 4;
+        String place = "#" + (indexOf(card.key()) + 1);
+        int placeW = font.width(place);
+        int dim = dim();
+        graphics.drawString(font, GolemNetworkScreen.trimmed(font, keptFor(card), right - placeW - 4 - textX), textX,
+                y + 4, style.text(), false);
+        graphics.drawString(font, place, right - placeW, y + 4, dim, false);
+        // the trouble marks, right to left
+        int markX = right;
+        if (!card.loaded()) {
+            Component notLoaded = Component.translatable(KEY + "not_loaded");
+            markX -= font.width(notLoaded);
+            graphics.drawString(font, notLoaded, markX, y + 13, dim, false);
+            markX -= 3;
+        }
+        for (int flag : new int[]{GolemTabletView.CUT_OFF, GolemTabletView.IN_USE, GolemTabletView.STUCK}) {
+            if (card.has(flag)) {
+                markX -= 5;
+                graphics.blitSprite(flag == GolemTabletView.STUCK ? STUCK : flag == GolemTabletView.IN_USE ? IN_USE : CUT_OFF,
+                        markX, y + 13, 5, 7);
+                markX -= 2;
+            }
+        }
+        Component where = Component.literal(card.name().getString() + "  " + card.pos().getX() + ", "
+                + card.pos().getY() + ", " + card.pos().getZ());
+        graphics.drawString(font, GolemNetworkScreen.trimmed(font, where, markX - 3 - textX), textX, y + 13, dim, false);
+        if (card.loaded() && card.fill() >= 0) {
+            int barY = y1 - 3;
+            graphics.fill(textX, barY, right, barY + 1, style.engraveDark());
+            int fill = Math.round((right - textX) * Mth.clamp(card.fill(), 0, 1));
+            if (fill > 0) {
+                graphics.fill(textX, barY, textX + fill, barY + 1, 0xFF000000 | barColor());
+            }
+        }
+        if (!card.loaded()) {
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x58505050);
+        } else if (!row.match()) {
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x70000000 | style.tint() & 0xFFFFFF);
+        }
+        if (flashTicks > 0 && flashed != null && flashed == card.key()) {
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x90FF3030);
+        }
+        if (hovered) {
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x30FFFFFF);
+        }
+    }
+
+    private int indexOf(long key) {
+        for (int i = 0; i < cards.size(); i++) {
+            if (cards.get(i).key() == key) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** The text colour for a card's second line: its first line's, faded into the window. */
+    private int dim() {
+        int text = style.text(), tint = style.slotTint();
+        int r = (int) Mth.lerp(0.45F, text >> 16 & 0xFF, tint >> 16 & 0xFF);
+        int g = (int) Mth.lerp(0.45F, text >> 8 & 0xFF, tint >> 8 & 0xFF);
+        int b = (int) Mth.lerp(0.45F, text & 0xFF, tint & 0xFF);
+        return r << 16 | g << 8 | b;
+    }
+
+    private int barColor() {
+        return GolemGlow.color(menu.color().getTextureDiffuseColor());
+    }
+
+    /** What a chest is kept for, as its card says it: its family's last word, the item pinned to it, or that it's free. */
+    private static Component keptFor(GolemTabletView.Card card) {
+        if (!card.pinned().isEmpty()) {
+            return Component.literal(card.pinned());
+        }
+        if (!card.family().isEmpty()) {
+            List<String> words = GolemNetworkScreen.familyWords(card.family());
+            return words.isEmpty() ? Component.translatable(NETWORK_KEY + "odds_and_ends") : Component.literal(words.getLast());
+        }
+        return Component.translatable(KEY + "free");
+    }
+
+    @Nullable
+    private GolemSelections.Pick pickOf(long key) {
+        for (GolemSelections.Pick pick : menu.picks()) {
+            if (pick.chests().contains(key)) {
+                return pick;
+            }
+        }
+        return null;
+    }
+
+    private void renderFooter(GuiGraphics graphics) {
+        int preview = menu.preview();
+        Component text = switch (preview) {
+            case GolemTabletMenu.PREVIEW_NONE -> null;
+            case GolemTabletMenu.PREVIEW_PENDING -> Component.translatable(KEY + "preview_pending");
+            case GolemTabletMenu.PREVIEW_UNKNOWN -> Component.translatable(KEY + "preview_unknown");
+            case 0 -> Component.translatable(KEY + "preview_none");
+            case 1 -> Component.translatable(KEY + "preview_one");
+            default -> Component.translatable(KEY + "preview", preview >= 512 ? "512+" : Integer.toString(preview));
+        };
+        if (text != null) {
+            FormattedCharSequence line = GolemNetworkScreen.trimmed(font, text, CARD_W - BUTTON - 6);
+            graphics.drawString(font, line, leftPos + MARGIN, topPos + LIST_Y + listHeight + 6, style.text(), false);
+        }
+    }
+
+    /** A card's tooltip: what it holds, as a shulker box shows it, under its name, with the rest of what it tells. */
+    private void renderHoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (overTitle(mouseX, mouseY)) {
+            graphics.renderComponentTooltip(font, List.of(Component.translatable(KEY + "help"),
+                    Component.translatable(KEY + "help.keys", TabletKeys.TOP.getTranslatedKeyMessage(),
+                            TabletKeys.BOTTOM.getTranslatedKeyMessage(), TabletKeys.UP.getTranslatedKeyMessage(),
+                            TabletKeys.DOWN.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            return;
+        }
+        Row row = rowAt(mouseX, mouseY);
+        if (row == null) {
+            return;
+        }
+        GolemTabletView.Card card = row.card();
+        List<Component> lines = new ArrayList<>();
+        lines.add(card.name());
+        if (!card.family().isEmpty()) {
+            List<String> words = GolemNetworkScreen.familyWords(card.family());
+            lines.add((words.isEmpty() ? Component.translatable(NETWORK_KEY + "odds_and_ends")
+                    : Component.literal(String.join(" › ", words))).withStyle(ChatFormatting.GRAY));
+        }
+        lines.add(Component.translatable(NETWORK_KEY + "at", card.pos().getX(), card.pos().getY(), card.pos().getZ())
+                .withStyle(ChatFormatting.DARK_GRAY));
+        if (!card.loaded()) {
+            lines.add(Component.translatable(KEY + "not_loaded").withStyle(ChatFormatting.GRAY));
+            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+            return;
+        }
+        lines.add(Component.translatable(KEY + "fill", Math.round(card.fill() * 100)).withStyle(ChatFormatting.GRAY));
+        if (card.has(GolemTabletView.STRICT)) {
+            lines.add(Component.translatable(KEY + "strict", card.pinned()).withStyle(ChatFormatting.YELLOW));
+        }
+        if (card.has(GolemTabletView.STUCK)) {
+            lines.add(Component.translatable(KEY + "stuck").withStyle(ChatFormatting.RED));
+        }
+        if (card.has(GolemTabletView.IN_USE)) {
+            lines.add(Component.translatable(KEY + "in_use").withStyle(ChatFormatting.GOLD));
+        }
+        if (card.has(GolemTabletView.CUT_OFF)) {
+            lines.add(Component.translatable(KEY + "cut_off").withStyle(ChatFormatting.RED));
+        }
+        if (row.chain() >= 0) {
+            lines.add(Component.translatable(KEY + "chained").withStyle(ChatFormatting.GRAY));
+        }
+        List<ItemStack> contents = card.contents();
+        if (contents.isEmpty()) {
+            lines.add(1, Component.translatable(KEY + "contents_empty").withStyle(ChatFormatting.DARK_GRAY));
+            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+            return;
+        }
+        List<ItemStack> shown = contents.size() > ContentsTooltip.MAX ? contents.subList(0, ContentsTooltip.MAX) : contents;
+        if (contents.size() > shown.size()) {
+            lines.add(1, Component.translatable(KEY + "contents_more", contents.size() - shown.size())
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
+        graphics.renderTooltip(font, lines, Optional.of(new ContentsTooltip(List.copyOf(shown))), mouseX, mouseY);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Finding things under the mouse
+
+    @Nullable
+    private Row rowAt(double mouseX, double mouseY) {
+        double x = mouseX - listLeft();
+        double y = mouseY - listTop();
+        if (x < 0 || x >= CARD_W || y < 0 || y >= listHeight) {
+            return null;
+        }
+        for (Row row : rows) {
+            float top = shownY.getOrDefault(row.key(), 0F) - (float) scroll;
+            if (y >= top && y < top + CARD_H) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    private boolean overTitle(double mouseX, double mouseY) {
+        return mouseX >= leftPos + MARGIN && mouseX < leftPos + MARGIN + font.width(title) && mouseY >= topPos + 4
+                && mouseY < topPos + 15;
+    }
+
+    private boolean overScrollbar(double mouseX, double mouseY) {
+        double x = mouseX - leftPos - SCROLLBAR_X;
+        double y = mouseY - listTop();
+        return x >= -1 && x < SCROLLBAR_WIDTH + 1 && y >= 0 && y < listHeight;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Dragging
+
+    private void startDrag() {
+        dragging = true;
+        Row row = pressed;
+        if (row == null) {
+            return;
+        }
+        withinChain = row.chain() >= 0;
+        block = List.of(row.key());
+        float top = shownY.getOrDefault(row.key(), 0F) - (float) scroll;
+        grabX = pressX - listLeft();
+        grabY = pressY - (listTop() + top);
+        dropIndex = restIndexOf(row.key());
+        search.setFocused(false);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.8F, 0.25F));
+    }
+
+    /** The shown cards not being dragged. */
+    private List<Row> rest() {
+        List<Row> rest = new ArrayList<>();
+        for (Row row : rows) {
+            if (!block.contains(row.key())) {
+                rest.add(row);
+            }
+        }
+        return rest;
+    }
+
+    private int restIndexOf(long key) {
+        int index = 0;
+        for (Row row : rows) {
+            if (row.key() == key) {
+                return index;
+            }
+            if (!block.contains(row.key())) {
+                index++;
+            }
+        }
+        return index;
+    }
+
+    /**
+     * Where the dragged block would drop, from where it is held: never inside another chain (it goes before or after
+     * that chain, whichever is nearer), and a chained card dragged alone stays within its chain until it is dragged
+     * past the chain's ends, when the whole chain comes along.
+     */
+    private void updateDrop() {
+        double blockTop = mouseYNow - grabY - listTop() + scroll;
+        List<Row> rest = rest();
+        int index = Mth.clamp((int) Math.round(blockTop / PITCH), 0, rest.size());
+        if (withinChain && pressed != null) {
+            int first = -1, last = -1;
+            for (int i = 0; i < rest.size(); i++) {
+                if (rest.get(i).chain() == pressed.chain()) {
+                    first = first < 0 ? i : first;
+                    last = i;
+                }
+            }
+            if (first >= 0 && (index < first || index > last + 1)) {
+                // past the chain's ends: the whole chain is dragged now, held where the card was in it
+                List<Long> unit = unitOf(pressed);
+                int at = unit.indexOf(pressed.key());
+                withinChain = false;
+                block = unit;
+                grabY += at * PITCH;
+                updateDrop();
+                return;
+            }
+            dropIndex = first < 0 ? index : Mth.clamp(index, first, last + 1);
+            return;
+        }
+        if (index > 0 && index < rest.size()) {
+            Row above = rest.get(index - 1), below = rest.get(index);
+            if (above.chain() >= 0 && above.chain() == below.chain()) {
+                int first = index - 1, last = index;
+                while (first > 0 && rest.get(first - 1).chain() == above.chain()) {
+                    first--;
+                }
+                while (last + 1 < rest.size() && rest.get(last + 1).chain() == above.chain()) {
+                    last++;
+                }
+                double mid = (first + last + 1) / 2.0;
+                index = blockTop / PITCH < mid ? first : last + 1;
+            }
+        }
+        dropIndex = index;
+    }
+
+    private void drop() {
+        List<Row> rest = rest();
+        Long before = dropIndex < rest.size() ? rest.get(dropIndex).key() : null;
+        List<Long> moved = block;
+        // the dropped cards settle from where they were let go
+        float top = (float) (mouseYNow - grabY - listTop() + scroll);
+        for (int i = 0; i < moved.size(); i++) {
+            shownY.put(moved.get(i), top + i * PITCH);
+        }
+        dragging = false;
+        block = List.of();
+        pressed = null;
+        move(moved, before);
+    }
+
+    private void cancelDrag() {
+        dragging = false;
+        block = List.of();
+        pressed = null;
+    }
+
+    private void autoscroll(double mouseY, float dt) {
+        double edge = 14;
+        double speed = 220 * dt;
+        if (mouseY < listTop() + edge) {
+            scroll = Mth.clamp(scroll - speed, 0, maxScroll());
+        } else if (mouseY > listTop() + listHeight - edge) {
+            scroll = Mth.clamp(scroll + speed, 0, maxScroll());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Input
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (flashTicks > 0) {
+            flashTicks--;
+        }
+    }
+
+    /** Picks the chest (or its chain) or drops it; with every colour taken, the card flashes red. */
+    private void togglePick(Row row) {
+        List<Long> unit = unitOf(row);
+        boolean picked = pickOf(row.key()) != null;
+        if (!picked && menu.picks().size() >= GolemSelections.MAX) {
+            flashed = row.key();
+            flashTicks = FLASH_TICKS;
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F));
+            return;
+        }
+        menu.togglePick(unit);
+        lastPicked = row.key();
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (dragging) {
+            return true;
+        }
+        Row row = rowAt(mouseX, mouseY);
+        if (row != null && TabletKeys.clicked(TabletKeys.TOP, button)) {
+            toTop(row);
+            return true;
+        }
+        if (row != null && TabletKeys.clicked(TabletKeys.BOTTOM, button)) {
+            toBottom(row);
+            return true;
+        }
+        if (overScrollbar(mouseX, mouseY) && maxScroll() > 0) {
+            draggingScrollbar = true;
+            scrollTo(mouseY);
+            return true;
+        }
+        boolean overSearch = mouseX >= leftPos + MARGIN && mouseX < leftPos + MARGIN + CARD_W + SCROLLBAR_WIDTH + 2
+                && mouseY >= topPos + SEARCH_Y && mouseY < topPos + SEARCH_Y + BUTTON;
+        if (overSearch) {
+            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                search.setValue("");
+            }
+            setFocused(search);
+            search.setFocused(true);
+            return true;
+        }
+        if (row != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            pressed = row;
+            pressX = mouseX;
+            pressY = mouseY;
+            search.setFocused(false);
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingScrollbar) {
+            scrollTo(mouseY);
+            return true;
+        }
+        if (pressed != null && !dragging && Math.hypot(mouseX - pressX, mouseY - pressY) >= DRAG_START) {
+            startDrag();
+        }
+        if (dragging) {
+            mouseXNow = mouseX;
+            mouseYNow = mouseY;
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        draggingScrollbar = false;
+        if (dragging) {
+            drop();
+            return true;
+        }
+        if (pressed != null) {
+            Row row = pressed;
+            pressed = null;
+            togglePick(row);
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY != 0 && maxScroll() > 0) {
+            scroll = Mth.clamp(scroll - scrollY * PITCH, 0, maxScroll());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    private void scrollTo(double mouseY) {
+        double y = (mouseY - listTop()) / listHeight;
+        scroll = Mth.clamp(y * maxScroll(), 0, maxScroll());
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (dragging && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            cancelDrag();
+            return true;
+        }
+        if (search.isFocused() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                search.setFocused(false);
+                return true;
+            }
+            search.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        if (!dragging) {
+            Row target = keyTarget();
+            if (target != null && TabletKeys.pressed(TabletKeys.UP, keyCode, scanCode)) {
+                step(target, -1);
+                return true;
+            }
+            if (target != null && TabletKeys.pressed(TabletKeys.DOWN, keyCode, scanCode)) {
+                step(target, 1);
+                return true;
+            }
+            if (target != null && TabletKeys.pressed(TabletKeys.TOP, keyCode, scanCode)) {
+                toTop(target);
+                return true;
+            }
+            if (target != null && TabletKeys.pressed(TabletKeys.BOTTOM, keyCode, scanCode)) {
+                toBottom(target);
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        return search.isFocused() ? search.charTyped(codePoint, modifiers) : super.charTyped(codePoint, modifiers);
+    }
+
+    /** The card a shortcut moves: the one under the cursor, else the last picked. */
+    @Nullable
+    private Row keyTarget() {
+        Row hovered = rowAt(mouseXNow, mouseYNow);
+        if (hovered != null) {
+            return hovered;
+        }
+        return lastPicked == null ? null : rowOf(lastPicked);
+    }
+
+    private void toTop(Row row) {
+        List<Long> unit = unitOf(row);
+        List<Long> keys = order();
+        keys.removeAll(unit);
+        move(unit, keys.isEmpty() ? null : keys.getFirst());
+    }
+
+    private void toBottom(Row row) {
+        move(unitOf(row), null);
+    }
+
+    /**
+     * Moves a card one place up ({@code -1}) or down: within its chain while it isn't at the chain's end that way, else
+     * its whole chain (or the card alone) past the card or chain next to it.
+     */
+    private void step(Row row, int direction) {
+        List<Long> keys = order();
+        if (row.chain() >= 0) {
+            List<Long> unit = unitOf(row);
+            int at = unit.indexOf(row.key());
+            if (direction < 0 && at > 0) {
+                move(List.of(row.key()), unit.get(at - 1));
+                return;
+            }
+            if (direction > 0 && at < unit.size() - 1) {
+                Long before = at + 2 < unit.size() ? unit.get(at + 2) : after(keys, unit.getLast());
+                move(List.of(row.key()), before);
+                return;
+            }
+        }
+        List<Long> unit = unitOf(row);
+        if (direction < 0) {
+            int first = keys.indexOf(unit.getFirst());
+            if (first <= 0) {
+                return;
+            }
+            List<Long> previous = unitOfKey(keys.get(first - 1));
+            move(unit, previous.getFirst());
+        } else {
+            int last = keys.indexOf(unit.getLast());
+            if (last < 0 || last >= keys.size() - 1) {
+                return;
+            }
+            List<Long> next = unitOfKey(keys.get(last + 1));
+            move(unit, after(keys, next.getLast()));
+        }
+    }
+
+    @Nullable
+    private static Long after(List<Long> keys, long key) {
+        int at = keys.indexOf(key);
+        return at >= 0 && at + 1 < keys.size() ? keys.get(at + 1) : null;
+    }
+
+    private List<Long> unitOfKey(long key) {
+        Integer chain = chainOf.get(key);
+        if (chain == null) {
+            return List.of(key);
+        }
+        List<Long> unit = new ArrayList<>();
+        for (GolemTabletView.Card card : cards) {
+            if (chain.equals(chainOf.get(card.key()))) {
+                unit.add(card.key());
+            }
+        }
+        return unit;
+    }
+
+    @Override
+    public void onClose() {
+        cancelDrag();
+        super.onClose();
+    }
+
+    /** Where the {@code index}th card shown is, its centre in screen pixels, or null (for the dev tour). */
+    @Nullable
+    public double[] cardCentre(int index) {
+        if (index < 0 || index >= rows.size()) {
+            return null;
+        }
+        float y = shownY.getOrDefault(rows.get(index).key(), (float) (index * PITCH));
+        return new double[]{listLeft() + CARD_W / 2.0, listTop() + y - scroll + CARD_H / 2.0};
+    }
+
+    /** The keys of the cards shown, in order (for the dev tour). */
+    public List<Long> shownKeys() {
+        return rows.stream().map(Row::key).toList();
+    }
+
+    /** Puts {@code text} in the search box (for the dev tour). */
+    public void setSearchText(String text) {
+        if (search != null && !search.getValue().equals(text)) {
+            search.setValue(text);
+        }
+    }
+
+    /** Presses the revert button (for the dev tour). */
+    public void pressRevert() {
+        if (revertButton != null && revertButton.active) {
+            revertButton.onPress();
+        }
+    }
+}

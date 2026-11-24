@@ -206,6 +206,58 @@ public final class GolemSorter {
         return runtime != null && runtime.cutOff.containsKey(key);
     }
 
+    /** How a network is doing, for its golem tablets' glyphs. */
+    public enum Activity { IDLE, SORTING, STUCK }
+
+    public static Activity activity(ServerLevel level, GolemNetworks.Net net) {
+        Runtime runtime = existing(level, net.id);
+        if (runtime == null) {
+            return Activity.IDLE;
+        }
+        if (!runtime.flights.isEmpty() || !runtime.queue.isEmpty()) {
+            return Activity.SORTING;
+        }
+        return runtime.unplaced > 0 || !runtime.stuckNow.isEmpty() ? Activity.STUCK : Activity.IDLE;
+    }
+
+    /** Whether the inventory with key {@code key} holds items that belong elsewhere but found no room there. */
+    static boolean stuck(ServerLevel level, UUID net, long key) {
+        Runtime runtime = existing(level, net);
+        return runtime != null && runtime.stuckNow.contains(key);
+    }
+
+    /**
+     * How many stacks a whole sort of {@code net} would move now, for a golem tablet's preview of a new priority
+     * list: planned on what the network last saw, without changing anything. -1 if no golem is at work to tell.
+     */
+    public static int previewMoves(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net) {
+        Runtime runtime = existing(level, net.id);
+        if (runtime == null) {
+            return -1;
+        }
+        List<GravititeGolem> active = new ArrayList<>();
+        for (UUID id : net.members().keySet()) {
+            if (level.getEntity(id) instanceof GravititeGolem golem && golem.isAlive() && golem.isWorking()) {
+                active.add(golem);
+            }
+        }
+        List<GravititeGolem> team = Runtime.team(active);
+        if (team.isEmpty()) {
+            return -1;
+        }
+        Snap snap = runtime.snapshot(level, networks, net, team, true);
+        Planner.Settings settings = new Planner.Settings(AACommonConfig.GOLEM_MAJORITY_TOLERANCE.get(),
+                AACommonConfig.GOLEM_MIN_GROUP_FILL.get(), AACommonConfig.GOLEM_BULK_MIN_STACKS.get());
+        Planner.Plan plan = Planner.planRound(snap.snapshot, net.mode().sort(), Planner.Focus.ALL, settings, false).plan();
+        int moves = 0;
+        for (Move move : plan.moves()) {
+            if (move.srcInv() != move.dstInv()) {
+                moves++;
+            }
+        }
+        return moves;
+    }
+
     public static Report report(ServerLevel level, GolemNetworks.Net net) {
         Runtime runtime = existing(level, net.id);
         if (runtime == null) {
@@ -459,6 +511,8 @@ public final class GolemSorter {
         int contentsVersion;
         /** A snapshot ranked shared pins while a filter was still being counted: sort again once it is. */
         boolean awaitingBreadth;
+        /** Inventories holding items that belong elsewhere but found no room there, as the last plans found. */
+        final Set<Long> stuckNow = new HashSet<>();
         int cursor;
         Status status = Status.IDLE;
         int unplaced, outOfReach, inUse, blocked;
@@ -696,7 +750,7 @@ public final class GolemSorter {
                 return;
             }
             cache.trim();
-            Snap snap = snapshot(level, networks, net, team);
+            Snap snap = snapshot(level, networks, net, team, false);
             Set<Integer> sources = round.full() ? null : new HashSet<>();
             Set<Integer> gather = new HashSet<>();
             for (int i = 0; i < snap.keys.size(); i++) {
@@ -729,6 +783,18 @@ public final class GolemSorter {
                 stuck.add(snap.keys.get(i));
             }
             triggers.stuck(stuck);
+            // what a golem tablet shows as stuck: a whole sort says it all, a focused one for its own chests
+            if (sources == null) {
+                stuckNow.clear();
+            } else {
+                for (int i : sources) {
+                    stuckNow.remove(snap.keys.get(i));
+                }
+            }
+            stuckNow.addAll(stuck);
+            if (net.hasTablet()) {
+                GolemTablets.chains(networks, net, snap.snapshot, snap.keys, plan.claims());
+            }
             if (wholeAsked) {
                 // a sort asked for (mode switch, redstone, a new link): every chest is tidied within. Otherwise only
                 // those the golems put something into are, so a chest a player only took from keeps its gaps and
@@ -803,7 +869,12 @@ public final class GolemSorter {
             networks.setClaims(net, new HashMap<>(claims));
         }
 
-        private Snap snapshot(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, List<GravititeGolem> team) {
+        /**
+         * What the network's storage holds now, for a plan. A {@code dry} one (a golem tablet's preview) changes
+         * nothing: it reads only what the cache already has, and neither counts nor prunes.
+         */
+        private Snap snapshot(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, List<GravititeGolem> team,
+                              boolean dry) {
             int range = AACommonConfig.GOLEM_RANGE.get();
             int maxSlots = AACommonConfig.GOLEM_MAX_SLOTS.get();
             List<SortSnapshot.Inv> invs = new ArrayList<>();
@@ -812,9 +883,7 @@ public final class GolemSorter {
             Set<Long> seen = new HashSet<>();
             List<BlockPos> gone = new ArrayList<>();
             int slots = 0;
-            outOfReach = 0;
-            inUse = 0;
-            blocked = 0;
+            int outOfReach = 0, inUse = 0, blocked = 0;
             long now = level.getGameTime();
             for (BlockPos pos : net.links()) {
                 if (!level.isLoaded(pos) || !level.shouldTickBlocksAt(pos)) {
@@ -830,8 +899,10 @@ public final class GolemSorter {
                     continue;
                 }
                 boolean open = GolemStorage.inUse(level, pos);
-                // read it now if it changed since the last scan; a change is also sorted in its own turn
-                noticed(level, pos, key, cache.read(level, pos, key, role), open, now);
+                if (!dry) {
+                    // read it now if it changed since the last scan; a change is also sorted in its own turn
+                    noticed(level, pos, key, cache.read(level, pos, key, role), open, now);
+                }
                 InvCache.Entry entry = cache.get(key);
                 if (entry == null) {
                     continue;
@@ -860,18 +931,29 @@ public final class GolemSorter {
                 positions.add(pos);
                 invKeys.add(key);
             }
-            for (BlockPos pos : gone) {
-                networks.prune(net, pos);
-            }
-            if (cache.rankShared(invs, invKeys)) {
-                awaitingBreadth = true;
+            if (dry) {
+                cache.rankShared(invs, invKeys);
+            } else {
+                for (BlockPos pos : gone) {
+                    networks.prune(net, pos);
+                }
+                if (cache.rankShared(invs, invKeys)) {
+                    awaitingBreadth = true;
+                }
+                this.outOfReach = outOfReach;
+                this.inUse = inUse;
+                this.blocked = blocked;
             }
             List<SortSnapshot.Pos> where = new ArrayList<>(positions.size());
             for (BlockPos pos : positions) {
                 where.add(new SortSnapshot.Pos(pos.getX(), pos.getY(), pos.getZ()));
             }
-            return new Snap(new SortSnapshot(List.copyOf(cache.keys), invs, List.copyOf(cache.nodes), where),
-                    cache.items, positions, invKeys);
+            SortSnapshot snapshot = new SortSnapshot(List.copyOf(cache.keys), invs, List.copyOf(cache.nodes), where);
+            if (net.hasTablet()) {
+                // a golem tablet's priority list says which of equally good homes fill first
+                snapshot = snapshot.withPriority(GolemTablets.ranks(level, networks, net, invKeys));
+            }
+            return new Snap(snapshot, cache.items, positions, invKeys);
         }
 
         /**
@@ -1561,6 +1643,12 @@ public final class GolemSorter {
                 BlockPos floor = member.home().below();
                 if (level.isLoaded(floor)) {
                     level.updateNeighbourForOutputSignal(floor, level.getBlockState(floor).getBlock());
+                }
+            }
+            // and those reading a golem tablet
+            for (BlockPos tablet : net.tablets()) {
+                if (level.isLoaded(tablet)) {
+                    level.updateNeighbourForOutputSignal(tablet, level.getBlockState(tablet).getBlock());
                 }
             }
         }

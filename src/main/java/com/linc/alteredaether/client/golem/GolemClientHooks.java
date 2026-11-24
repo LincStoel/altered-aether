@@ -16,6 +16,8 @@ package com.linc.alteredaether.client.golem;
 
 import com.linc.alteredaether.entity.golem.GolemNetworkMenu;
 import com.linc.alteredaether.entity.golem.GolemPayloads;
+import com.linc.alteredaether.entity.golem.GolemPickMenu;
+import com.linc.alteredaether.entity.golem.GolemTabletMenu;
 import com.linc.alteredaether.entity.golem.PebbleInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +53,23 @@ public final class GolemClientHooks {
 
     public static void picks(GolemPayloads.Picks payload) {
         Player player = Minecraft.getInstance().player;
-        if (player != null && player.containerMenu instanceof GolemNetworkMenu menu
+        if (player != null && player.containerMenu instanceof GolemPickMenu menu
+                && player.containerMenu.containerId == payload.containerId()) {
+            menu.receivePicks(payload.picks());
+        }
+    }
+
+    public static void tabletState(GolemPayloads.TabletState payload) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null && player.containerMenu instanceof GolemTabletMenu menu
+                && menu.containerId == payload.containerId()) {
+            menu.receive(payload);
+        }
+    }
+
+    public static void tabletPreview(GolemPayloads.TabletPreview payload) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null && player.containerMenu instanceof GolemTabletMenu menu
                 && menu.containerId == payload.containerId()) {
             menu.receive(payload);
         }

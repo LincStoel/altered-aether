@@ -30,6 +30,7 @@ final class AACreativeTab {
     static void displayItems(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) {
         output.accept(AARegistries.WHALE_WHISTLE.get());
         output.accept(AARegistries.STORAGE_PEBBLE.get());
+        output.accept(AARegistries.GOLEM_TABLET_ITEM.get());
 
         for (StoneSet stone : StoneSet.ALL) {
             for (DeferredBlock<? extends Block> block : stone.blocks()) {

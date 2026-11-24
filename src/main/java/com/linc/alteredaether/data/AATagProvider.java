@@ -69,7 +69,8 @@ public final class AATagProvider extends JsonDataProvider {
                 "altered_aether:gleam_vines", "altered_aether:gleam_vines_plant");
         // the raw gravitite block mines like the ore it comes from
         tag("block", ResourceLocation.withDefaultNamespace("mineable/pickaxe"),
-                concat(new String[]{"altered_aether:raw_gravitite_block"}, AAStoneProvider.ids(null)));
+                concat(new String[]{"altered_aether:raw_gravitite_block", "altered_aether:golem_tablet"},
+                        AAStoneProvider.ids(null)));
         tag("block", ResourceLocation.withDefaultNamespace("needs_iron_tool"), "altered_aether:raw_gravitite_block");
         // dead bushes may stand on the dunes' quicksoil
         tag("block", ResourceLocation.withDefaultNamespace("dead_bush_may_place_on"), "aether:quicksoil");

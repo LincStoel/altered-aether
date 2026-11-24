@@ -64,10 +64,10 @@ import java.util.function.Supplier;
  */
 public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetworkMenu> {
     private static final String KEY = "gui." + AlteredAether.MOD_ID + ".golem_network.";
-    private static final ResourceLocation WINDOW = sprite("window");
-    private static final ResourceLocation SLOT = sprite("slot");
-    private static final ResourceLocation BUTTON_BASE = sprite("button");
-    private static final ResourceLocation PICK_FRAME = sprite("pick_frame");
+    static final ResourceLocation WINDOW = sprite("window");
+    static final ResourceLocation SLOT = sprite("slot");
+    static final ResourceLocation BUTTON_BASE = sprite("button");
+    static final ResourceLocation PICK_FRAME = sprite("pick_frame");
     private static final int COLUMNS = 9;
     private static final int TILE = 18;
     private static final int WIDTH = 182;
@@ -127,7 +127,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         style = Style.of(menu.color().getTextureDiffuseColor());
     }
 
-    private static ResourceLocation sprite(String name) {
+    static ResourceLocation sprite(String name) {
         return AlteredAether.id("golem_network/" + name);
     }
 
@@ -416,7 +416,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     /** A family's saved path as words, as Jade shows it: {@code overworld/blocks/wood/spruce} reads Overworld, Blocks... */
-    private static List<String> familyWords(String path) {
+    static List<String> familyWords(String path) {
         List<String> words = new ArrayList<>();
         if (path.equals("misc")) {
             return words;
@@ -576,6 +576,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             GolemSelections.Pick pick = picks.get(i);
             int x = left + i % BAR_COLUMNS * TILE;
             int y = topPos + barY() + i / BAR_COLUMNS * TILE;
+            if (pick.isChests()) {
+                // storage picked on a golem tablet, shown by its block
+                renderPickFrame(graphics, pick, x, y);
+                renderTile(graphics, pick.item(), 0, x, y, hoveredPick == i);
+                continue;
+            }
             GolemNetworkView.Entry entry = entry(pick.item());
             renderTile(graphics, pick.item(), entry == null ? 0 : entry.total(), x, y, hoveredPick == i);
             if (entry == null) {
@@ -592,13 +598,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private void renderTile(GuiGraphics graphics, ItemStack stack, long count, int x, int y, boolean hovered) {
         GolemSelections.Pick pick = pickOf(stack);
         if (pick != null) {
-            int color = GolemGlow.color(pick.color().getTextureDiffuseColor());
-            float alpha = 0.65F + 0.35F * GolemGlow.pulse();
-            RenderSystem.enableBlend();
-            graphics.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, alpha);
-            graphics.blitSprite(PICK_FRAME, x, y, TILE, TILE);
-            graphics.setColor(1, 1, 1, 1);
-            RenderSystem.disableBlend();
+            renderPickFrame(graphics, pick, x, y);
         }
         graphics.renderItem(stack, x + 1, y + 1);
         graphics.renderItemDecorations(font, stack, x + 1, y + 1, "");
@@ -611,6 +611,21 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         if (hovered) {
             renderSlotHighlight(graphics, x + 1, y + 1, 0);
         }
+    }
+
+    /** A pick's soft frame in its colour, beating with the picks' glow in the world. */
+    static void renderPickFrame(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y) {
+        renderPickFrame(graphics, pick, x, y, TILE, TILE);
+    }
+
+    static void renderPickFrame(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y, int width, int height) {
+        int color = GolemGlow.color(pick.color().getTextureDiffuseColor());
+        float alpha = 0.65F + 0.35F * GolemGlow.pulse();
+        RenderSystem.enableBlend();
+        graphics.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, alpha);
+        graphics.blitSprite(PICK_FRAME, x, y, width, height);
+        graphics.setColor(1, 1, 1, 1);
+        RenderSystem.disableBlend();
     }
 
     /** A count in the slot's bottom right corner, small enough that four characters fit. */
@@ -646,6 +661,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
         Tile tile = tileAt(mouseX, mouseY);
         int pick = pickAt(mouseX, mouseY);
+        if (tile == null && pick >= 0 && menu.picks().get(pick).isChests()) {
+            GolemSelections.Pick chests = menu.picks().get(pick);
+            graphics.renderComponentTooltip(font, List.of(chests.item().getHoverName(),
+                    Component.translatable(KEY + "picked_chest").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            return;
+        }
         if (tile == null && pick >= 0) {
             ItemStack item = menu.picks().get(pick).item();
             GolemNetworkView.Entry entry = entry(item);
@@ -675,7 +696,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     @Nullable
     private GolemSelections.Pick pickOf(ItemStack stack) {
         for (GolemSelections.Pick pick : menu.picks()) {
-            if (ItemStack.isSameItemSameComponents(pick.item(), stack)) {
+            if (!pick.isChests() && ItemStack.isSameItemSameComponents(pick.item(), stack)) {
                 return pick;
             }
         }
@@ -720,7 +741,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
                 : Long.toString((long) value)) + units[unit];
     }
 
-    private static FormattedCharSequence trimmed(Font font, Component text, int maxWidth) {
+    static FormattedCharSequence trimmed(Font font, Component text, int maxWidth) {
         if (font.width(text) <= maxWidth) {
             return text.getVisualOrderText();
         }
@@ -772,6 +793,14 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             Tile tile = tileAt(mouseX, mouseY);
             int pick = pickAt(mouseX, mouseY);
+            if (tile == null && pick >= 0 && menu.picks().get(pick).isChests()) {
+                // storage picked on a golem tablet: dropped from here
+                search.setFocused(false);
+                menu.dropChestPick(menu.picks().get(pick).chests());
+                resize();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+                return true;
+            }
             if (tile != null || pick >= 0) {
                 search.setFocused(false);
                 toggle(tile != null ? tile.entry().item() : menu.picks().get(pick).item());
@@ -855,7 +884,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
      * and slots take the colour mixed well into a mid grey, so it reads as a hint rather than a wash; text is dark or
      * light to suit, and the scrollbar, lines, search field and buttons match.
      */
-    private record Style(int tint, int slotTint, int text, int track, int thumb, int shadow, int engraveDark,
+    record Style(int tint, int slotTint, int text, int track, int thumb, int shadow, int engraveDark,
                          int engraveLight, int field) {
         /** The grey of the window sprite, which the tint multiplies. */
         private static final int WINDOW_GREY = 0xC6;

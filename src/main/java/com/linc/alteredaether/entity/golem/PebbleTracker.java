@@ -116,9 +116,12 @@ public final class PebbleTracker {
             }
         }
         int linked = GolemNetworks.inventories(net, pos -> level.isLoaded(pos) ? GolemStorage.inventoryKey(level, pos) : pos.asLong());
+        // golem tablets show among the links, though they aren't counted
+        List<BlockPos> links = new ArrayList<>(net.links());
+        links.addAll(net.tablets());
         PacketDistributor.sendToPlayer(player, new GolemPayloads.Links(net.id, net.name(), (byte) net.mode().ordinal(),
                 net.color().getTextureDiffuseColor(), AACommonConfig.GOLEM_RANGE.get(), linked, net.maxLinks(),
-                new ArrayList<>(net.links()), homes, members, blocked, strict));
+                links, homes, members, blocked, strict));
         SENT.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).put(net.id, new Sent(net.version(), level.getGameTime()));
     }
 

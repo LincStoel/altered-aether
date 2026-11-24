@@ -1,5 +1,10 @@
-// 1.21.1	2026-11-15T12:35:43.7146139	Altered Aether gravitite golem
+// 1.21.1	2026-11-24T15:44:47.3672234	Altered Aether gravitite golem
+f482d83c9763f12d62e73937fd303afed5d65e16 assets/altered_aether/blockstates/golem_tablet.json
+a223e6ac0a1a5bf6221e56152c24e15b5abb7c38 assets/altered_aether/models/block/golem_tablet.json
+41394b2811f584aa92f6a5b5e103dee97ed9de35 assets/altered_aether/models/item/golem_tablet.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/altered_aether/models/item/gravitite_golem_spawn_egg.json
 e303cb90143b6704560b8f62c8926f46ed076b63 assets/altered_aether/models/item/storage_pebble.json
 5dbd57a072f2199de0ff39d513afa82e2275ea13 assets/altered_aether/models/item/storage_pebble_dull.json
+0ba2128e498265dd7a8688f456fc0387083dc163 data/altered_aether/loot_table/blocks/golem_tablet.json
 14065efdd5469c5530e9f9de9446ec38871666fd data/altered_aether/loot_table/entities/gravitite_golem.json
+6f72451321f97727edac7eb7b931d4d7bc73043b data/altered_aether/recipe/golem_tablet.json

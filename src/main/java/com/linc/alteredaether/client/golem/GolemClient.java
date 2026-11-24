@@ -29,7 +29,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -53,11 +55,23 @@ public final class GolemClient {
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(AARegistries.GRAVITITE_GOLEM.get(), GravititeGolemRenderer::new);
             event.registerEntityRenderer(AARegistries.THROWN_PEBBLE.get(), ThrownItemRenderer::new);
+            event.registerBlockEntityRenderer(AARegistries.GOLEM_TABLET_BLOCK_ENTITY.get(), GolemTabletRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void registerKeys(RegisterKeyMappingsEvent event) {
+            TabletKeys.register(event);
+        }
+
+        @SubscribeEvent
+        public static void registerTooltips(RegisterClientTooltipComponentFactoriesEvent event) {
+            event.register(ContentsTooltip.class, ContentsTooltip.Client::new);
         }
 
         @SubscribeEvent
         public static void registerScreens(RegisterMenuScreensEvent event) {
             event.register(AARegistries.GOLEM_NETWORK_MENU.get(), GolemNetworkScreen::new);
+            event.register(AARegistries.GOLEM_TABLET_MENU.get(), GolemTabletScreen::new);
         }
 
         @SubscribeEvent

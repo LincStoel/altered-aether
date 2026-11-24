@@ -41,7 +41,7 @@ import java.util.UUID;
  * server it follows what the golem's network holds and sends it to the player whenever it changes (see
  * {@link GolemNetworkView}); it closes when the player walks away from the golem, or the golem goes.
  */
-public final class GolemNetworkMenu extends AbstractContainerMenu {
+public final class GolemNetworkMenu extends AbstractContainerMenu implements GolemPickMenu {
     public static final Component TITLE = Component.translatable("container." + AlteredAether.MOD_ID + ".golem_network");
     /** How far from the golem the screen stays open, as a chest's does. */
     private static final double REACH = 8.0;
@@ -153,13 +153,15 @@ public final class GolemNetworkMenu extends AbstractContainerMenu {
         return picks;
     }
 
-    /** Client: the picks as the server has them. */
-    public void receive(GolemPayloads.Picks payload) {
-        List<GolemSelections.Pick> list = new ArrayList<>();
-        for (int i = 0; i < payload.items().size() && i < payload.colors().size(); i++) {
-            list.add(new GolemSelections.Pick(payload.items().get(i), payload.colors().get(i), 0));
-        }
-        picks = List.copyOf(list);
+    @Override
+    public void receivePicks(List<GolemSelections.Pick> picks) {
+        this.picks = picks;
+    }
+
+    /** Client: drops storage picked from a golem tablet (shown here among the picks). */
+    public void dropChestPick(List<Long> chests) {
+        picks = picks.stream().filter(pick -> !pick.chests().equals(chests)).toList();
+        PacketDistributor.sendToServer(new GolemPayloads.ChestPick(containerId, chests));
     }
 
     /**
@@ -168,7 +170,7 @@ public final class GolemNetworkMenu extends AbstractContainerMenu {
      */
     public boolean togglePick(ItemStack item) {
         List<GolemSelections.Pick> list = new ArrayList<>(picks);
-        if (list.removeIf(pick -> ItemStack.isSameItemSameComponents(pick.item(), item))) {
+        if (list.removeIf(pick -> !pick.isChests() && ItemStack.isSameItemSameComponents(pick.item(), item))) {
             picks = List.copyOf(list);
         } else if (list.size() >= GolemSelections.MAX) {
             return false;
@@ -210,17 +212,26 @@ public final class GolemNetworkMenu extends AbstractContainerMenu {
         sendPicks(net);
     }
 
+    @Override
+    public void pickChests(List<Long> chests) {
+        if (player == null || golem == null || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        GolemNetworks.Net net = GolemNetworks.get(level).netOf(golem.getUUID());
+        if (net != null) {
+            // only ever a drop from here: storage is picked on a tablet
+            if (GolemSelections.picks(player, net.id).stream().anyMatch(pick -> pick.chests().equals(chests))) {
+                GolemSelections.toggleChests(player, net, level, chests, ItemStack.EMPTY);
+            }
+            sendPicks(net);
+        }
+    }
+
     private void sendPicks(GolemNetworks.Net net) {
         if (player == null) {
             return;
         }
-        List<ItemStack> items = new ArrayList<>();
-        List<DyeColor> colors = new ArrayList<>();
-        for (GolemSelections.Pick pick : GolemSelections.picks(player, net.id)) {
-            items.add(pick.item());
-            colors.add(pick.color());
-        }
-        PacketDistributor.sendToPlayer(player, new GolemPayloads.Picks(containerId, items, colors));
+        PacketDistributor.sendToPlayer(player, GolemPayloads.Picks.of(containerId, GolemSelections.picks(player, net.id)));
     }
 
     @Override

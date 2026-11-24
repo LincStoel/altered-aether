@@ -61,8 +61,22 @@ public final class GolemSelections {
     private GolemSelections() {
     }
 
-    /** One picked item, its colour, and the game tick its glow ends. */
-    public record Pick(ItemStack item, DyeColor color, long glowUntil) {
+    /**
+     * One pick, its colour, and the game tick its glow ends: an item (glowing wherever it is held), or, from a golem
+     * tablet, storage itself ({@code chests}, by inventory key: a card, or a whole chain), shown by its block.
+     */
+    public record Pick(ItemStack item, DyeColor color, long glowUntil, List<Long> chests) {
+        public Pick(ItemStack item, DyeColor color, long glowUntil) {
+            this(item, color, glowUntil, List.of());
+        }
+
+        public boolean isChests() {
+            return !chests.isEmpty();
+        }
+
+        Pick until(long glowUntil) {
+            return new Pick(item, color, glowUntil, chests);
+        }
     }
 
     /** A player's picks in one network, and what was last sent of their glow. */
@@ -108,7 +122,7 @@ public final class GolemSelections {
     static void opened(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
         Selection selection = selection(player, net, level);
         long until = level.getGameTime() + GLOW_TICKS;
-        selection.picks.replaceAll(pick -> new Pick(pick.item(), pick.color(), until));
+        selection.picks.replaceAll(pick -> pick.until(until));
         selection.dirty = true;
     }
 
@@ -116,7 +130,8 @@ public final class GolemSelections {
     public static boolean toggle(ServerPlayer player, GolemNetworks.Net net, ServerLevel level, ItemStack item) {
         Selection selection = selection(player, net, level);
         for (Iterator<Pick> it = selection.picks.iterator(); it.hasNext(); ) {
-            if (ItemStack.isSameItemSameComponents(it.next().item(), item)) {
+            Pick pick = it.next();
+            if (!pick.isChests() && ItemStack.isSameItemSameComponents(pick.item(), item)) {
                 it.remove();
                 selection.dirty = true;
                 return true;
@@ -126,6 +141,29 @@ public final class GolemSelections {
             return false;
         }
         add(selection, net, item, level.getGameTime() + GLOW_TICKS);
+        selection.dirty = true;
+        return true;
+    }
+
+    /**
+     * Picks storage from a golem tablet ({@code chests}, by inventory key, shown as {@code icon}), or drops it if it
+     * was picked. Returns false if it couldn't be picked: all colours taken.
+     */
+    public static boolean toggleChests(ServerPlayer player, GolemNetworks.Net net, ServerLevel level, List<Long> chests,
+                                       ItemStack icon) {
+        Selection selection = selection(player, net, level);
+        Set<Long> wanted = Set.copyOf(chests);
+        if (selection.picks.removeIf(pick -> pick.isChests() && Set.copyOf(pick.chests()).equals(wanted))) {
+            selection.dirty = true;
+            return true;
+        }
+        if (selection.picks.size() >= MAX || chests.isEmpty()) {
+            return false;
+        }
+        Set<DyeColor> taken = new LinkedHashSet<>();
+        selection.picks.forEach(pick -> taken.add(pick.color()));
+        selection.picks.add(new Pick(icon.copyWithCount(1), firstFree(net.color(), taken),
+                level.getGameTime() + GLOW_TICKS, List.copyOf(chests)));
         selection.dirty = true;
         return true;
     }
@@ -212,10 +250,18 @@ public final class GolemSelections {
         selection.dirty = false;
         List<ItemStack> items = new ArrayList<>();
         for (Pick pick : selection.picks) {
-            items.add(pick.item());
+            if (!pick.isChests()) {
+                items.add(pick.item());
+            }
         }
-        List<List<BlockPos>> where = net == null || !player.level().dimension().equals(selection.dimension)
-                ? emptyLists(items.size()) : GolemNetworkView.holding(level, net, items);
+        boolean here = net != null && player.level().dimension().equals(selection.dimension);
+        List<List<BlockPos>> held = here ? GolemNetworkView.holding(level, net, items) : emptyLists(items.size());
+        // storage picked from a tablet glows itself, every block of it
+        List<List<BlockPos>> where = new ArrayList<>(selection.picks.size());
+        int next = 0;
+        for (Pick pick : selection.picks) {
+            where.add(pick.isChests() ? (here ? blocksOf(level, net, pick.chests()) : List.of()) : held.get(next++));
+        }
         if (!forced && where.equals(selection.sent)) {
             return;
         }
@@ -229,6 +275,19 @@ public final class GolemSelections {
             }
         }
         PacketDistributor.sendToPlayer(player, new GolemPayloads.SelectionGlow(selection.net, lit));
+    }
+
+    /** Every linked block of the inventories {@code keys} name. */
+    private static List<BlockPos> blocksOf(ServerLevel level, GolemNetworks.Net net, List<Long> keys) {
+        Set<Long> wanted = Set.copyOf(keys);
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos pos : net.links()) {
+            long key = level.isLoaded(pos) ? GolemStorage.inventoryKey(level, pos) : pos.asLong();
+            if (wanted.contains(key) || wanted.contains(pos.asLong())) {
+                out.add(pos);
+            }
+        }
+        return out;
     }
 
     private static List<List<BlockPos>> emptyLists(int n) {

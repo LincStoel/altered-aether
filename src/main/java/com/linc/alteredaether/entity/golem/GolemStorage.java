@@ -211,6 +211,9 @@ public final class GolemStorage {
         return null;
     }
 
+    /** The high bits of the key standing for every ender drawer of one frequency: far outside any block position's. */
+    public static final long FREQUENCY_KEY = 0x7FF0_0000_0000_0000L;
+
     /**
      * One number standing for the whole inventory at {@code pos}: a double chest is seen as one, and so are ender
      * drawers sharing a frequency.
@@ -219,7 +222,7 @@ public final class GolemStorage {
         String frequency = DrawerFrequency.of(level.getBlockEntity(pos));
         if (frequency != null) {
             // far outside any block position's packing
-            return 0x7FF0_0000_0000_0000L | (frequency.hashCode() & 0xFFFF_FFFFL);
+            return FREQUENCY_KEY | (frequency.hashCode() & 0xFFFF_FFFFL);
         }
         BlockPos other = partner(level, pos);
         return other == null ? pos.asLong() : Math.min(pos.asLong(), other.asLong());

@@ -19,6 +19,11 @@ import com.linc.alteredaether.advancement.OwnedAerwhalePredicate;
 import com.linc.alteredaether.advancement.VisitLandmarkTrigger;
 import com.linc.alteredaether.block.AmbrosiumCampfireBlock;
 import com.linc.alteredaether.block.GleamVinesBlock;
+import com.linc.alteredaether.block.GolemTabletBlock;
+import com.linc.alteredaether.block.GolemTabletBlockEntity;
+import com.linc.alteredaether.entity.golem.GolemTabletMenu;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.PushReaction;
 import com.linc.alteredaether.block.GleamVinesPlantBlock;
 import com.linc.alteredaether.block.PhasedAercloudBlock;
 import com.linc.alteredaether.block.StoneSet;
@@ -258,6 +263,19 @@ public final class AARegistries {
     public static final DeferredItem<StoragePebbleItem> STORAGE_PEBBLE = ITEMS.register("storage_pebble",
             () -> new StoragePebbleItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, AlteredAether.MOD_ID);
+    /** A golem network's priority list in polished nadirite; see block/GolemTabletBlock. */
+    public static final DeferredBlock<GolemTabletBlock> GOLEM_TABLET = BLOCKS.registerBlock("golem_tablet",
+            GolemTabletBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.5F, 6.0F)
+                    .sound(SoundType.POLISHED_DEEPSLATE).noOcclusion().pushReaction(PushReaction.DESTROY));
+    public static final DeferredItem<BlockItem> GOLEM_TABLET_ITEM = ITEMS.registerSimpleBlockItem(GOLEM_TABLET);
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GolemTabletBlockEntity>> GOLEM_TABLET_BLOCK_ENTITY =
+            BLOCK_ENTITY_TYPES.register("golem_tablet",
+                    () -> BlockEntityType.Builder.of(GolemTabletBlockEntity::new, GOLEM_TABLET.get()).build(null));
+
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, AlteredAether.MOD_ID);
     /** Everything the mod adds, after the Aether's own tabs; see registry/AACreativeTab. */
@@ -287,6 +305,8 @@ public final class AARegistries {
             MENUS.register("aerwhale", () -> IMenuTypeExtension.create(AerwhaleInventoryMenu::fromNetwork));
     public static final DeferredHolder<MenuType<?>, MenuType<GolemNetworkMenu>> GOLEM_NETWORK_MENU =
             MENUS.register("golem_network", () -> IMenuTypeExtension.create(GolemNetworkMenu::fromNetwork));
+    public static final DeferredHolder<MenuType<?>, MenuType<GolemTabletMenu>> GOLEM_TABLET_MENU =
+            MENUS.register("golem_tablet", () -> IMenuTypeExtension.create(GolemTabletMenu::fromNetwork));
 
     public static final DeferredRegister<MapCodec<? extends ICondition>> CONDITIONS =
             DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, AlteredAether.MOD_ID);
@@ -497,6 +517,7 @@ public final class AARegistries {
         LOOT_CONDITIONS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
         BLOCKS.register(modBus);
+        BLOCK_ENTITY_TYPES.register(modBus);
         DATA_COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         CREATIVE_MODE_TABS.register(modBus);

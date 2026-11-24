@@ -39,6 +39,7 @@ public final class AAClientConfig {
     public static final BooleanValue GOLEM_HELD_LINKS;
     public static final EnumValue<NetworkSort> GOLEM_NETWORK_SORT;
     public static final BooleanValue GOLEM_NETWORK_JEI_SYNC;
+    public static final EnumValue<TabletGlyphs> GOLEM_TABLET_GLYPHS;
 
     /** How the Golem Chest Network screen orders what it lists. */
     public enum NetworkSort {
@@ -47,6 +48,16 @@ public final class AAClientConfig {
         public NetworkSort next() {
             return values()[(ordinal() + 1) % values().length];
         }
+    }
+
+    /** How golem tablets show their glyphs. */
+    public enum TabletGlyphs {
+        /** Glyphs appear, pop and float off the face. */
+        ON,
+        /** Glyphs sit lit on the face; nothing moves. */
+        STATIC,
+        /** No glyphs. */
+        OFF
     }
 
     public enum ShaderMode {
@@ -94,6 +105,9 @@ public final class AAClientConfig {
         GOLEM_NETWORK_JEI_SYNC = b.comment("Whether the Golem Chest Network screen's search box follows JEI's, and JEI's",
                         "follows it. Changes when you press its JEI button.")
                 .define("network_jei_sync", false);
+        GOLEM_TABLET_GLYPHS = b.comment("Golem tablets' glyphs: ON floats them off the face, STATIC keeps them still (for",
+                        "shader packs or slow machines), OFF hides them.")
+                .defineEnum("tablet_glyphs", TabletGlyphs.ON);
         b.pop();
         SPEC = b.build();
     }
