@@ -564,7 +564,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         GolemSelections.Pick pick = pickOf(card.key());
         if (pick != null) {
-            GolemNetworkScreen.renderPickFrame(graphics, pick, x - 1, y - 1, CARD_W + 2, CARD_H + 2);
+            renderPickOutline(graphics, pick, x, y);
         }
         graphics.renderItem(card.icon(), x + 4, y + 4);
         int textX = x + 24;
@@ -615,6 +615,26 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
     }
 
+    /**
+     * A picked card's outline in its pick's colour, beating with the picks' glow: a bright line round the card and a
+     * fainter one just inside it.
+     */
+    private static void renderPickOutline(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y) {
+        int rgb = GolemGlow.color(pick.color().getTextureDiffuseColor());
+        float pulse = GolemGlow.pulse();
+        int outer = (int) (255 * (0.7F + 0.3F * pulse)) << 24 | rgb;
+        int inner = (int) (255 * (0.25F + 0.2F * pulse)) << 24 | rgb;
+        int x1 = x + CARD_W, y1 = y + CARD_H;
+        graphics.fill(x - 1, y - 1, x1 + 1, y, outer);
+        graphics.fill(x - 1, y1, x1 + 1, y1 + 1, outer);
+        graphics.fill(x - 1, y, x, y1, outer);
+        graphics.fill(x1, y, x1 + 1, y1, outer);
+        graphics.fill(x, y, x1, y + 1, inner);
+        graphics.fill(x, y1 - 1, x1, y1, inner);
+        graphics.fill(x, y + 1, x + 1, y1 - 1, inner);
+        graphics.fill(x1 - 1, y + 1, x1, y1 - 1, inner);
+    }
+
     private int indexOf(long key) {
         for (int i = 0; i < cards.size(); i++) {
             if (cards.get(i).key() == key) {
@@ -637,7 +657,10 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         return GolemGlow.color(menu.color().getTextureDiffuseColor());
     }
 
-    /** What a chest is kept for, as its card says it: its family's last word, the item pinned to it, or that it's free. */
+    /**
+     * What a chest is kept for, as its card says it: the item pinned to it, its family's last word, or (kept for
+     * nothing yet) whether it is free or holds what hasn't been sorted.
+     */
     private static Component keptFor(GolemTabletView.Card card) {
         if (!card.pinned().isEmpty()) {
             return Component.literal(card.pinned());
@@ -646,7 +669,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             List<String> words = GolemNetworkScreen.familyWords(card.family());
             return words.isEmpty() ? Component.translatable(NETWORK_KEY + "odds_and_ends") : Component.literal(words.getLast());
         }
-        return Component.translatable(KEY + "free");
+        return Component.translatable(KEY + (card.contents().isEmpty() ? "free" : "unsorted"));
     }
 
     @Nullable

@@ -73,6 +73,12 @@ public final class AAJeiPlugin implements IModPlugin {
         // the gravitite golem guide, on its pebble and spawn egg: everything a golem answers to
         registration.addItemStackInfo(List.of(new ItemStack(AARegistries.STORAGE_PEBBLE.get()),
                 new ItemStack(AARegistries.GRAVITITE_GOLEM_SPAWN_EGG.get())), golemGuide());
+        // the golem tablet's own page
+        List<Component> tablet = new ArrayList<>();
+        for (String key : List.of("link", "screen", "order", "comparator")) {
+            tablet.add(Component.translatable("jei." + AlteredAether.MOD_ID + ".golem_tablet." + key));
+        }
+        registration.addItemStackInfo(new ItemStack(AARegistries.GOLEM_TABLET_ITEM.get()), tablet.toArray(Component[]::new));
     }
 
     /** The guide: a line of what a golem is, then one entry for each thing it answers to, a heading and what it does. */
@@ -81,7 +87,7 @@ public final class AAJeiPlugin implements IModPlugin {
         lines.add(Component.translatable(GUIDE + "intro"));
         boolean create = ModList.get().isLoaded(CreateCompat.MOD);
         List<String> keys = new ArrayList<>(List.of("build", "hand", "pebble.take", "tidy", "pebble.storage", "pebble.golem",
-                "pebble.send", "search", "sorting", "dye", "frames"));
+                "pebble.send", "search", "tablet", "sorting", "dye", "frames"));
         if (ModList.get().isLoaded("supplementaries")) {
             keys.add("frames.shelf");
         }

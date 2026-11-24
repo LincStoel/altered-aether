@@ -172,6 +172,13 @@ meditation. That spot is its home.
   its own colour, for 30 seconds; with JEI, the "+" on a recipe picks out its ingredients. Use its own pebble on it
   to see everything linked for 15 seconds. While you hold its pebble you see the
   edge of its reach and motes over linked storage, and the tooltip shows its mode and links.
+- **Golem tablets.** Polished nadirite round an enchanted gravitite nugget, over glowstone dust. Hang one on any
+  side of a block and link it with the pebble: it glows with glyphs in the network's colour. Use it to see every
+  linked chest as a card, first to fill first, and drag the cards into the order you want; the golems sort once you
+  close it. Tidy still keeps its families, but of a family's chests the first in the list fills first, and Compact
+  packs everything towards the top. Chests one family spreads over, or pinned to the same item, are chained and move
+  together. Hover over a card to see what the chest holds; click it to make the chest glow. A comparator against a
+  linked tablet reads how full the network is. Without a tablet, a network sorts as before.
 - **Moving it.** Sneak and use the pebble on the top of a block to send the golem there; it walks, levitates up
   steps, floats across gaps, and sits down there as its new home. Anything else that moves it, it walks back from.
 - **Teams.** Golems of one colour sitting within reach of each other work as one network (6 by default; dye a

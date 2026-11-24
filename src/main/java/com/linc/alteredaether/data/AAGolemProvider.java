@@ -286,6 +286,7 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(tablet + "no_match", "No chest matches");
         lang.put(tablet + "not_loaded", "Not loaded");
         lang.put(tablet + "free", "Free");
+        lang.put(tablet + "unsorted", "Unsorted");
         lang.put(tablet + "contents_empty", "Empty");
         lang.put(tablet + "contents_more", "and %s more");
         lang.put(tablet + "stuck", "Holds items with nowhere to go");
@@ -439,6 +440,13 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(jei + "guide.pebble.send", "send the golem to sit there.");
         lang.put(jei + "guide.search.title", "Golem Chest Network: ");
         lang.put(jei + "guide.search", "lists what the linked storage holds and how many. Click items to make the chests holding them glow, each in its own colour, for half a minute.");
+        lang.put(jei + "guide.tablet.title", "Golem tablet: ");
+        lang.put(jei + "guide.tablet", "link one with the pebble and use it to choose which chests fill first, dragging their cards into order. The golems sort once you close it.");
+        String tabletInfo = "jei." + AlteredAether.MOD_ID + ".golem_tablet.";
+        lang.put(tabletInfo + "link", "A golem tablet shows a golem network's priority list. Use the network's storage pebble on it to link it (and again to unlink it); it then glows with glyphs in the network's colour, quicker while the golems sort.");
+        lang.put(tabletInfo + "screen", "Use it to open the list: a card for each chest, first to fill first. Drag a card to move it (the shortcuts are in Controls), click one to make its chest glow, and hover over one to see what it holds. The golems sort once you close it.");
+        lang.put(tabletInfo + "order", "Tidy keeps its families, but of a family's chests the first in the list fills first; chests one family spreads over, or pinned to the same item, are chained and move together. Compact packs everything towards the top of the list. Without a tablet, a network sorts as before.");
+        lang.put(tabletInfo + "comparator", "A comparator against a linked tablet reads how full its network's storage is.");
         lang.put(jei + "guide.sorting.title", "Sorting: ");
         lang.put(jei + "guide.sorting", "a chest is sorted a few seconds after it changes, never while someone has it open. Items fly out of an open side of one chest and into the next.");
         lang.put(jei + "guide.dye.title", "Dye on the golem: ");

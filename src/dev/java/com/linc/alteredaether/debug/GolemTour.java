@@ -452,6 +452,9 @@ public final class GolemTour {
         if (LABEL.startsWith("network")) {
             return networkScript();
         }
+        if (LABEL.startsWith("tablet")) {
+            return tabletScript();
+        }
         List<Step> steps = new ArrayList<>();
         Vec3 golemEye = new Vec3(0.5, 0.75, 0.5);
         steps.add(new Step("overview", level -> {
@@ -737,6 +740,330 @@ public final class GolemTour {
             networkSearch("");
             Minecraft.getInstance().setScreen(null);
         }));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The golem tablet
+
+    /** Golem A's tablets: on a wall, on the floor, under a ceiling (relative to the origin). */
+    private static final BlockPos WALL_TABLET = new BlockPos(0, 1, 5), FLOOR_TABLET = new BlockPos(3, 0, 4),
+            CEILING_TABLET = new BlockPos(-3, 2, 4);
+
+    private static void tabletStage(ServerLevel level) {
+        // golems an earlier tour left in chunks not loaded at login, standing where the tablets go
+        AABB area = new AABB(at(-14, -3, -12).getCenter(), at(38, 8, 34).getCenter());
+        GolemNetworks networks = GolemNetworks.get(level);
+        for (GravititeGolem stray : level.getEntitiesOfClass(GravititeGolem.class, area,
+                g -> !g.getUUID().equals(golemA) && !g.getUUID().equals(golemB) && !g.getUUID().equals(golemC))) {
+            networks.leave(stray.getUUID());
+            stray.discard();
+        }
+        var holystone = AetherBlocks.HOLYSTONE.get().defaultBlockState();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = 0; y <= 2; y++) {
+                level.setBlockAndUpdate(at(x, y, 6), holystone);
+            }
+        }
+        level.setBlockAndUpdate(at(-3, 3, 4), holystone);
+        var tablet = AARegistries.GOLEM_TABLET.get().defaultBlockState()
+                .setValue(com.linc.alteredaether.block.GolemTabletBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(at(WALL_TABLET.getX(), WALL_TABLET.getY(), WALL_TABLET.getZ()), tablet
+                .setValue(com.linc.alteredaether.block.GolemTabletBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.WALL));
+        level.setBlockAndUpdate(at(FLOOR_TABLET.getX(), FLOOR_TABLET.getY(), FLOOR_TABLET.getZ()), tablet
+                .setValue(com.linc.alteredaether.block.GolemTabletBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+        level.setBlockAndUpdate(at(CEILING_TABLET.getX(), CEILING_TABLET.getY(), CEILING_TABLET.getZ()), tablet
+                .setValue(com.linc.alteredaether.block.GolemTabletBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.CEILING));
+        // cobblestone over two chests (a chain once sorted), and a second chest pinned to diamonds (another)
+        ItemStack[] cobble = new ItemStack[20];
+        java.util.Arrays.fill(cobble, new ItemStack(Items.COBBLESTONE, 64));
+        chest(level, at(-1, 0, -6), copies(cobble));
+        chest(level, at(1, 0, -6), copies(cobble));
+        chest(level, at(5, 0, -6), new ItemStack(Items.DIAMOND, 5));
+        frame(level, at(5, 0, -6), Direction.SOUTH, new ItemStack(Items.DIAMOND));
+    }
+
+    private static ItemStack[] copies(ItemStack[] stacks) {
+        ItemStack[] out = new ItemStack[stacks.length];
+        for (int i = 0; i < stacks.length; i++) {
+            out[i] = stacks[i].copy();
+        }
+        return out;
+    }
+
+    private static BlockPos abs(BlockPos relative) {
+        return at(relative.getX(), relative.getY(), relative.getZ());
+    }
+
+    /** Opens the tablet at {@code tablet} with an empty hand, standing where the camera is. */
+    private static void openTablet(ServerLevel level, BlockPos tablet, Vec3 cam) {
+        ServerPlayer player = player(level);
+        ItemStack held = player.getMainHandItem().copy();
+        if (!held.isEmpty()) {
+            player.getInventory().add(held);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        Vec3 feet = Vec3.atLowerCornerOf(origin).add(cam).subtract(0, player.getEyeHeight(), 0);
+        player.teleportTo(feet.x, feet.y, feet.z);
+        BlockPos pos = abs(tablet);
+        player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+        AlteredAether.LOGGER.info("Golem tour: tablet screen open: {}", player.containerMenu);
+    }
+
+    private static void logTablet(ServerLevel level, String when) {
+        GolemNetworks networks = GolemNetworks.get(level);
+        GolemNetworks.Net net = networks.netOf(golemA);
+        if (net == null) {
+            AlteredAether.LOGGER.info("Golem tour [{}]: golem A has no network", when);
+            return;
+        }
+        List<Long> order = com.linc.alteredaether.entity.golem.GolemTablets.order(level, networks, net);
+        StringBuilder out = new StringBuilder();
+        for (long key : order) {
+            BlockPos pos = BlockPos.of(key);
+            out.append(pos.subtract(origin).toShortString()).append(' ');
+            if (level.getBlockEntity(pos) instanceof BaseContainerBlockEntity container) {
+                int used = 0;
+                for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                    used += container.getItem(slot).isEmpty() ? 0 : 1;
+                }
+                out.append('[').append(used).append('/').append(container.getContainerSize()).append("] ");
+            }
+            out.append("| ");
+        }
+        AlteredAether.LOGGER.info("Golem tour [{}]: tablets {} chains {} mode {} order: {}", when, net.tablets().size(),
+                net.chains().size(), net.mode(), out);
+    }
+
+    /** Moves the mouse to {@code x, y} on the screen (GUI pixels), as the game sees it. */
+    private static void mouse(double x, double y) {
+        Minecraft mc = Minecraft.getInstance();
+        double scale = mc.getWindow().getGuiScale();
+        try {
+            var onMove = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
+            onMove.setAccessible(true);
+            onMove.invoke(mc.mouseHandler, mc.getWindow().getWindow(), x * scale, y * scale);
+        } catch (ReflectiveOperationException e) {
+            AlteredAether.LOGGER.warn("Golem tour: couldn't move the mouse", e);
+        }
+    }
+
+    @javax.annotation.Nullable
+    private static com.linc.alteredaether.client.golem.GolemTabletScreen tabletScreen() {
+        return Minecraft.getInstance().screen instanceof com.linc.alteredaether.client.golem.GolemTabletScreen screen
+                ? screen : null;
+    }
+
+    private static void logTabletClient(String when) {
+        var screen = tabletScreen();
+        if (Minecraft.getInstance().player.containerMenu instanceof com.linc.alteredaether.entity.golem.GolemTabletMenu menu) {
+            AlteredAether.LOGGER.info("Golem tour client [{}]: tablet cards {} chains {} preview {} picks {} shown {}",
+                    when, menu.view().cards().size(), menu.view().chains(), menu.preview(),
+                    menu.picks().stream().map(p -> p.chests().isEmpty() ? p.item().toString() : "chests" + p.chests()).toList(),
+                    screen == null ? "-" : screen.shownKeys().stream().map(k -> BlockPos.of(k).subtract(origin).toShortString()).toList());
+        } else {
+            AlteredAether.LOGGER.info("Golem tour client [{}]: no tablet menu ({})", when, Minecraft.getInstance().screen);
+        }
+    }
+
+    /** Presses on card {@code from} and drags it to card {@code to}'s place (a little above), leaving it held. */
+    private static void drag(int from, int to) {
+        var screen = tabletScreen();
+        if (screen == null) {
+            return;
+        }
+        double[] a = screen.cardCentre(from), b = screen.cardCentre(to);
+        if (a == null || b == null) {
+            AlteredAether.LOGGER.warn("Golem tour: no cards {} / {} to drag", from, to);
+            return;
+        }
+        mouse(a[0], a[1]);
+        screen.mouseClicked(a[0], a[1], 0);
+        double steps = 8;
+        for (int i = 1; i <= steps; i++) {
+            double x = a[0] + (b[0] + 14 - a[0]) * i / steps, y = a[1] + (b[1] - 6 - a[1]) * i / steps;
+            mouse(x, y);
+            screen.mouseDragged(x, y, 0, 0, 0);
+        }
+    }
+
+    private static void release() {
+        var screen = tabletScreen();
+        if (screen != null) {
+            double x = Minecraft.getInstance().mouseHandler.xpos() / Minecraft.getInstance().getWindow().getGuiScale();
+            double y = Minecraft.getInstance().mouseHandler.ypos() / Minecraft.getInstance().getWindow().getGuiScale();
+            screen.mouseReleased(x, y, 0);
+        }
+    }
+
+    private static void clickCard(int index) {
+        var screen = tabletScreen();
+        double[] at = screen == null ? null : screen.cardCentre(index);
+        if (at != null) {
+            mouse(at[0], at[1]);
+            screen.mouseClicked(at[0], at[1], 0);
+            screen.mouseReleased(at[0], at[1], 0);
+        }
+    }
+
+    /** The index among the shown cards of the second card of the first chain, or -1. */
+    private static int chainedCard() {
+        var screen = tabletScreen();
+        if (screen == null || !(Minecraft.getInstance().player.containerMenu
+                instanceof com.linc.alteredaether.entity.golem.GolemTabletMenu menu) || menu.view().chains().isEmpty()) {
+            return -1;
+        }
+        return screen.shownKeys().indexOf(menu.view().chains().getFirst().getLast());
+    }
+
+    /** Golem tablets: linked, their glyphs, the screen (hover, picks, drags, chains, search, keys, revert), the sort. */
+    private static List<Step> tabletScript() {
+        List<Step> steps = new ArrayList<>();
+        Vec3 overviewCam = new Vec3(0.5, 7, 13), overviewLook = new Vec3(0.5, 0, -1);
+        Vec3 wallCam = new Vec3(0.5, 1.8, 2.9), wallLook = new Vec3(0.5, 1.5, 5.6);
+        steps.add(new Step("tablet_overview", level -> {
+            AABB area = new AABB(at(-14, -3, -12).getCenter(), at(38, 8, 34).getCenter());
+            for (Entity entity : level.getEntitiesOfClass(Entity.class, area,
+                    e -> e instanceof net.minecraft.world.entity.item.ItemEntity)) {
+                entity.discard();
+            }
+            unlinkStage(level, origin);
+            tabletStage(level);
+            takePebble(level, golemA);
+            useOnGolem(level, golemA, null, false);
+            GolemNetworks networks = GolemNetworks.get(level);
+            for (BlockPos pos : new BlockPos[]{at(-1, 0, -6), at(1, 0, -6), at(5, 0, -6)}) {
+                if (networks.netAt(pos, null) == null) {
+                    usePebble(level, pos, Direction.UP, false);
+                }
+            }
+            logNetwork(level, "tablet linked storage");
+        }, overviewCam, overviewLook, 40, true));
+        steps.add(new Step("tablet_dark", level -> { }, wallCam, wallLook, 10, true));
+        steps.add(new Step("tablet_linked", level -> {
+            usePebble(level, abs(WALL_TABLET), Direction.NORTH, false);
+            usePebble(level, abs(FLOOR_TABLET), Direction.UP, false);
+            usePebble(level, abs(CEILING_TABLET), Direction.DOWN, false);
+            logTablet(level, "tablets linked");
+        }, wallCam, wallLook, 12, true));
+        steps.add(new Step("tablet_glyphs_a", level -> { }, wallCam, wallLook, 30, false));
+        steps.add(new Step("tablet_glyphs_b", level -> { }, wallCam, wallLook, 17, false));
+        steps.add(new Step("tablet_glyphs_c", level -> { }, wallCam, wallLook, 23, false));
+        steps.add(new Step("tablet_glyphs_side", level -> { }, new Vec3(2.6, 1.9, 3.6), new Vec3(0.5, 1.6, 5.4), 20, false));
+        steps.add(new Step("tablet_floor", level -> { }, new Vec3(3.5, 1.9, 2.4), new Vec3(3.5, 0, 4.6), 20, false));
+        steps.add(new Step("tablet_ceiling", level -> { }, new Vec3(-2.5, 1.8, 2.6), new Vec3(-2.5, 2.9, 4.6), 20, false));
+
+        steps.add(new Step("tablet_screen", level -> openTablet(level, WALL_TABLET, wallCam), wallCam, wallLook, 20, true,
+                () -> logTabletClient("opened")));
+        steps.add(new Step("tablet_hover", level -> { }, wallCam, wallLook, 6, true, () -> once("hover1", () -> {
+            var screen = tabletScreen();
+            double[] at = screen == null ? null : screen.cardCentre(1);
+            if (at != null) {
+                mouse(at[0], at[1]);
+            }
+        })));
+        steps.add(new Step("tablet_picked", level -> { }, wallCam, wallLook, 6, true, () -> once("pick", () -> {
+            clickCard(0);
+            int chained = chainedCard();
+            if (chained >= 0) {
+                clickCard(chained);
+            }
+            mouse(5, 5);
+            logTabletClient("picked");
+        })));
+        Vec3 glowCam = new Vec3(0.5, 5, -1), glowLook = new Vec3(0.5, 0, -5);
+        steps.add(new Step("tablet_pick_glow", level -> { }, glowCam, glowLook, 10, true,
+                () -> Minecraft.getInstance().setScreen(null)));
+        steps.add(new Step("tablet_reopened", level -> openTablet(level, WALL_TABLET, wallCam), wallCam, wallLook, 15, true,
+                () -> logTabletClient("reopened")));
+        steps.add(new Step("tablet_drag", level -> { }, wallCam, wallLook, 4, true, () -> once("drag1", () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                drag(screen.shownKeys().size() - 1, 0);
+            }
+        })));
+        steps.add(new Step("tablet_dropped", level -> { }, wallCam, wallLook, 4, true, () -> once("drop1", () -> {
+            release();
+            logTabletClient("dropped");
+        })));
+        steps.add(new Step("tablet_preview", level -> logTablet(level, "after a drag"), wallCam, wallLook, 25, true,
+                () -> logTabletClient("preview")));
+        steps.add(new Step("tablet_chain_drag", level -> { }, wallCam, wallLook, 4, true, () -> once("drag2", () -> {
+            int chained = chainedCard();
+            AlteredAether.LOGGER.info("Golem tour client: dragging chained card {}", chained);
+            if (chained >= 0) {
+                drag(chained, 0);
+            }
+        })));
+        steps.add(new Step("tablet_chain_dropped", level -> { }, wallCam, wallLook, 8, true, () -> once("drop2", () -> {
+            release();
+            logTabletClient("chain dropped");
+        })));
+        steps.add(new Step("tablet_search", level -> { }, wallCam, wallLook, 4, true, () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                screen.setSearchText("cobble");
+            }
+        }));
+        steps.add(new Step("tablet_search_coords", level -> { }, wallCam, wallLook, 4, true, () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                screen.setSearchText((origin.getX() + 5) + " " + origin.getY());
+            }
+        }));
+        steps.add(new Step("tablet_keys", level -> { }, wallCam, wallLook, 6, true, () -> once("keys", () -> {
+            var screen = tabletScreen();
+            if (screen == null) {
+                return;
+            }
+            screen.setSearchText("");
+            double[] at = screen.cardCentre(2);
+            if (at != null) {
+                mouse(at[0], at[1]);
+                screen.keyPressed(GLFW.GLFW_KEY_UP, 0, 0);
+            }
+            logTabletClient("up key");
+        })));
+        steps.add(new Step("tablet_reverted", level -> { }, wallCam, wallLook, 12, true, () -> once("revert", () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                screen.pressRevert();
+            }
+            logTabletClient("reverted");
+        })));
+        steps.add(new Step("tablet_after_revert", level -> logTablet(level, "after revert"), wallCam, wallLook, 10, true,
+                () -> logTabletClient("after revert")));
+        steps.add(new Step("tablet_drag_again", level -> { }, wallCam, wallLook, 4, true, () -> once("drag3", () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                drag(screen.shownKeys().size() - 1, 0);
+            }
+        })));
+        steps.add(new Step("tablet_dropped_again", level -> { }, wallCam, wallLook, 25, true, () -> once("drop3", () -> {
+            release();
+            logTabletClient("dropped again");
+        })));
+        steps.add(new Step("tablet_closed_sorting", level -> logTablet(level, "closing"), wallCam, wallLook, 30, false,
+                () -> once("close", () -> Minecraft.getInstance().setScreen(null))));
+        steps.add(new Step("tablet_sorted", level -> {
+            logTablet(level, "sorted");
+            logContents(level);
+            logNetwork(level, "sorted");
+        }, overviewCam, overviewLook, 400, true));
+        steps.add(new Step("tablet_static", level -> { }, wallCam, wallLook, 10, false,
+                () -> AAClientConfig.GOLEM_TABLET_GLYPHS.set(AAClientConfig.TabletGlyphs.STATIC)));
+        steps.add(new Step("tablet_off", level -> { }, wallCam, wallLook, 10, false,
+                () -> AAClientConfig.GOLEM_TABLET_GLYPHS.set(AAClientConfig.TabletGlyphs.OFF)));
+        steps.add(new Step("tablet_item", level -> {
+            ServerPlayer player = player(level);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AARegistries.GOLEM_TABLET_ITEM.get()));
+        }, wallCam, wallLook, 10, true, () -> {
+            AAClientConfig.GOLEM_TABLET_GLYPHS.set(AAClientConfig.TabletGlyphs.ON);
+            once("inventory", GolemTour::openInventory);
+        }));
+        steps.add(new Step("tablet_done", level -> logTablet(level, "done"), wallCam, wallLook, 4, true,
+                () -> Minecraft.getInstance().setScreen(null)));
+        return steps;
     }
 
     private static final java.util.Set<String> DONE = new java.util.HashSet<>();
