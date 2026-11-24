@@ -35,13 +35,26 @@ import java.util.TreeSet;
  * @param nodes     the family tree, root first; every node's parent comes before it
  * @param positions where each inventory is, by the index in {@code invs}, or null if unknown: a family new to the
  *                  storage is given the free chest nearest its relatives
+ * @param priority  each inventory's place in the network's priority list (0 fills first), by the index in
+ *                  {@code invs}, or null when the network has no golem tablet: then chests that are equally good homes
+ *                  are judged by what they hold, as without one
  */
-public record SortSnapshot(List<Key> keys, List<Inv> invs, List<Node> nodes, @Nullable List<Pos> positions) {
+public record SortSnapshot(List<Key> keys, List<Inv> invs, List<Node> nodes, @Nullable List<Pos> positions,
+                           @Nullable int[] priority) {
     /** The root of the family tree: the miscellaneous items, what no finer family is kept for. */
     public static final int ROOT = 0;
 
     public SortSnapshot(List<Key> keys, List<Inv> invs, List<Node> nodes) {
-        this(keys, invs, nodes, null);
+        this(keys, invs, nodes, null, null);
+    }
+
+    public SortSnapshot(List<Key> keys, List<Inv> invs, List<Node> nodes, @Nullable List<Pos> positions) {
+        this(keys, invs, nodes, positions, null);
+    }
+
+    /** The same snapshot with a priority list (see {@link #priority}), or none. */
+    public SortSnapshot withPriority(@Nullable int[] priority) {
+        return new SortSnapshot(keys, invs, nodes, positions, priority);
     }
 
     /** A block position. */
@@ -276,6 +289,6 @@ public record SortSnapshot(List<Key> keys, List<Inv> invs, List<Node> nodes, @Nu
 
     /** A copy whose slots can be changed without touching this one. */
     public SortSnapshot copy() {
-        return new SortSnapshot(keys, invs.stream().map(Inv::copy).toList(), nodes, positions);
+        return new SortSnapshot(keys, invs.stream().map(Inv::copy).toList(), nodes, positions, priority);
     }
 }
