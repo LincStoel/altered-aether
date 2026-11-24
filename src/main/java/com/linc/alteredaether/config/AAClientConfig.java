@@ -105,8 +105,8 @@ public final class AAClientConfig {
         GOLEM_NETWORK_JEI_SYNC = b.comment("Whether the Golem Chest Network screen's search box follows JEI's, and JEI's",
                         "follows it. Changes when you press its JEI button.")
                 .define("network_jei_sync", false);
-        GOLEM_TABLET_GLYPHS = b.comment("Golem tablets' glyphs: ON floats them off the face, STATIC keeps them still (for",
-                        "shader packs or slow machines), OFF hides them.")
+        GOLEM_TABLET_GLYPHS = b.comment("Golem tablets' glyphs: ON carves them, lights them and floats them off the face,",
+                        "STATIC keeps them lit and still (for shader packs or slow machines), OFF hides them.")
                 .defineEnum("tablet_glyphs", TabletGlyphs.ON);
         b.pop();
         SPEC = b.build();

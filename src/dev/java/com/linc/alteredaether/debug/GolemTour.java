@@ -949,6 +949,10 @@ public final class GolemTour {
         steps.add(new Step("tablet_glyphs_a", level -> { }, wallCam, wallLook, 30, false));
         steps.add(new Step("tablet_glyphs_b", level -> { }, wallCam, wallLook, 17, false));
         steps.add(new Step("tablet_glyphs_c", level -> { }, wallCam, wallLook, 23, false));
+        Vec3 closeCam = new Vec3(0.5, 1.75, 4.1), closeLook = new Vec3(0.5, 1.5, 5.6);
+        for (String phase : new String[]{"close_a", "close_b", "close_c", "close_d", "close_e"}) {
+            steps.add(new Step("tablet_glyphs_" + phase, level -> { }, closeCam, closeLook, 7, false));
+        }
         steps.add(new Step("tablet_glyphs_side", level -> { }, new Vec3(2.6, 1.9, 3.6), new Vec3(0.5, 1.6, 5.4), 20, false));
         steps.add(new Step("tablet_floor", level -> { }, new Vec3(3.5, 1.9, 2.4), new Vec3(3.5, 0, 4.6), 20, false));
         steps.add(new Step("tablet_ceiling", level -> { }, new Vec3(-2.5, 1.8, 2.6), new Vec3(-2.5, 2.9, 4.6), 20, false));

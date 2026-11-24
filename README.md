@@ -173,7 +173,8 @@ meditation. That spot is its home.
   to see everything linked for 15 seconds. While you hold its pebble you see the
   edge of its reach and motes over linked storage, and the tooltip shows its mode and links.
 - **Golem tablets.** Polished nadirite round an enchanted gravitite nugget, over glowstone dust. Hang one on any
-  side of a block and link it with the pebble: it glows with glyphs in the network's colour. Use it to see every
+  side of a block and link it with the pebble: glyphs carve themselves into it, glow, and float off in the network's
+  colour. Use it to see every
   linked chest as a card, first to fill first, and drag the cards into the order you want; the golems sort once you
   close it. Tidy still keeps its families, but of a family's chests the first in the list fills first, and Compact
   packs everything towards the top. Chests one family spreads over, or pinned to the same item, are chained and move

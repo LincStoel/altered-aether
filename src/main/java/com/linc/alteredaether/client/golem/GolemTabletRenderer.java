@@ -46,11 +46,12 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * A golem tablet's glyphs: the Standard Galactic letters of the enchanting table, glowing in its network's colour on
- * its face. Each of the face's cells runs its own loop, offset from the others: a glyph fades in, holds, pops (a
- * quick swell and flash, as the enchanting table's letters leave a bookshelf), then lifts off the face in a slow arc,
- * out and upwards, turning to the viewer and fading; a moment later a new one appears. The loop runs slower while the
- * network rests and faster while its golems sort; with items stuck, a glyph flickers now and then.
+ * A golem tablet's glyphs: the Standard Galactic letters of the enchanting table on its face. Each of the face's cells
+ * runs its own loop, offset from the others: a glyph appears carved into the stone (dark, with a darker rim, lit as
+ * the block is), holds, then glows white from within, pops (a quick swell, turning the network's colour, as the
+ * enchanting table's letters leave a bookshelf), and lifts off the face in a slow arc, out and upwards, turning to the
+ * viewer and fading; a moment later a new one is carved. The loop runs slower while the network rests and faster
+ * while its golems sort; with items stuck, a carved glyph flickers with light now and then.
  *
  * <p>Nothing of this is kept on the server: every glyph follows from the tablet's position, its cell and how far its
  * loop has run, which the client keeps for each tablet so a change of pace eases in without jumps.
@@ -64,7 +65,9 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
     /** A glyph's height on the face, in blocks; the alt font's letters stand 7 units of its 9-unit line. */
     private static final float GLYPH = 1.7F / 16F, FONT_SCALE = GLYPH / 7F;
     /** Seconds of each part of a cell's loop (at normal pace). */
-    private static final float FADE_IN = 0.6F, POP = 0.15F, ARC = 1.6F, GAP_MIN = 0.4F, HOLD_MIN = 1.5F;
+    private static final float FADE_IN = 0.6F, GLOW = 0.8F, POP = 0.15F, ARC = 1.6F, GAP_MIN = 0.4F, HOLD_MIN = 1.2F;
+    /** A carved glyph: the stone's shadow in the cut, and the darker rim round it. */
+    private static final int CARVED = 0x4A5552, RIM = 0x141918;
     /** How far from the camera glyphs are drawn at all. */
     private static final double MAX_DISTANCE = 32;
 
@@ -130,27 +133,34 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
             float y = (FACE_H - 2 / 16F) / 2 - cellH * (row + 0.5F);
             Vector3f at = new Vector3f(centre).add(new Vector3f(r).mul(x)).add(new Vector3f(u).mul(y));
             if (still) {
+                // lit in the stone, and still
                 char glyph = letter(hash(seed, cell, 0));
-                draw(poseStack, buffers, glyph, at, faceTurn, 1, 1, rgb, true);
+                carved(poseStack, buffers, glyph, at, faceTurn, 1, 1, light);
                 continue;
             }
-            float period = 4.5F + 2.0F * unit(hash(seed, cell, 1));
+            float period = 5.0F + 2.0F * unit(hash(seed, cell, 1));
             double local = clock.time + period * unit(hash(seed, cell, 2));
             long cycle = (long) Math.floor(local / period);
             float t = (float) (local - cycle * period);
-            float hold = HOLD_MIN + (period - FADE_IN - POP - ARC - GAP_MIN - HOLD_MIN) * unit(hash(seed, cell, cycle));
+            float hold = HOLD_MIN + (period - FADE_IN - GLOW - POP - ARC - GAP_MIN - HOLD_MIN) * unit(hash(seed, cell, cycle));
             char glyph = letter(hash(seed, cell, cycle * 31 + 5));
-            float flicker = cell == flickering && flickerAt < 0.3 ? 0.35F + 0.65F * Math.abs(Mth.sin((float) flickerAt * 60)) : 1;
+            // stuck: the glyph flickers with light for a moment
+            float flicker = cell == flickering && flickerAt < 0.3 ? 0.6F * Math.abs(Mth.sin((float) flickerAt * 60)) : 0;
             if (t < FADE_IN) {
                 float a = t / FADE_IN;
-                draw(poseStack, buffers, glyph, at, faceTurn, a * a * flicker, 1, rgb, true);
+                carved(poseStack, buffers, glyph, at, faceTurn, a * a, flicker, light);
             } else if ((t -= FADE_IN) < hold) {
-                draw(poseStack, buffers, glyph, at, faceTurn, flicker, 1, rgb, true);
-            } else if ((t -= hold) < POP) {
-                // the pop: a quick swell, flashing towards white
+                carved(poseStack, buffers, glyph, at, faceTurn, 1, flicker, light);
+            } else if ((t -= hold) < GLOW) {
+                // it glows white from within the cut
+                float s = t / GLOW;
+                carved(poseStack, buffers, glyph, at, faceTurn, 1, s * s * (3 - 2 * s), light);
+            } else if ((t -= GLOW) < POP) {
+                // the pop: a quick swell, the white turning the network's colour as the rim falls away
                 float s = t / POP;
                 float swell = 1 + 0.35F * Mth.sin(s * Mth.PI);
-                draw(poseStack, buffers, glyph, at, faceTurn, 1, swell, mix(rgb, 0xFFFFFF, 0.5F * Mth.sin(s * Mth.PI)), true);
+                outlined(poseStack, buffers, glyph, at, faceTurn, 1, swell, mix(0xFFFFFF, rgb, s), RIM, 1 - s,
+                        LightTexture.FULL_BRIGHT);
             } else if ((t -= POP) < ARC) {
                 float s = t / ARC;
                 float out = 0.55F * (1 - (1 - s) * (1 - s));
@@ -164,6 +174,41 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
                 draw(poseStack, buffers, glyph, flying, turn, alpha, 1.2F - 0.4F * s, rgb, false);
             }
         }
+    }
+
+    /**
+     * A glyph in the face: carved (dark, with its darker rim, lit as the block is) and glowing white from within by
+     * {@code glow}, 0 to 1.
+     */
+    private void carved(PoseStack poseStack, MultiBufferSource buffers, char glyph, Vector3f at, Quaternionf turn,
+                        float alpha, float glow, int light) {
+        outlined(poseStack, buffers, glyph, at, turn, alpha, 1, mix(CARVED, 0xFFFFFF, glow), RIM, alpha,
+                glow > 0.1F ? LightTexture.FULL_BRIGHT : light);
+    }
+
+    /** A glyph with a rim a font pixel wide round it, the rim faded to {@code rimAlpha}. */
+    private void outlined(PoseStack poseStack, MultiBufferSource buffers, char glyph, Vector3f at, Quaternionf turn,
+                          float alpha, float size, int fill, int rim, float rimAlpha, int light) {
+        int a = (int) (alpha * 255);
+        int ra = (int) (rimAlpha * 255);
+        if (a < 8) {
+            // the font takes a nearly clear colour as opaque
+            return;
+        }
+        if (ra < 8) {
+            draw(poseStack, buffers, glyph, at, turn, alpha, size, fill, true);
+            return;
+        }
+        FormattedCharSequence text = Component.literal(String.valueOf(glyph)).withStyle(ALT).getVisualOrderText();
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(turn);
+        float scale = FONT_SCALE * size;
+        poseStack.scale(scale, -scale, scale);
+        float w = font.width(text);
+        font.drawInBatch8xOutline(text, -w / 2, -4.5F, a << 24 | fill, ra << 24 | rim, poseStack.last().pose(), buffers,
+                light);
+        poseStack.popPose();
     }
 
     /** One glyph centred on {@code at} (in block space), turned by {@code turn}, faded to {@code alpha}. */
