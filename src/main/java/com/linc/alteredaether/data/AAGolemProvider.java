@@ -316,6 +316,7 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(M + "mode", "Mode: %s, %s");
         lang.put(M + "pebble", "%s hands you a storage pebble");
         lang.put(M + "already_carry", "You already carry a pebble of %s's network");
+        lang.put(M + "pebble_price", "The golem requires Aether stone to create a storage pebble");
         lang.put(M + "pebble_unlinked", "This pebble belongs to no golem");
         lang.put(M + "pebble_dead", "This pebble's golems are gone");
         lang.put(M + "cant_hear", "%s can't hear you from here");

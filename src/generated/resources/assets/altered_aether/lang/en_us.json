@@ -348,6 +348,7 @@
   "message.altered_aether.golem.out_of_reach": "Out of %s's reach",
   "message.altered_aether.golem.pebble": "%s hands you a storage pebble",
   "message.altered_aether.golem.pebble_dead": "This pebble's golems are gone",
+  "message.altered_aether.golem.pebble_price": "The golem requires Aether stone to create a storage pebble",
   "message.altered_aether.golem.pebble_unlinked": "This pebble belongs to no golem",
   "message.altered_aether.golem.tablet_dark": "Link this tablet with a storage pebble",
   "message.altered_aether.golem.tablet_linked": "Golem tablet linked to %s",
