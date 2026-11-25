@@ -260,7 +260,7 @@ public final class GolemGlow {
         }
     }
 
-    /** The box a glow covers: the block's own shape (both halves of a double chest), or the golem's. */
+    /** The box a glow covers: the block's own shape (a whole Create vault), or the golem's. */
     @Nullable
     static AABB box(ClientLevel level, Glow glow, float partial) {
         if (glow.entity() >= 0) {
@@ -279,9 +279,20 @@ public final class GolemGlow {
         if (pos == null || !level.isLoaded(pos)) {
             return null;
         }
+        if (create()) {
+            // a Create vault glows as a whole
+            AABB vault = com.linc.alteredaether.compat.CreateVaults.bounds(level, pos);
+            if (vault != null) {
+                return vault.inflate(0.01);
+            }
+        }
         var shape = level.getBlockState(pos).getShape(level, pos);
         AABB box = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
         return box.inflate(0.01);
+    }
+
+    private static boolean create() {
+        return net.neoforged.fml.ModList.get().isLoaded(com.linc.alteredaether.compat.CreateCompat.MOD);
     }
 
     /**

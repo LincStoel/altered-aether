@@ -198,7 +198,8 @@ public final class AAJadePlugin implements IWailaPlugin {
             if (!(accessor.getLevel() instanceof ServerLevel level)) {
                 return;
             }
-            BlockPos pos = accessor.getPosition();
+            // a Create vault is linked at its controller
+            BlockPos pos = GolemStorage.canonical(level, accessor.getPosition());
             GolemNetworks.Net net = GolemNetworks.get(level).netAt(pos, GolemStorage.partner(level, pos));
             if (net == null) {
                 return;

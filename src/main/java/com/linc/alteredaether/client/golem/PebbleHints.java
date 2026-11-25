@@ -152,6 +152,13 @@ final class PebbleHints {
             return;
         }
         BlockState state = level.getBlockState(pos);
+        if (net.neoforged.fml.ModList.get().isLoaded(com.linc.alteredaether.compat.CreateCompat.MOD)) {
+            // a Create vault is linked at its controller, and glows as a whole from it
+            BlockPos controller = com.linc.alteredaether.compat.CreateVaults.controller(level, pos);
+            if (controller != null) {
+                pos = controller;
+            }
+        }
         BlockPos partner = partner(level, pos, state);
         boolean linked = info.links().contains(pos) || partner != null && info.links().contains(partner);
         if (linked) {

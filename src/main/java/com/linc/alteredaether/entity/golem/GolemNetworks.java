@@ -397,6 +397,46 @@ public final class GolemNetworks extends SavedData {
         }
     }
 
+    /**
+     * Moves the link at {@code from} to {@code to}, one inventory found to have changed where it is linked (a Create
+     * vault rebuilt, so another block is its controller). Its place in the priority list, its chain, card and claim
+     * go with it; if another network already links {@code to}, this network just lets go of {@code from}.
+     */
+    public void moveLink(Net net, BlockPos from, BlockPos to) {
+        if (!net.links.contains(from) || from.equals(to)) {
+            return;
+        }
+        Net owner = netAt(to, null);
+        Long oldKey = from.asLong(), newKey = to.asLong();
+        if (owner == null) {
+            net.links.remove(from);
+            linkNet.remove(from.asLong(), net.id);
+            link(net, to);
+            int at = net.priority.indexOf(oldKey);
+            if (at >= 0 && !net.priority.contains(newKey)) {
+                net.priority.set(at, newKey);
+                net.priorityVersion++;
+            }
+            for (int i = 0; i < net.chains.size(); i++) {
+                if (net.chains.get(i).contains(oldKey)) {
+                    net.chains.set(i, net.chains.get(i).stream().map(key -> key.equals(oldKey) ? newKey : key).toList());
+                    net.priorityVersion++;
+                }
+            }
+            String icon = net.icons.remove(oldKey);
+            if (icon != null) {
+                net.icons.putIfAbsent(newKey, icon);
+            }
+            String claim = net.claims.remove(oldKey);
+            if (claim != null) {
+                net.claims.putIfAbsent(newKey, claim);
+            }
+        } else {
+            unlink(net, from);
+        }
+        changed(net);
+    }
+
     private void link(Net net, BlockPos pos) {
         net.links.add(pos.immutable());
         linkNet.put(pos.asLong(), net.id);

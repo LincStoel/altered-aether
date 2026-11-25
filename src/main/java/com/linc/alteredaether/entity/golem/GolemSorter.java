@@ -155,6 +155,7 @@ public final class GolemSorter {
         for (BlockPos pos : positions) {
             if (level.isLoaded(pos)) {
                 runtime.cache.read(level, pos, GolemStorage.inventoryKey(level, pos), GolemStorage.role(level, pos));
+                runtime.remember(level, pos);
             }
         }
         long now = level.getGameTime();
@@ -176,6 +177,7 @@ public final class GolemSorter {
             runtime.triggers.forget(key);
             runtime.claims.remove(key);
             runtime.cutOff.remove(key);
+            runtime.storageBlocks.remove(pos.asLong());
         }
         runtime.contentsChanged = true;
         runtime.contentsVersion++;
@@ -513,6 +515,11 @@ public final class GolemSorter {
         boolean awaitingBreadth;
         /** Inventories holding items that belong elsewhere but found no room there, as the last plans found. */
         final Set<Long> stuckNow = new HashSet<>();
+        /**
+         * Every block of each linked inventory made of several (a Create vault), by its link, as last seen: where the
+         * link goes if the block it is at is broken.
+         */
+        final Map<Long, List<BlockPos>> storageBlocks = new HashMap<>();
         int cursor;
         Status status = Status.IDLE;
         int unplaced, outOfReach, inUse, blocked;
@@ -653,6 +660,44 @@ public final class GolemSorter {
         // -----------------------------------------------------------------------------------------------------------
         // Noticing change
 
+        /** Remembers the blocks of the inventory linked at {@code pos}, if it has more than one. */
+        void remember(ServerLevel level, BlockPos pos) {
+            List<BlockPos> blocks = GolemStorage.members(level, pos);
+            if (blocks.size() > 1) {
+                storageBlocks.put(pos.asLong(), blocks);
+            } else {
+                storageBlocks.remove(pos.asLong());
+            }
+        }
+
+        /**
+         * The storage linked at {@code pos} is gone. If it was part of a Create vault and the rest of the vault stands
+         * (its controller broken, say), the link moves there; otherwise it is dropped.
+         */
+        private void linkGone(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, BlockPos pos) {
+            List<BlockPos> blocks = storageBlocks.remove(pos.asLong());
+            if (blocks != null) {
+                for (BlockPos block : blocks) {
+                    if (!block.equals(pos) && level.isLoaded(block) && GolemStorage.role(level, block) != GolemStorage.Role.NONE) {
+                        moveLink(networks, net, pos, GolemStorage.canonical(level, block));
+                        return;
+                    }
+                }
+            }
+            networks.prune(net, pos);
+            cache.forget(pos.asLong());
+            triggers.forget(pos.asLong());
+        }
+
+        private void moveLink(GolemNetworks networks, GolemNetworks.Net net, BlockPos from, BlockPos to) {
+            networks.moveLink(net, from, to);
+            storageBlocks.remove(from.asLong());
+            cache.forget(from.asLong());
+            triggers.forget(from.asLong());
+            contentsChanged = true;
+            contentsVersion++;
+        }
+
         /** Looks into enough linked storage that the whole network is covered every {@link #SCAN_SPAN} ticks. */
         private void scan(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, List<GravititeGolem> team,
                           int interval, long now) {
@@ -669,11 +714,16 @@ public final class GolemSorter {
                 }
                 GolemStorage.Role role = GolemStorage.role(level, pos);
                 if (role == GolemStorage.Role.NONE) {
-                    networks.prune(net, pos);
-                    cache.forget(pos.asLong());
-                    triggers.forget(pos.asLong());
+                    linkGone(level, networks, net, pos);
                     continue;
                 }
+                BlockPos home = GolemStorage.canonical(level, pos);
+                if (!home.equals(pos)) {
+                    // a Create vault rebuilt: it is linked at its new controller, and sorted from there
+                    moveLink(networks, net, pos, home);
+                    continue;
+                }
+                remember(level, pos);
                 long key = GolemStorage.inventoryKey(level, pos);
                 InvCache.Seen seen = cache.read(level, pos, key, role);
                 boolean open = GolemStorage.inUse(level, pos);
@@ -935,7 +985,7 @@ public final class GolemSorter {
                 cache.rankShared(invs, invKeys);
             } else {
                 for (BlockPos pos : gone) {
-                    networks.prune(net, pos);
+                    linkGone(level, networks, net, pos);
                 }
                 if (cache.rankShared(invs, invKeys)) {
                     awaitingBreadth = true;

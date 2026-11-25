@@ -163,9 +163,10 @@ meditation. That spot is its home.
   chest pins that item to it in either mode: the chest holds only that item and everything else is moved out.
 - **Special storage.** Drawers (Functional Storage, Storage Drawers) are bulk storage: each keeps what it holds, and
   an empty one is given whatever fills the most stacks; compacting drawers are only filled. Quark crates take the
-  odds and ends first. With Create, a brass funnel putting items into a machine can be linked: the golem keeps the
-  machine fed with what the funnel's filter lets through (nothing without one), and a Create filter in an item frame
-  or on a placard pins everything it lets through.
+  odds and ends first. A Create item vault is one store however big it is, linked from any of its blocks. With
+  Create, a brass funnel putting items into a machine can be linked: the golem keeps the machine fed with what the
+  funnel's filter lets through (nothing without one), and a Create filter in an item frame or on a placard pins
+  everything it lets through.
 - **Finding things.** Use the golem with an empty hand to open the Golem Chest Network: everything its linked
   storage holds and how many, sorted by count, by name or chest by chest, with a search box (JEI's search syntax
   works, and it can follow JEI's own search box). Click up to 16 items to make the chests holding them glow, each in
@@ -247,7 +248,7 @@ Highlands' islets wears a **cloud skirt**, a collar of the same cloud round its 
 |---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Ars Nouveau | the archwood groves, scattered archwood, familiars and wilden in the groves; archwood is taken out of the overworld (Ars Elemental's too) unless `disable_overworld_archwood` is off                                                                  |
 | Ars Elemental | the Flashing Archwood Grove, flashjacks, sirens, sourcestone boulders                                                                                                                                                                                 |
-| Create | zinc in Tempest Peaks; placards and filters pin items for gravitite golems, depots are emptied by them, and brass funnels into machines are fed by them                                                                                                                                                                                                                                 |
+| Create | zinc in Tempest Peaks; placards and filters pin items for gravitite golems, item vaults are storage to them, depots are emptied by them, and brass funnels into machines are fed by them                                                                                                                                                                                                                                 |
 | Quark | gravitite golems put the odds and ends in crates first, and sort chests with Quark's own sort |
 | Functional Storage, Storage Drawers | gravitite golems keep drawers as bulk storage |
 | Oreganized | silver in the crags and the rift                                                                                                                                                                                                                      |

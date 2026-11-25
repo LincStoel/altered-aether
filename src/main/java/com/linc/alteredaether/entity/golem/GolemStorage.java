@@ -18,6 +18,7 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateCompat;
 import com.linc.alteredaether.compat.CreateFunnels;
 import com.linc.alteredaether.compat.CreatePlacards;
+import com.linc.alteredaether.compat.CreateVaults;
 import com.linc.alteredaether.compat.SupplementariesShelves;
 import com.linc.alteredaether.config.AACommonConfig;
 import net.minecraft.core.BlockPos;
@@ -211,14 +212,46 @@ public final class GolemStorage {
         return null;
     }
 
+    /**
+     * Where storage made of many blocks is linked and keyed: a Create vault at its controller, whichever of its blocks
+     * was used. Anything else is itself.
+     */
+    public static BlockPos canonical(Level level, BlockPos pos) {
+        if (create()) {
+            BlockPos controller = CreateVaults.controller(level, pos);
+            if (controller != null) {
+                return controller;
+            }
+        }
+        return pos;
+    }
+
+    /** Every block of the inventory at {@code pos}: both halves of a double chest, all of a Create vault, or itself. */
+    public static List<BlockPos> members(Level level, BlockPos pos) {
+        if (create()) {
+            List<BlockPos> vault = CreateVaults.blocks(level, pos);
+            if (!vault.isEmpty()) {
+                return vault;
+            }
+        }
+        BlockPos other = partner(level, pos);
+        return other == null ? List.of(pos) : List.of(pos, other);
+    }
+
     /** The high bits of the key standing for every ender drawer of one frequency: far outside any block position's. */
     public static final long FREQUENCY_KEY = 0x7FF0_0000_0000_0000L;
 
     /**
-     * One number standing for the whole inventory at {@code pos}: a double chest is seen as one, and so are ender
-     * drawers sharing a frequency.
+     * One number standing for the whole inventory at {@code pos}: a double chest is seen as one, so is a Create vault,
+     * and so are ender drawers sharing a frequency.
      */
     public static long inventoryKey(Level level, BlockPos pos) {
+        if (create()) {
+            BlockPos controller = CreateVaults.controller(level, pos);
+            if (controller != null) {
+                return controller.asLong();
+            }
+        }
         String frequency = DrawerFrequency.of(level.getBlockEntity(pos));
         if (frequency != null) {
             // far outside any block position's packing
@@ -340,7 +373,7 @@ public final class GolemStorage {
     }
 
     /**
-     * What is pinned to the inventory at {@code pos} (and its other half): the items in item frames hanging on it
+     * What is pinned to the inventory at {@code pos} (any of its blocks): the items in item frames hanging on it
      * (glow or not), on Supplementaries' item shelves and on Create's placards. A Create filter in any of them pins
      * everything it lets through. A brass funnel's pins are its filter.
      */
@@ -351,10 +384,8 @@ public final class GolemStorage {
             return filter.isEmpty() ? Pins.NONE : new Pins(List.of(), List.of(filter));
         }
         List<ItemStack> pins = new ArrayList<>(), filters = new ArrayList<>();
-        addPins(level, pos, pins, filters);
-        BlockPos other = partner(level, pos);
-        if (other != null) {
-            addPins(level, other, pins, filters);
+        for (BlockPos member : members(level, pos)) {
+            addPins(level, member, pins, filters);
         }
         return pins.isEmpty() && filters.isEmpty() ? Pins.NONE : new Pins(pins, filters);
     }

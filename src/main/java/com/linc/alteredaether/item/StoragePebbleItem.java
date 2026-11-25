@@ -172,11 +172,13 @@ public class StoragePebbleItem extends Item {
         player.displayClientMessage(message("on_its_way", golem.getName()), true);
     }
 
-    private static void toggleLink(PebbleLink link, GolemNetworks.Net net, ServerPlayer player, ServerLevel level, BlockPos pos) {
+    private static void toggleLink(PebbleLink link, GolemNetworks.Net net, ServerPlayer player, ServerLevel level, BlockPos clicked) {
         GolemNetworks networks = GolemNetworks.get(level);
-        if (GolemStorage.handler(level, pos) == null) {
+        if (GolemStorage.handler(level, clicked) == null) {
             return;
         }
+        // a Create vault is linked at its controller, whichever block was used
+        BlockPos pos = GolemStorage.canonical(level, clicked);
         GolemStorage.Role role = GolemStorage.role(level, pos);
         BlockPos partner = GolemStorage.partner(level, pos);
         if (role == GolemStorage.Role.NONE && networks.netAt(pos, partner) != net) {
