@@ -66,7 +66,8 @@ import java.util.Set;
  * for but nothing moves into or out of it. An item pinned strictly to two or more chests goes to those whose pins are
  * narrowest (an item pinned outright, then the filter letting through the fewest items) and is shared out between
  * them: new ones go to the chest holding fewest, and the chests are kept within a stack of each other. The chests
- * pinning it more broadly take only what overflows them, and give it back once the narrowest have room.
+ * pinning it more broadly take only what overflows them, and give it back once the narrowest have room. With a golem
+ * tablet, how narrow a pin is doesn't count: every chest pinning the item fills in priority order.
  */
 public final class Planner {
     /** Moves planned at most at once; the rest wait for the next plan. */
@@ -1849,9 +1850,12 @@ public final class Planner {
         /**
          * Of the strict inventories {@code shared} that pin {@code key}, those whose pins of it are narrowest: they
          * share it, and the rest only take what overflows them. All of them while a filter's breadth is still being
-         * counted.
+         * counted, and all of them with a golem tablet, whose priority list then says which fill first.
          */
         List<Integer> narrowest(List<Integer> shared, int key) {
+            if (ranked()) {
+                return shared;
+            }
             int best = Integer.MAX_VALUE;
             for (int i : shared) {
                 int rank = invs.get(i).rank(key);

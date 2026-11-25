@@ -177,6 +177,25 @@ class PriorityPlannerTest {
     }
 
     @Test
+    void priorityBeatsANarrowerPin() {
+        for (SortMode mode : SortMode.values()) {
+            // a filter letting 200 items through, first in the list, over an exact pin of stone; stone in both and
+            // loose in a plain chest all goes to the filter
+            SortSnapshot snapshot = snapshot(new int[]{0, 1, 2},
+                    strict(0, stacks(0, 2)).withRanks(Map.of(0, 200)), strict(0, stacks(0, 3)), chest(stacks(0, 1)));
+            assertTrue(settle(snapshot, mode) <= 3, mode + " didn't settle");
+            assertEquals(6 * 64, count(snapshot.invs().get(0), 0), mode + ": the first in the list didn't take it all");
+            assertEquals(0, count(snapshot.invs().get(1), 0), mode + ": the narrower pin kept stone");
+
+            // the other way up, the exact pin fills first
+            SortSnapshot flipped = snapshot(new int[]{1, 0, 2},
+                    strict(0, stacks(0, 2)).withRanks(Map.of(0, 200)), strict(0, stacks(0, 3)), chest(stacks(0, 1)));
+            assertTrue(settle(flipped, mode) <= 3, mode + " didn't settle");
+            assertEquals(6 * 64, count(flipped.invs().get(1), 0), mode + ": the exact pin didn't take it all");
+        }
+    }
+
+    @Test
     void compactPacksTowardsTheTopOfTheList() {
         // the first chest in the list is empty: compact fills it from the bottom of the list up
         SortSnapshot snapshot = snapshot(new int[]{2, 0, 1},

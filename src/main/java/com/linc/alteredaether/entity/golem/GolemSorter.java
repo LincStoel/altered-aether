@@ -768,7 +768,7 @@ public final class GolemSorter {
                 return;
             }
             cache.trim();
-            Snap snap = snapshot(level, networks, net, team, false);
+            Snap snap = snapshot(level, networks, net, team);
             Set<Integer> sources = round.full() ? null : new HashSet<>();
             Set<Integer> gather = new HashSet<>();
             for (int i = 0; i < snap.keys.size(); i++) {
@@ -887,12 +887,8 @@ public final class GolemSorter {
             networks.setClaims(net, new HashMap<>(claims));
         }
 
-        /**
-         * What the network's storage holds now, for a plan. A {@code dry} one (a golem tablet's preview) changes
-         * nothing: it reads only what the cache already has, and neither counts nor prunes.
-         */
-        private Snap snapshot(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, List<GravititeGolem> team,
-                              boolean dry) {
+        /** What the network's storage holds now, for a plan. */
+        private Snap snapshot(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, List<GravititeGolem> team) {
             int range = AACommonConfig.GOLEM_RANGE.get();
             int maxSlots = AACommonConfig.GOLEM_MAX_SLOTS.get();
             List<SortSnapshot.Inv> invs = new ArrayList<>();
@@ -917,10 +913,8 @@ public final class GolemSorter {
                     continue;
                 }
                 boolean open = GolemStorage.inUse(level, pos);
-                if (!dry) {
-                    // read it now if it changed since the last scan; a change is also sorted in its own turn
-                    noticed(level, pos, key, cache.read(level, pos, key, role), open, now);
-                }
+                // read it now if it changed since the last scan; a change is also sorted in its own turn
+                noticed(level, pos, key, cache.read(level, pos, key, role), open, now);
                 InvCache.Entry entry = cache.get(key);
                 if (entry == null) {
                     continue;
@@ -949,19 +943,15 @@ public final class GolemSorter {
                 positions.add(pos);
                 invKeys.add(key);
             }
-            if (dry) {
-                cache.rankShared(invs, invKeys);
-            } else {
-                for (BlockPos pos : gone) {
-                    linkGone(level, networks, net, pos);
-                }
-                if (cache.rankShared(invs, invKeys)) {
-                    awaitingBreadth = true;
-                }
-                this.outOfReach = outOfReach;
-                this.inUse = inUse;
-                this.blocked = blocked;
+            for (BlockPos pos : gone) {
+                linkGone(level, networks, net, pos);
             }
+            if (cache.rankShared(invs, invKeys)) {
+                awaitingBreadth = true;
+            }
+            this.outOfReach = outOfReach;
+            this.inUse = inUse;
+            this.blocked = blocked;
             List<SortSnapshot.Pos> where = new ArrayList<>(positions.size());
             for (BlockPos pos : positions) {
                 where.add(new SortSnapshot.Pos(pos.getX(), pos.getY(), pos.getZ()));
