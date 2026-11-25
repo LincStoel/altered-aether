@@ -332,19 +332,6 @@ public final class GolemPayloads {
         }
     }
 
-    /** How many stacks closing the golem tablet's screen would move (see GolemTabletMenu's PREVIEW_ values). */
-    public record TabletPreview(int containerId, int moves) implements CustomPacketPayload {
-        public static final Type<TabletPreview> TYPE = new Type<>(AlteredAether.id("golem_tablet_preview"));
-        public static final StreamCodec<ByteBuf, TabletPreview> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, TabletPreview::containerId, ByteBufCodecs.INT, TabletPreview::moves,
-                TabletPreview::new);
-
-        @Override
-        public Type<? extends CustomPacketPayload> type() {
-            return TYPE;
-        }
-    }
-
     /** From a golem tablet's screen: move {@code block} to just before {@code before} ({@link #BOTTOM}: the bottom). */
     public record TabletReorder(int containerId, List<Long> block, long before) implements CustomPacketPayload {
         public static final long BOTTOM = Long.MIN_VALUE;
@@ -389,8 +376,6 @@ public final class GolemPayloads {
             registrar.playToClient(Picks.TYPE, Picks.STREAM_CODEC, (payload, context) -> GolemClientHooks.picks(payload));
             registrar.playToClient(TabletState.TYPE, TabletState.STREAM_CODEC,
                     (payload, context) -> GolemClientHooks.tabletState(payload));
-            registrar.playToClient(TabletPreview.TYPE, TabletPreview.STREAM_CODEC,
-                    (payload, context) -> GolemClientHooks.tabletPreview(payload));
             registrar.playToServer(ChestPick.TYPE, ChestPick.STREAM_CODEC, (payload, context) -> {
                 if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof GolemPickMenu menu
                         && player.containerMenu.containerId == payload.containerId() && !payload.chests().isEmpty()) {

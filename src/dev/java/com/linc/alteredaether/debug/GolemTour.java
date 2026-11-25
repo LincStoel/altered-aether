@@ -857,8 +857,8 @@ public final class GolemTour {
     private static void logTabletClient(String when) {
         var screen = tabletScreen();
         if (Minecraft.getInstance().player.containerMenu instanceof com.linc.alteredaether.entity.golem.GolemTabletMenu menu) {
-            AlteredAether.LOGGER.info("Golem tour client [{}]: tablet cards {} chains {} preview {} picks {} shown {}",
-                    when, menu.view().cards().size(), menu.view().chains(), menu.preview(),
+            AlteredAether.LOGGER.info("Golem tour client [{}]: tablet cards {} chains {} moved {} picks {} shown {}",
+                    when, menu.view().cards().size(), menu.view().chains(), menu.moved(),
                     menu.picks().stream().map(p -> p.chests().isEmpty() ? p.item().toString() : "chests" + p.chests()).toList(),
                     screen == null ? "-" : screen.shownKeys().stream().map(k -> BlockPos.of(k).subtract(origin).toShortString()).toList());
         } else {

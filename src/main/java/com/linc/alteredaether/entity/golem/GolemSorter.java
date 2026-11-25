@@ -228,38 +228,6 @@ public final class GolemSorter {
         return runtime != null && runtime.stuckNow.contains(key);
     }
 
-    /**
-     * How many stacks a whole sort of {@code net} would move now, for a golem tablet's preview of a new priority
-     * list: planned on what the network last saw, without changing anything. -1 if no golem is at work to tell.
-     */
-    public static int previewMoves(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net) {
-        Runtime runtime = existing(level, net.id);
-        if (runtime == null) {
-            return -1;
-        }
-        List<GravititeGolem> active = new ArrayList<>();
-        for (UUID id : net.members().keySet()) {
-            if (level.getEntity(id) instanceof GravititeGolem golem && golem.isAlive() && golem.isWorking()) {
-                active.add(golem);
-            }
-        }
-        List<GravititeGolem> team = Runtime.team(active);
-        if (team.isEmpty()) {
-            return -1;
-        }
-        Snap snap = runtime.snapshot(level, networks, net, team, true);
-        Planner.Settings settings = new Planner.Settings(AACommonConfig.GOLEM_MAJORITY_TOLERANCE.get(),
-                AACommonConfig.GOLEM_MIN_GROUP_FILL.get(), AACommonConfig.GOLEM_BULK_MIN_STACKS.get());
-        Planner.Plan plan = Planner.planRound(snap.snapshot, net.mode().sort(), Planner.Focus.ALL, settings, false).plan();
-        int moves = 0;
-        for (Move move : plan.moves()) {
-            if (move.srcInv() != move.dstInv()) {
-                moves++;
-            }
-        }
-        return moves;
-    }
-
     public static Report report(ServerLevel level, GolemNetworks.Net net) {
         Runtime runtime = existing(level, net.id);
         if (runtime == null) {

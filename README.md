@@ -176,8 +176,8 @@ meditation. That spot is its home.
 - **Golem tablets.** Polished nadirite round an enchanted gravitite nugget, over glowstone dust. Hang one on any
   side of a block and link it with the pebble: glyphs carve themselves into it, glow, and float off in the network's
   colour. Use it to see every
-  linked chest as a card, first to fill first, and drag the cards into the order you want; the golems sort once you
-  close it. Tidy still keeps its families, but of a family's chests the first in the list fills first, and Compact
+  linked chest as a card, first to fill first, and drag the cards into the order you want; the golems sort to it as
+  you go. Tidy still keeps its families, but of a family's chests the first in the list fills first, and Compact
   packs everything towards the top. Chests one family spreads over, or pinned to the same item, are chained and move
   together. Hover over a card to see what the chest holds; click it to make the chest glow. A comparator against a
   linked tablet reads how full the network is. Without a tablet, a network sorts as before.

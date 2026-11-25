@@ -67,14 +67,6 @@ public final class GolemClientHooks {
         }
     }
 
-    public static void tabletPreview(GolemPayloads.TabletPreview payload) {
-        Player player = Minecraft.getInstance().player;
-        if (player != null && player.containerMenu instanceof GolemTabletMenu menu
-                && menu.containerId == payload.containerId()) {
-            menu.receive(payload);
-        }
-    }
-
     public static void selectionGlow(GolemPayloads.SelectionGlow payload) {
         GolemGlow.selection(payload);
     }

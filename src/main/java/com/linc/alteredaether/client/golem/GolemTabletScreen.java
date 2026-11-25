@@ -31,7 +31,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -57,7 +56,7 @@ import java.util.function.Predicate;
  * <p>Drag a card to move it: it follows the cursor freely and the others make room. Within its chain it moves among
  * the chain; dragged past the chain's ends, the whole chain comes along. A click picks the chest (or its chain) out in
  * the world, as the Golem Chest Network screen picks items. The search box filters by name, what a chest is kept for,
- * coordinates and contents; dragging still works on what it shows. The golems sort once the screen closes.
+ * coordinates and contents; dragging still works on what it shows. The golems sort to the new order as it changes.
  *
  * <p>Drawn as the Golem Chest Network screen is: a vanilla-style window tinted towards the network's colour.
  */
@@ -207,7 +206,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         if (revertButton != null) {
             revertButton.setPosition(leftPos + WIDTH - MARGIN - BUTTON, topPos + LIST_Y + listHeight + 4);
-            revertButton.active = menu.preview() != GolemTabletMenu.PREVIEW_NONE;
+            revertButton.active = menu.moved();
         }
         scroll = Mth.clamp(scroll, 0, maxScroll());
     }
@@ -407,7 +406,6 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         ease(dt);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderCards(graphics, mouseX, mouseY);
-        renderFooter(graphics);
         if (!dragging) {
             renderHoverTooltip(graphics, mouseX, mouseY);
         }
@@ -691,22 +689,6 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             }
         }
         return null;
-    }
-
-    private void renderFooter(GuiGraphics graphics) {
-        int preview = menu.preview();
-        Component text = switch (preview) {
-            case GolemTabletMenu.PREVIEW_NONE -> null;
-            case GolemTabletMenu.PREVIEW_PENDING -> Component.translatable(KEY + "preview_pending");
-            case GolemTabletMenu.PREVIEW_UNKNOWN -> Component.translatable(KEY + "preview_unknown");
-            case 0 -> Component.translatable(KEY + "preview_none");
-            case 1 -> Component.translatable(KEY + "preview_one");
-            default -> Component.translatable(KEY + "preview", preview >= 512 ? "512+" : Integer.toString(preview));
-        };
-        if (text != null) {
-            FormattedCharSequence line = GolemNetworkScreen.trimmed(font, text, CARD_W - BUTTON - 6);
-            graphics.drawString(font, line, leftPos + MARGIN, topPos + LIST_Y + listHeight + 6, style.text(), false);
-        }
     }
 
     /** A card's tooltip: what it holds, as a shulker box shows it, under its name, with the rest of what it tells. */
