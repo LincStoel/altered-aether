@@ -91,9 +91,14 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     private static final int FLASH_TICKS = 6;
     /** Strict chests' edge: the yellow their glow takes in the world. */
     private static final int STRICT_EDGE = 0xFFE0B040;
+    /** The window's tint over a card that follows another in its chain: lighter than a search's dimming. */
+    private static final int FOLLOWER_DIM = 0x48000000;
 
-    /** One card shown: the chest, its chain (an index into the view's chains, or -1), and whether the search matched it. */
-    private record Row(GolemTabletView.Card card, int chain, boolean match) {
+    /**
+     * One card shown: the chest, its chain (an index into the view's chains, or -1), whether the search matched it, and
+     * whether it follows another in its chain (drawn dimmer, under the chain's first).
+     */
+    private record Row(GolemTabletView.Card card, int chain, boolean match, boolean follower) {
         long key() {
             return card.key();
         }
@@ -287,11 +292,12 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             }
         }
         List<Row> out = new ArrayList<>();
+        Set<Integer> headed = new HashSet<>();
         for (int i = 0; i < cards.size(); i++) {
             GolemTabletView.Card card = cards.get(i);
             int chain = chainOf.getOrDefault(card.key(), -1);
             if (matched.get(i) || chain >= 0 && matchedChains.contains(chain)) {
-                out.add(new Row(card, chain, matched.get(i)));
+                out.add(new Row(card, chain, matched.get(i), chain >= 0 && !headed.add(chain)));
             }
         }
         return out;
@@ -549,7 +555,8 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     /**
      * One card: raised in the window's tint; its pick's colour around it; a yellow edge if pinned; the chest's block,
      * what it is kept for, its name and place, its place in the list, any trouble, and how full it is along the
-     * bottom. Greyed while not loaded, dimmed when only its chain matched the search.
+     * bottom. Faded when it follows another in its chain, greyed while not loaded, dimmed when only its chain matched
+     * the search.
      */
     private void renderCard(GuiGraphics graphics, Row row, int x, int y, boolean hovered) {
         GolemTabletView.Card card = row.card();
@@ -601,6 +608,10 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             if (fill > 0) {
                 graphics.fill(textX, barY, textX + fill, barY + 1, 0xFF000000 | barColor());
             }
+        }
+        if (row.follower()) {
+            // under its chain's first: faded into the window, so the chain reads as led by its first
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, FOLLOWER_DIM | style.tint() & 0xFFFFFF);
         }
         if (!card.loaded()) {
             graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x58505050);
