@@ -440,7 +440,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             tooltip.add(Component.translatable(KEY + "pinned", chest.pinned()).withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(Component.translatable(KEY + "at", chest.pos().getX(), chest.pos().getY(), chest.pos().getZ())
-                .withStyle(ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.GRAY));
         return tooltip;
     }
 
@@ -882,40 +882,23 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     /**
      * The screen's colours from the network's (RGB), as Integrated UI tints a shulker box's band but quieter: the window
      * and slots take the colour mixed well into a mid grey, so it reads as a hint rather than a wash; text is dark or
-     * light to suit, and the scrollbar, lines, search field and buttons match.
+     * light to suit what it sits on, at 4.5:1 or better (see {@link ScreenPalette}), and the scrollbar, lines, search
+     * field and buttons match. The golem tablet's cards use the card colours.
      */
     record Style(int tint, int slotTint, int text, int track, int thumb, int shadow, int engraveDark,
-                         int engraveLight, int field) {
-        /** The grey of the window sprite, which the tint multiplies. */
-        private static final int WINDOW_GREY = 0xC6;
-
+                         int engraveLight, int field, int cardText, int cardDim, int barFill, int barTrack) {
         static Style of(int color) {
-            int tint = mix(color & 0xFFFFFF, 0xB4B4B4, 0.62F);
-            int slotTint = mix(color & 0xFFFFFF, 0xC8C8C8, 0.55F);
-            float luminance = (0.299F * (tint >> 16 & 0xFF) + 0.587F * (tint >> 8 & 0xFF) + 0.114F * (tint & 0xFF)) / 255.0F;
-            int text = luminance * WINDOW_GREY / 255.0F > 0.4F ? 0x404040 : 0xF0F0F0;
-            return new Style(tint, slotTint, text, opaque(multiply(0x373737, tint)), opaque(multiply(0xC6C6C6, tint)),
-                    opaque(multiply(0x555555, tint)), opaque(multiply(0x555555, tint)), opaque(multiply(0xFFFFFF, tint)),
-                    opaque(multiply(0x6E6E6E, tint)));
+            ScreenPalette palette = ScreenPalette.of(color & 0xFFFFFF);
+            int tint = palette.tint();
+            return new Style(tint, palette.slotTint(), palette.text(), opaque(ScreenPalette.multiply(0x373737, tint)),
+                    opaque(ScreenPalette.multiply(0xC6C6C6, tint)), opaque(ScreenPalette.multiply(0x555555, tint)),
+                    opaque(ScreenPalette.multiply(0x555555, tint)), opaque(ScreenPalette.multiply(0xFFFFFF, tint)),
+                    opaque(ScreenPalette.multiply(0x6E6E6E, tint)), palette.cardText(), palette.cardDim(),
+                    opaque(palette.barFill()), opaque(palette.barTrack()));
         }
 
         private static int opaque(int rgb) {
             return 0xFF000000 | rgb;
-        }
-
-        /** {@code color} mixed into {@code grey} by {@code amount} of the grey. */
-        private static int mix(int color, int grey, float amount) {
-            int r = (int) Mth.lerp(amount, color >> 16 & 0xFF, grey >> 16 & 0xFF);
-            int g = (int) Mth.lerp(amount, color >> 8 & 0xFF, grey >> 8 & 0xFF);
-            int b = (int) Mth.lerp(amount, color & 0xFF, grey & 0xFF);
-            return r << 16 | g << 8 | b;
-        }
-
-        private static int multiply(int a, int b) {
-            int r = (a >> 16 & 0xFF) * (b >> 16 & 0xFF) / 255;
-            int g = (a >> 8 & 0xFF) * (b >> 8 & 0xFF) / 255;
-            int bl = (a & 0xFF) * (b & 0xFF) / 255;
-            return r << 16 | g << 8 | bl;
         }
 
         void blit(GuiGraphics graphics, ResourceLocation sprite, int tint, int x, int y, int width, int height) {
