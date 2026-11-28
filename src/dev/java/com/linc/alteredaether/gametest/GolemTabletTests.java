@@ -18,8 +18,10 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.block.GolemTabletBlock;
 import com.linc.alteredaether.entity.golem.GolemMode;
 import com.linc.alteredaether.entity.golem.GolemNetworks;
+import com.linc.alteredaether.entity.golem.GolemSelections;
 import com.linc.alteredaether.entity.golem.GolemSorter;
 import com.linc.alteredaether.entity.golem.GolemStorage;
+import com.linc.alteredaether.entity.golem.GolemTabletMenu;
 import com.linc.alteredaether.entity.golem.GolemTabletView;
 import com.linc.alteredaether.entity.golem.GolemTablets;
 import com.linc.alteredaether.entity.golem.GravititeGolem;
@@ -322,6 +324,144 @@ public final class GolemTabletTests {
             List<Long> order = GolemTablets.order(helper.getLevel(), GolemNetworks.get(helper.getLevel()), net);
             helper.assertTrue(order.equals(List.of(key(helper, c), key(helper, a), key(helper, b))), "the order was lost: "
                     + order);
+        }).thenSucceed();
+    }
+
+    /** The three chests a selection test uses, linked to {@code golem} with the tablet, in the order a, b, c. */
+    private static BlockPos[] selectionStage(GameTestHelper helper, GravititeGolem golem) {
+        BlockPos a = new BlockPos(12, 2, 12), b = new BlockPos(20, 2, 12), c = new BlockPos(12, 2, 20);
+        link(helper, golem, a, b, c);
+        linkTablet(helper, golem);
+        order(helper, golem, a, b, c);
+        return new BlockPos[]{a, b, c};
+    }
+
+    private static void selectionChests(GameTestHelper helper) {
+        chest(helper, new BlockPos(12, 2, 12));
+        chest(helper, new BlockPos(20, 2, 12));
+        chest(helper, new BlockPos(12, 2, 20));
+    }
+
+    private static GolemTabletMenu menu(GameTestHelper helper, FakePlayer player, GravititeGolem golem) {
+        GolemTabletMenu menu = GolemTabletMenu.server(1, player, helper.absolutePos(TABLET), net(helper, golem).color());
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    private static List<GolemSelections.Pick> picks(GameTestHelper helper, FakePlayer player, GravititeGolem golem) {
+        return GolemSelections.picks(player, net(helper, golem).id);
+    }
+
+    /**
+     * Selecting a card makes it the one selected pick; selecting another moves the selection (the first stops glowing);
+     * selecting nothing drops it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aSelectionIsOnePickThatMoves(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-selector");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            menu.serverSelect(List.of(key(helper, at[0])));
+            List<GolemSelections.Pick> picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().selected()
+                    && picks.getFirst().chests().equals(List.of(key(helper, at[0]))), "a wasn't selected: " + picks);
+            menu.serverSelect(List.of(key(helper, at[1])));
+            picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().selected()
+                    && picks.getFirst().chests().equals(List.of(key(helper, at[1]))), "the selection didn't move: " + picks);
+            menu.serverSelect(List.of());
+            helper.assertTrue(picks(helper, player, golem).isEmpty(), "the selection wasn't dropped");
+        }).thenSucceed();
+    }
+
+    /** Selecting storage already picked (Ctrl-click) makes that pick the selection, in its own colour. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void selectingAPickKeepsItsColour(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-recolour");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            menu.pickChests(List.of(key(helper, at[0])));
+            menu.pickChests(List.of(key(helper, at[1])));
+            List<GolemSelections.Pick> before = picks(helper, player, golem);
+            helper.assertTrue(before.size() == 2 && before.stream().noneMatch(GolemSelections.Pick::selected),
+                    "the Ctrl-click picks are wrong: " + before);
+            menu.serverSelect(List.of(key(helper, at[1])));
+            List<GolemSelections.Pick> after = picks(helper, player, golem);
+            helper.assertTrue(after.size() == 2, "selecting a pick added one: " + after);
+            GolemSelections.Pick selected = after.stream().filter(GolemSelections.Pick::selected).findFirst().orElse(null);
+            helper.assertTrue(selected != null && selected.color() == before.get(1).color(),
+                    "the selection didn't keep the pick's colour: " + after);
+        }).thenSucceed();
+    }
+
+    /** While the tablet is open its picks keep glowing; closed, the selection stops being one but glows on a while. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void aSelectionGlowsWhileOpenAndOutlivesClosing(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-glow");
+        GolemTabletMenu[] menu = new GolemTabletMenu[1];
+        long[] selectedAt = new long[1];
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            menu[0] = menu(helper, player, golem);
+            menu[0].serverSelect(List.of(key(helper, at[0])));
+            selectedAt[0] = helper.getLevel().getGameTime();
+        }).thenIdle(60).thenExecute(() -> {
+            GolemSelections.keepAlive(player, net(helper, golem), helper.getLevel());
+            long now = helper.getLevel().getGameTime();
+            GolemSelections.Pick pick = picks(helper, player, golem).getFirst();
+            helper.assertTrue(pick.glowUntil() >= now + GolemSelections.GLOW_TICKS - 1,
+                    "the glow wasn't topped up: until " + pick.glowUntil() + ", now " + now);
+            helper.assertTrue(pick.glowUntil() > selectedAt[0] + GolemSelections.GLOW_TICKS, "the glow didn't last longer");
+            menu[0].removed(player);
+            player.containerMenu = player.inventoryMenu;
+            List<GolemSelections.Pick> picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && !picks.getFirst().selected() && picks.getFirst().glowUntil() > now,
+                    "closing should leave the pick glowing, unselected: " + picks);
+        }).thenSucceed();
+    }
+
+    /** Undo takes back the player's last move, one at a time, and does nothing with none left. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void undoTakesBackTheLastMove(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-undo");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            long a = key(helper, at[0]), b = key(helper, at[1]), c = key(helper, at[2]);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks networks = GolemNetworks.get(level);
+            GolemNetworks.Net net = net(helper, golem);
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(a, b, c)), "the stage is wrong");
+            menu.serverReorder(List.of(c), a);
+            menu.serverReorder(List.of(b), c);
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(b, c, a)), "the moves didn't land");
+            menu.serverUndo();
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(c, a, b)),
+                    "the first undo gave " + GolemTablets.order(level, networks, net));
+            menu.serverUndo();
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(a, b, c)),
+                    "the second undo gave " + GolemTablets.order(level, networks, net));
+            menu.serverUndo();
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(a, b, c)),
+                    "an undo with nothing left moved something");
         }).thenSucceed();
     }
 

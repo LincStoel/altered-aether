@@ -77,6 +77,14 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         this.player = player;
     }
 
+    /**
+     * The server's menu for {@code player} at the tablet at {@code tablet}, as {@link #open} makes it (also for tests,
+     * where a fake player opens no menu).
+     */
+    public static GolemTabletMenu server(int id, ServerPlayer player, BlockPos tablet, DyeColor color) {
+        return new GolemTabletMenu(id, tablet.immutable(), color, player);
+    }
+
     /** The client's menu, from what {@link #open} wrote. */
     public static GolemTabletMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
         return new GolemTabletMenu(id, buf.readBlockPos(), DyeColor.byId(buf.readByte()), null);
@@ -182,7 +190,7 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
     }
 
     /** Server: what the screen asked to move. */
-    void serverReorder(List<Long> block, @Nullable Long before) {
+    public void serverReorder(List<Long> block, @Nullable Long before) {
         if (player == null || !(player.level() instanceof ServerLevel level)) {
             return;
         }

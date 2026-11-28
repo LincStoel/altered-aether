@@ -221,7 +221,7 @@ public final class GolemSelections {
      * The tablet is still open: every pick keeps glowing at full strength (the glow fades over its whole time, so it is
      * topped up), and fades out in its own time once the tablet closes.
      */
-    static void keepAlive(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
+    public static void keepAlive(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
         Selection selection = selection(player, net, level);
         if (selection.picks.isEmpty()) {
             return;
@@ -232,7 +232,7 @@ public final class GolemSelections {
     }
 
     /** The tablet closed: its selection stays picked, glowing out its time, but is no longer the selection. */
-    static void unselect(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
+    public static void unselect(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
         Selection selection = selection(player, net, level);
         if (selection.picks.stream().anyMatch(Pick::selected)) {
             selection.picks.replaceAll(pick -> pick.selected(false));
