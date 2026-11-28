@@ -18,7 +18,8 @@ textures/gui/sprites/golem_tablet/:
 - chain_link: an upright iron chain link (5x10), drawn across the gap between two chained cards at both ends.
 - stuck: a red exclamation in a dark chip (7x7): the chest holds items with nowhere to go.
 - in_use: a small padlock (7x7): open in someone's hands, so the golems leave it alone.
-- cut_off: a broken link (7x7): no golem can get at it.
+- cut_off: a gravitite golem's face in dark grey (5x7): no golem can get at it. Its band, face and eye greys come
+  from the golem's own head texture (the front of its head box), made grey and darkened.
 - revert: a counter-clockwise arrow (12x12 icon on the screen's button base).
 
 Usage:  python tools/textures/golem_tablet_gui.py [--preview out.png]
@@ -81,14 +82,14 @@ SPRITES = {
                 "#ggg#",
                 "#####"],
                {"#": DARK, "g": GOLD, "G": GOLD_L, ".": None}),
-    "cut_off": (["##...",
-                 "#l#..",
-                 ".#l#.",
-                 "...#.",
-                 "..#l#",
-                 "...#l",
-                 "....#"],
-                {"#": DARK, "l": RED_L, ".": None}),
+    "cut_off": ([".###.",
+                 "#bbb#",
+                 "#fff#",
+                 "#efe#",
+                 "#fff#",
+                 "#fff#",
+                 ".###."],
+                None),  # palette from the golem's face: see golem_face()
     "revert": (["............",
                 "...#........",
                 "..##........",
@@ -105,11 +106,37 @@ SPRITES = {
 }
 
 
+GOLEM = OUT.parents[2] / "entity/mobs/gravitite_golem/gravitite_golem.png"
+#: The front of the golem's head box (GravititeGolemModel: texOffs 42,3, 12x14x10), and in it the gem band's rows,
+#: plain face and eyes.
+HEAD_FRONT = (52, 13, 64, 27)
+BAND_ROWS, FACE_BOX, EYES = (4, 5), (3, 9, 9, 13), ((1, 8), (2, 8), (9, 8), (10, 8))
+#: How much darker than the golem's own greys the icon is.
+DARKEN = 0.55
+
+
+def golem_face():
+    """The cut-off icon's palette: the golem's band, face and eyes, grey and darkened, in a dark outline."""
+    head = Image.open(GOLEM).convert("RGBA").crop(HEAD_FRONT)
+
+    def grey(pixels):
+        pixels = list(pixels)
+        lum = sum(0.299 * r + 0.587 * g + 0.114 * b for r, g, b, _ in pixels) / len(pixels)
+        v = round(lum * DARKEN)
+        return v, v, v, 255
+
+    band = grey(head.getpixel((x, y)) for y in BAND_ROWS for x in range(head.width))
+    x0, y0, x1, y1 = FACE_BOX
+    face = grey(head.getpixel((x, y)) for y in range(y0, y1) for x in range(x0, x1))
+    eyes = grey(head.getpixel(p) for p in EYES)
+    return {"#": DARK, "b": band, "f": face, "e": eyes, ".": None}
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     images = {}
     for name, (rows, palette) in SPRITES.items():
-        img = draw(rows, palette)
+        img = draw(rows, palette if palette is not None else golem_face())
         img.save(OUT / f"{name}.png")
         images[name] = img
     if "--preview" in sys.argv:
