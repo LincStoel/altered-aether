@@ -150,6 +150,24 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     /** The card the shortcuts move, chosen by a click (its chest glows); null for none. */
     @Nullable
     private Long selectedKey;
+    /** A selection sent and not yet answered: until the picks come back, a missing selected pick is not a drop. */
+    private boolean selectSent;
+    @Nullable
+    private List<GolemSelections.Pick> seenPicks;
+    /** Whether Ctrl was down when the pressed card was pressed: a Ctrl-click picks it as well, not selects it. */
+    private boolean pressCtrl;
+    /** When (in ms) the footer's "every colour taken" message goes back to the hint. */
+    private long messageUntil;
+    /** A scroll to put back once the list first arrives (from the last time this tablet was open), or -1. */
+    private double restoreScroll = -1;
+
+    /** What a tablet's screen showed when it closed: its search and scroll. */
+    private record Remembered(String search, double scroll) {
+    }
+
+    /** Each tablet's {@link Remembered}, this session, by dimension and place. */
+    private static final Map<String, Remembered> REMEMBERED = new HashMap<>();
+    private static final int MESSAGE_MS = 3000;
     @Nullable
     private Long flashed;
     private int flashTicks;
@@ -174,6 +192,13 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         super.init();
         String text = search != null ? search.getValue() : "";
         boolean focused = search != null && search.isFocused();
+        if (search == null) {
+            Remembered remembered = REMEMBERED.get(memoryKey());
+            if (remembered != null) {
+                text = remembered.search();
+                restoreScroll = remembered.scroll();
+            }
+        }
         search = addRenderableWidget(new EditBox(font, 0, 0, CARD_W + SCROLLBAR_WIDTH + 2 - 5, BUTTON - 2,
                 Component.translatable(KEY + "search")));
         search.setBordered(false);
@@ -262,6 +287,29 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         cards = pending == null ? view.cards() : ordered(view.cards(), pending);
         rows = rowsFor(cards, filter);
+        if (restoreScroll >= 0 && fresh && !cards.isEmpty()) {
+            scroll = restoreScroll;
+            restoreScroll = -1;
+        }
+    }
+
+    /**
+     * Drops the selection here if the server no longer has it (dropped from the Golem Chest Network screen, or by a
+     * Ctrl-click), once the picks have come back since it was sent.
+     */
+    private void checkSelection() {
+        List<GolemSelections.Pick> picks = menu.picks();
+        if (picks == seenPicks) {
+            return;
+        }
+        seenPicks = picks;
+        if (selectSent) {
+            selectSent = false;
+            return;
+        }
+        if (selectedKey != null && picks.stream().noneMatch(GolemSelections.Pick::selected)) {
+            selectedKey = null;
+        }
     }
 
     /** {@code cards} in the order {@code keys} gives (any it doesn't name after, as they were). */
@@ -378,11 +426,14 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         return keys;
     }
 
-    /** Moves {@code moved} before {@code before} (null: the bottom), here at once and on the server. */
-    private void move(List<Long> moved, @Nullable Long before) {
+    /**
+     * Moves {@code moved} before {@code before} (null: the bottom), here at once and on the server. Returns whether
+     * anything moved.
+     */
+    private boolean move(List<Long> moved, @Nullable Long before) {
         List<Long> keys = order();
         if (!PriorityList.move(keys, moved, before)) {
-            return;
+            return false;
         }
         PriorityList.gather(keys, chains);
         pending = keys;
@@ -391,6 +442,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         cards = ordered(cards, keys);
         rows = rowsFor(cards, listedFilter);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_ON, 1.6F, 0.25F));
+        return true;
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -401,6 +453,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         mouseXNow = mouseX;
         mouseYNow = mouseY;
         relist();
+        checkSelection();
         resize();
         long now = Util.getMillis();
         float dt = Math.min(0.1F, (now - lastFrame) / 1000F);
@@ -448,6 +501,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, GolemNetworkScreen.trimmed(font, heading(), imageWidth - MARGIN * 2), MARGIN, 6,
                 style.text(), false);
+        renderFooter(graphics);
         if (rows.isEmpty()) {
             boolean none = menu.view().cards().isEmpty();
             Component empty = Component.translatable(KEY + (none ? "empty" : "no_match"));
@@ -460,6 +514,27 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
                 }
             }
         }
+    }
+
+    /**
+     * The footer, left of Revert: how to move cards (hover it for every shortcut), or for a moment after a pick found
+     * every colour taken, that.
+     */
+    private void renderFooter(GuiGraphics graphics) {
+        boolean message = Util.getMillis() < messageUntil;
+        Component text = Component.translatable(KEY + (message ? "colours_taken" : "hint"));
+        int y = LIST_Y + listHeight + 4 + 2;
+        graphics.drawString(font, GolemNetworkScreen.trimmed(font, text, hintWidth()), MARGIN, y,
+                message ? 0xB02020 : style.text(), false);
+    }
+
+    private int hintWidth() {
+        return WIDTH - MARGIN * 2 - BUTTON - 4;
+    }
+
+    private boolean overHint(double mouseX, double mouseY) {
+        double x = mouseX - leftPos - MARGIN, y = mouseY - (topPos + LIST_Y + listHeight + 4);
+        return x >= 0 && x < hintWidth() && y >= 0 && y < BUTTON;
     }
 
     /** The title: a golem tablet, and whose: the network's colour. */
@@ -748,11 +823,13 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
 
     /** A card's tooltip: what it holds, as a shulker box shows it, under its name, with the rest of what it tells. */
     private void renderHoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (overTitle(mouseX, mouseY)) {
-            graphics.renderComponentTooltip(font, List.of(Component.translatable(KEY + "help"),
-                    Component.translatable(KEY + "help.keys", TabletKeys.TOP.getTranslatedKeyMessage(),
-                            TabletKeys.BOTTOM.getTranslatedKeyMessage(), TabletKeys.UP.getTranslatedKeyMessage(),
-                            TabletKeys.DOWN.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+        if (overHint(mouseX, mouseY)) {
+            List<FormattedCharSequence> help = new ArrayList<>(font.split(Component.translatable(KEY + "help"), 220));
+            help.addAll(font.split(Component.translatable(KEY + "help.keys", TabletKeys.TOP.getTranslatedKeyMessage(),
+                    TabletKeys.BOTTOM.getTranslatedKeyMessage(), TabletKeys.UP.getTranslatedKeyMessage(),
+                    TabletKeys.DOWN.getTranslatedKeyMessage(), TabletKeys.UNDO.getTranslatedKeyMessage())
+                    .withStyle(ChatFormatting.GRAY), 220));
+            graphics.renderTooltip(font, help, mouseX, mouseY);
             return;
         }
         Row row = rowAt(mouseX, mouseY);
@@ -821,11 +898,6 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             }
         }
         return null;
-    }
-
-    private boolean overTitle(double mouseX, double mouseY) {
-        return mouseX >= leftPos + MARGIN && mouseX < leftPos + MARGIN + font.width(title) && mouseY >= topPos + 4
-                && mouseY < topPos + 15;
     }
 
     private boolean overScrollbar(double mouseX, double mouseY) {
@@ -901,6 +973,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
                 withinChain = false;
                 block = unit;
                 grabY += at * PITCH;
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.CHAIN_PLACE, 1.2F, 0.3F));
                 updateDrop();
                 return;
             }
@@ -925,6 +998,12 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     }
 
     private void drop() {
+        if (!insideWindow(mouseXNow, mouseYNow)) {
+            // let go outside the window: nothing moves
+            cancelDrag();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 0.2F));
+            return;
+        }
         List<Row> rest = rest();
         Long before = dropIndex < rest.size() ? rest.get(dropIndex).key() : null;
         List<Long> moved = block;
@@ -936,7 +1015,13 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         dragging = false;
         block = List.of();
         pressed = null;
-        move(moved, before);
+        if (!move(moved, before)) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.2F, 0.15F));
+        }
+    }
+
+    private boolean insideWindow(double mouseX, double mouseY) {
+        return mouseX >= leftPos && mouseX < leftPos + imageWidth && mouseY >= topPos && mouseY < topPos + imageHeight;
     }
 
     private void cancelDrag() {
@@ -966,19 +1051,55 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
     }
 
-    /** Picks the chest (or its chain) or drops it; with every colour taken, the card flashes red. */
-    private void togglePick(Row row) {
-        List<Long> unit = unitOf(row);
-        boolean picked = pickOf(row.key()) != null;
-        if (!picked && menu.picks().size() >= GolemSelections.MAX) {
-            flashed = row.key();
-            flashTicks = FLASH_TICKS;
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F));
+    /**
+     * A click on a card: selects it (its chest, or chain, glows and the shortcuts move it), or, if it is the selected
+     * card, drops the selection. With Ctrl, picks it as well as the selection, or drops that pick.
+     */
+    private void clicked(Row row, boolean ctrl) {
+        if (ctrl) {
+            boolean picked = pickOf(row.key()) != null;
+            if (!picked && menu.picks().size() >= GolemSelections.MAX) {
+                refuse(row);
+                return;
+            }
+            menu.togglePick(unitOf(row));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
             return;
         }
-        menu.togglePick(unit);
+        if (selectedKey != null && selectedKey == row.key()) {
+            selectedKey = null;
+            selectSent = true;
+            menu.select(List.of());
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.3F));
+            return;
+        }
+        if (select(row)) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+        }
+    }
+
+    /** Makes {@code row} the selection. Returns false (and says why) if it couldn't glow: every colour taken. */
+    private boolean select(Row row) {
+        if (selectedKey != null && selectedKey == row.key()) {
+            return true;
+        }
+        boolean freesOne = pickOf(row.key()) != null || menu.picks().stream().anyMatch(GolemSelections.Pick::selected);
+        if (!freesOne && menu.picks().size() >= GolemSelections.MAX) {
+            refuse(row);
+            return false;
+        }
         selectedKey = row.key();
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+        selectSent = true;
+        menu.select(unitOf(row));
+        return true;
+    }
+
+    /** Every glow colour is taken: the card flashes red, and the footer says so for a moment. */
+    private void refuse(Row row) {
+        flashed = row.key();
+        flashTicks = FLASH_TICKS;
+        messageUntil = Util.getMillis() + MESSAGE_MS;
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F));
     }
 
     @Override
@@ -988,10 +1109,12 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         Row row = rowAt(mouseX, mouseY);
         if (row != null && TabletKeys.clicked(TabletKeys.TOP, button)) {
+            select(row);
             toTop(row);
             return true;
         }
         if (row != null && TabletKeys.clicked(TabletKeys.BOTTOM, button)) {
+            select(row);
             toBottom(row);
             return true;
         }
@@ -1012,6 +1135,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         if (row != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             pressed = row;
+            pressCtrl = hasControlDown();
             pressX = mouseX;
             pressY = mouseY;
             search.setFocused(false);
@@ -1047,7 +1171,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         if (pressed != null) {
             Row row = pressed;
             pressed = null;
-            togglePick(row);
+            clicked(row, pressCtrl);
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -1081,6 +1205,14 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             search.keyPressed(keyCode, scanCode, modifiers);
             return true;
         }
+        if (!dragging && TabletKeys.pressed(TabletKeys.UNDO, keyCode, scanCode)) {
+            if (menu.undo()) {
+                pending = null;
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_OFF, 1.4F,
+                        0.25F));
+            }
+            return true;
+        }
         if (!dragging) {
             Row target = keyTarget();
             if (target != null && TabletKeys.pressed(TabletKeys.UP, keyCode, scanCode)) {
@@ -1108,13 +1240,12 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         return search.isFocused() ? search.charTyped(codePoint, modifiers) : super.charTyped(codePoint, modifiers);
     }
 
-    /** The card a shortcut moves: the one under the cursor, else the last picked. */
+    /**
+     * The card a shortcut moves: the selected one, if it is shown. Never the one under the cursor: a moved card slides
+     * out from under it, and the next press would move whatever slid in.
+     */
     @Nullable
     private Row keyTarget() {
-        Row hovered = rowAt(mouseXNow, mouseYNow);
-        if (hovered != null) {
-            return hovered;
-        }
         return selectedKey == null ? null : rowOf(selectedKey);
     }
 
@@ -1131,10 +1262,12 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
 
     /**
      * Moves a card one place up ({@code -1}) or down: within its chain while it isn't at the chain's end that way, else
-     * its whole chain (or the card alone) past the card or chain next to it.
+     * its whole chain (or the card alone) past the card or chain next to it among those shown (as a drag moves among
+     * what a search shows; the hidden ones keep their places).
      */
     private void step(Row row, int direction) {
         List<Long> keys = order();
+        List<Long> seen = rows.stream().map(Row::key).toList();
         if (row.chain() >= 0) {
             List<Long> unit = unitOf(row);
             int at = unit.indexOf(row.key());
@@ -1150,18 +1283,18 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         List<Long> unit = unitOf(row);
         if (direction < 0) {
-            int first = keys.indexOf(unit.getFirst());
+            int first = seen.indexOf(unit.getFirst());
             if (first <= 0) {
                 return;
             }
-            List<Long> previous = unitOfKey(keys.get(first - 1));
+            List<Long> previous = unitOfKey(seen.get(first - 1));
             move(unit, previous.getFirst());
         } else {
-            int last = keys.indexOf(unit.getLast());
-            if (last < 0 || last >= keys.size() - 1) {
+            int last = seen.indexOf(unit.getLast());
+            if (last < 0 || last >= seen.size() - 1) {
                 return;
             }
-            List<Long> next = unitOfKey(keys.get(last + 1));
+            List<Long> next = unitOfKey(seen.get(last + 1));
             move(unit, after(keys, next.getLast()));
         }
     }
@@ -1190,6 +1323,19 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     public void onClose() {
         cancelDrag();
         super.onClose();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        REMEMBERED.put(memoryKey(), new Remembered(search == null ? "" : search.getValue(), scroll));
+    }
+
+    /** The key this tablet's search and scroll are kept by: its dimension and place. */
+    private String memoryKey() {
+        String dimension = minecraft == null || minecraft.level == null ? ""
+                : minecraft.level.dimension().location().toString();
+        return dimension + "@" + menu.tablet().asLong();
     }
 
     /** Where the {@code index}th card shown is, its centre in screen pixels, or null (for the dev tour). */

@@ -299,12 +299,15 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(tablet + "chained", "Chained: they fill one after another");
         lang.put(tablet + "revert", "Revert");
         lang.put(tablet + "revert.tooltip", "Put the list back as it was when you opened it");
-        lang.put(tablet + "help", "Drag a card to change which chests fill first. Click to pick a chest out in the world.");
-        lang.put(tablet + "help.keys", "%s: to the top, %s: to the bottom, %s / %s: up or down one");
+        lang.put(tablet + "hint", "Drag to reorder · hover for keys");
+        lang.put(tablet + "colours_taken", "All 16 glow colours are in use");
+        lang.put(tablet + "help", "Drag a card to change which chests fill first. Click a card to select it: its chest glows, and the keys below move it. Ctrl-click to make more chests glow; click again to stop.");
+        lang.put(tablet + "help.keys", "%s: to the top, %s: to the bottom, %s / %s: up or down one, %s: undo the last move");
         lang.put("key." + AlteredAether.MOD_ID + ".tablet_top", "Golem Tablet: Card to Top");
         lang.put("key." + AlteredAether.MOD_ID + ".tablet_bottom", "Golem Tablet: Card to Bottom");
         lang.put("key." + AlteredAether.MOD_ID + ".tablet_up", "Golem Tablet: Card Up");
         lang.put("key." + AlteredAether.MOD_ID + ".tablet_down", "Golem Tablet: Card Down");
+        lang.put("key." + AlteredAether.MOD_ID + ".tablet_undo", "Golem Tablet: Undo Move");
 
         lang.put(M + "mode.tidy", "Tidy");
         lang.put(M + "mode.compact", "Compact");
@@ -442,7 +445,7 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(jei + "guide.tablet", "link one with the pebble and use it to choose which chests fill first, dragging their cards into order.");
         String tabletInfo = "jei." + AlteredAether.MOD_ID + ".golem_tablet.";
         lang.put(tabletInfo + "link", "A golem tablet shows a golem network's priority list. Use the network's storage pebble on it to link it (and again to unlink it); glyphs are then carved in its face one after another, glow, and float off in the network's colour, quicker while the golems sort.");
-        lang.put(tabletInfo + "screen", "Use it to open the list: a card for each chest, first to fill first. Drag a card to move it (the shortcuts are in Controls), click one to make its chest glow, and hover over one to see what it holds.");
+        lang.put(tabletInfo + "screen", "Use it to open the list: a card for each chest, first to fill first. Drag a card to move it, or click one to select it (its chest glows while the list is open) and move it with the shortcuts (in Controls; Ctrl+Z undoes a move). Ctrl-click more cards to make their chests glow too, and hover over one to see what it holds.");
         lang.put(tabletInfo + "order", "Tidy keeps its families, but of a family's chests the first in the list fills first; chests one family spreads over, or pinned to the same item, are chained and move together. Compact packs everything towards the top of the list. Without a tablet, a network sorts as before.");
         lang.put(tabletInfo + "comparator", "A comparator against a linked tablet reads how full its network's storage is.");
         lang.put(jei + "guide.sorting.title", "Sorting: ");

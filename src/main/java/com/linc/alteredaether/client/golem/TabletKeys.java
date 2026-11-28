@@ -24,8 +24,8 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The golem tablet screen's shortcuts, rebindable in the controls screen: a card (the one under the cursor, else the
- * last picked) to the top or bottom of the list, or up or down one. Only in play while that screen is open, so they
+ * The golem tablet screen's shortcuts, rebindable in the controls screen: the selected card (the one clicked last) to
+ * the top or bottom of the list, or up or down one, and undoing the last move. Only in play while that screen is open, so they
  * may share keys with anything else.
  */
 public final class TabletKeys {
@@ -49,6 +49,8 @@ public final class TabletKeys {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UP, AerwhaleEjectKey.CATEGORY);
     public static final KeyMapping DOWN = new KeyMapping("key.altered_aether.tablet_down", TABLET_SCREEN,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_DOWN, AerwhaleEjectKey.CATEGORY);
+    public static final KeyMapping UNDO = new KeyMapping("key.altered_aether.tablet_undo", TABLET_SCREEN,
+            KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, AerwhaleEjectKey.CATEGORY);
 
     private TabletKeys() {
     }
@@ -58,6 +60,7 @@ public final class TabletKeys {
         event.register(BOTTOM);
         event.register(UP);
         event.register(DOWN);
+        event.register(UNDO);
     }
 
     /** Whether {@code key} is bound to {@code button} of the mouse, with its modifier held. */
