@@ -97,6 +97,8 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     private static final int FLASH_TICKS = 6;
     /** Strict chests' edge: the yellow their glow takes in the world. */
     private static final int STRICT_EDGE = 0xFFE0B040;
+    /** The grey laid over a card whose storage isn't loaded. */
+    private static final int UNLOADED_GREY = 0x58505050;
 
     /**
      * One card shown: the chest, its chain (an index into the view's chains, or -1), whether the search matched it, and
@@ -735,9 +737,11 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             }
         }
         if (!card.loaded()) {
-            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x58505050);
-            // over the grey, so it reads
-            graphics.drawString(font, notLoaded, right - font.width(notLoaded), y + 12, style.cardText(), false);
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, UNLOADED_GREY);
+            // over the grey, in a colour picked for the greyed card, so it reads
+            int greyed = ScreenPalette.blend(face, UNLOADED_GREY & 0xFFFFFF, (UNLOADED_GREY >>> 24) / 255F);
+            graphics.drawString(font, notLoaded, right - font.width(notLoaded), y + 12, ScreenPalette.readable(greyed),
+                    false);
         } else if (!row.match()) {
             graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x70000000 | style.tint() & 0xFFFFFF);
         }
