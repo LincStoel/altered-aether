@@ -1037,6 +1037,7 @@ public final class GolemTour {
         })));
         steps.add(new Step("tablet_after_revert", level -> logTablet(level, "after revert"), wallCam, wallLook, 10, true,
                 () -> logTabletClient("after revert")));
+        tabletSelectionSteps(steps, wallCam, wallLook);
         steps.add(new Step("tablet_drag_again", level -> { }, wallCam, wallLook, 4, true, () -> once("drag3", () -> {
             var screen = tabletScreen();
             if (screen != null) {
@@ -1065,9 +1066,166 @@ public final class GolemTour {
             AAClientConfig.GOLEM_TABLET_GLYPHS.set(AAClientConfig.TabletGlyphs.ON);
             once("inventory", GolemTour::openInventory);
         }));
+        tabletLookSteps(steps, wallCam, wallLook);
         steps.add(new Step("tablet_done", level -> logTablet(level, "done"), wallCam, wallLook, 4, true,
                 () -> Minecraft.getInstance().setScreen(null)));
         return steps;
+    }
+
+    /** Where the tablet's selected card stands among those shown, for the log. */
+    private static String selected() {
+        var screen = tabletScreen();
+        return screen == null ? "-" : Integer.toString(screen.selectedIndex());
+    }
+
+    /**
+     * The selection: a click selects a card (lifted, its chest glowing), Up twice moves it two places (the cursor left
+     * where it was, so the old hover targeting would have undone the first press), Ctrl+Z takes one back; a Ctrl-click
+     * picks another chest too; a card let go outside the window goes back; the footer hint's tooltip; and with every
+     * glow colour taken, the footer says so.
+     */
+    private static void tabletSelectionSteps(List<Step> steps, Vec3 cam, Vec3 look) {
+        steps.add(new Step("tablet_selected", level -> { }, cam, look, 6, true, () -> once("select", () -> {
+            clickCard(2);
+            logTabletClient("selected card 2, selected at " + selected());
+        })));
+        steps.add(new Step("tablet_select_up_twice", level -> { }, cam, look, 8, true, () -> once("up2", () -> {
+            var screen = tabletScreen();
+            if (screen == null) {
+                return;
+            }
+            int before = screen.selectedIndex();
+            screen.keyPressed(GLFW.GLFW_KEY_UP, 0, 0);
+            screen.keyPressed(GLFW.GLFW_KEY_UP, 0, 0);
+            AlteredAether.LOGGER.info("Golem tour client: two Up presses moved the selection {} -> {} ({})", before,
+                    screen.selectedIndex(), before - screen.selectedIndex() == Math.min(2, before) ? "ok" : "WRONG");
+        })));
+        steps.add(new Step("tablet_undo", level -> logTablet(level, "after up twice"), cam, look, 8, true,
+                () -> once("undo", () -> {
+                    var screen = tabletScreen();
+                    if (screen != null) {
+                        int before = screen.selectedIndex();
+                        screen.pressUndo();
+                        AlteredAether.LOGGER.info("Golem tour client: undo moved the selection {} -> {}", before,
+                                screen.selectedIndex());
+                    }
+                })));
+        steps.add(new Step("tablet_ctrl_pick", level -> logTablet(level, "after undo"), cam, look, 8, true,
+                () -> once("ctrl", () -> {
+                    var screen = tabletScreen();
+                    if (screen != null) {
+                        screen.ctrlClickCard(0);
+                        mouse(5, 5);
+                    }
+                    logTabletClient("ctrl-clicked card 0");
+                })));
+        steps.add(new Step("tablet_drag_outside", level -> { }, cam, look, 4, true, () -> once("outside", () -> {
+            var screen = tabletScreen();
+            if (screen == null) {
+                return;
+            }
+            logTabletClient("before a drag outside");
+            drag(screen.shownKeys().size() - 1, 0);
+            mouse(4, 4);
+            screen.mouseDragged(4, 4, 0, 0, 0);
+        })));
+        steps.add(new Step("tablet_dropped_outside", level -> { }, cam, look, 8, true, () -> once("outside_drop", () -> {
+            release();
+            logTabletClient("after a drop outside (order should be unchanged)");
+        })));
+        steps.add(new Step("tablet_hint", level -> { }, cam, look, 6, true, () -> once("hint", () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                double[] at = screen.hintCentre();
+                mouse(at[0], at[1]);
+            }
+        })));
+        steps.add(new Step("tablet_colours_taken", level -> {
+            // every colour taken by item picks, then the tablet opened again so its screen knows
+            GolemNetworks.Net net = GolemNetworks.get(level).netOf(golemA);
+            if (net != null) {
+                List<ItemStack> items = new ArrayList<>();
+                for (Item item : new Item[]{Items.STONE, Items.DIRT, Items.OAK_LOG, Items.SAND, Items.GRAVEL,
+                        Items.IRON_INGOT, Items.GOLD_INGOT, Items.COAL, Items.REDSTONE, Items.EMERALD, Items.LAPIS_LAZULI,
+                        Items.QUARTZ, Items.BONE, Items.STRING, Items.FEATHER, Items.FLINT}) {
+                    items.add(new ItemStack(item));
+                }
+                com.linc.alteredaether.entity.golem.GolemSelections.replace(player(level), net, level, items);
+            }
+            openTablet(level, WALL_TABLET, cam);
+        }, cam, look, 12, true, () -> once("taken", () -> {
+            var screen = tabletScreen();
+            if (screen != null) {
+                screen.ctrlClickCard(1);
+                mouse(5, 5);
+            }
+            logTabletClient("ctrl-click with every colour taken");
+        })));
+        steps.add(new Step("tablet_colours_freed", level -> {
+            GolemNetworks.Net net = GolemNetworks.get(level).netOf(golemA);
+            if (net != null) {
+                com.linc.alteredaether.entity.golem.GolemSelections.replace(player(level), net, level, List.of());
+            }
+            openTablet(level, WALL_TABLET, cam);
+        }, cam, look, 10, true, () -> logTabletClient("picks cleared, reopened (search and scroll remembered)")));
+    }
+
+    /** The dyes the look steps draw the screens in: all sixteen for the tablet, a light, mid and dark for the network. */
+    private static final net.minecraft.world.item.DyeColor[] NETWORK_LOOK = {net.minecraft.world.item.DyeColor.WHITE,
+            net.minecraft.world.item.DyeColor.GRAY, net.minecraft.world.item.DyeColor.BLUE};
+
+    /**
+     * How the screens look: a cut-off (walled in) and an in-use (held open) chest linked so their marks show, then the
+     * tablet in every dye colour and the Golem Chest Network screen in three.
+     */
+    private static void tabletLookSteps(List<Step> steps, Vec3 cam, Vec3 look) {
+        BlockPos walled = new BlockPos(9, 0, -6), held = new BlockPos(11, 0, -6);
+        steps.add(new Step("tablet_marks", level -> {
+            ServerPlayer player = player(level);
+            for (BlockPos rel : new BlockPos[]{walled, held}) {
+                chest(level, abs(rel));
+                holdCarried(level, golemA);
+                usePebble(level, abs(rel), Direction.UP, false);
+            }
+            var holystone = AetherBlocks.HOLYSTONE.get().defaultBlockState();
+            for (Direction side : Direction.values()) {
+                if (side != Direction.DOWN) {
+                    level.setBlockAndUpdate(abs(walled).relative(side), holystone);
+                }
+            }
+            // a fake player holds the other chest open, as a player in it would
+            if (level.getBlockEntity(abs(held)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                var opener = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                        new com.mojang.authlib.GameProfile(UUID.randomUUID(), "tour-opener"));
+                opener.moveTo(Vec3.atCenterOf(abs(held)).add(0, 1, 0));
+                opener.containerMenu = net.minecraft.world.inventory.ChestMenu.threeRows(1, opener.getInventory(), chest);
+                chest.startOpen(opener);
+            }
+            logTablet(level, "marks staged");
+            openTablet(level, WALL_TABLET, cam);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }, cam, look, 30, true, () -> logTabletClient("marks")));
+        for (net.minecraft.world.item.DyeColor dye : net.minecraft.world.item.DyeColor.values()) {
+            // set before the screen opens (the integrated server shares the client's statics), so it is drawn so at once
+            steps.add(new Step("tablet_dye_" + dye.getName(), level -> {
+                com.linc.alteredaether.client.golem.GolemNetworkScreen.previewDye(dye.getTextureDiffuseColor());
+                player(level).closeContainer();
+                openTablet(level, WALL_TABLET, cam);
+            }, cam, look, 10, true));
+        }
+        Vec3 golemEye = new Vec3(0.5, 1.2, 0.5);
+        for (net.minecraft.world.item.DyeColor dye : NETWORK_LOOK) {
+            steps.add(new Step("network_dye_" + dye.getName(), level -> {
+                com.linc.alteredaether.client.golem.GolemNetworkScreen.previewDye(dye.getTextureDiffuseColor());
+                ServerPlayer player = player(level);
+                player.closeContainer();
+                Vec3 feet = Vec3.atLowerCornerOf(origin).add(cam).subtract(0, player.getEyeHeight(), 0);
+                player.teleportTo(feet.x, feet.y, feet.z);
+                useOnGolem(level, golemA, ItemStack.EMPTY, false);
+            }, cam, golemEye, 12, true));
+        }
+        steps.add(new Step("tablet_look_done", level -> player(level).closeContainer(), cam, look, 4, false,
+                () -> com.linc.alteredaether.client.golem.GolemNetworkScreen.previewDye(null)));
     }
 
     private static final java.util.Set<String> DONE = new java.util.HashSet<>();

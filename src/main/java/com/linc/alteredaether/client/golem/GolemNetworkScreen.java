@@ -879,6 +879,18 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     // ---------------------------------------------------------------------------------------------------------------
     // Look
 
+    /** A dye colour (its texture colour) both golem screens are drawn in instead of the network's, or null. */
+    @Nullable
+    private static volatile Integer previewDye;
+
+    /**
+     * Draws the golem screens opened from now on as if the network were dyed {@code rgb} (a dye's texture colour), or
+     * with null, in its own colour again (for the dev tour's look at every dye).
+     */
+    public static void previewDye(@Nullable Integer rgb) {
+        previewDye = rgb;
+    }
+
     /**
      * The screen's colours from the network's (RGB), as Integrated UI tints a shulker box's band but quieter: the window
      * and slots take the colour mixed well into a mid grey, so it reads as a hint rather than a wash; text is dark or
@@ -888,7 +900,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     record Style(int tint, int slotTint, int text, int track, int thumb, int shadow, int engraveDark,
                          int engraveLight, int field, int cardText, int cardDim, int barFill, int barTrack) {
         static Style of(int color) {
-            ScreenPalette palette = ScreenPalette.of(color & 0xFFFFFF);
+            ScreenPalette palette = ScreenPalette.of((previewDye != null ? previewDye : color) & 0xFFFFFF);
             int tint = palette.tint();
             return new Style(tint, palette.slotTint(), palette.text(), opaque(ScreenPalette.multiply(0x373737, tint)),
                     opaque(ScreenPalette.multiply(0xC6C6C6, tint)), opaque(ScreenPalette.multiply(0x555555, tint)),

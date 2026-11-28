@@ -1360,6 +1360,30 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
     }
 
+    /** Undoes the last move as the undo key does (for the dev tour, which can't hold Ctrl). */
+    public void pressUndo() {
+        if (menu.undo()) {
+            pending = null;
+        }
+    }
+
+    /** Ctrl-clicks the {@code index}th card shown (for the dev tour, which can't hold Ctrl). */
+    public void ctrlClickCard(int index) {
+        if (index >= 0 && index < rows.size()) {
+            clicked(rows.get(index), true);
+        }
+    }
+
+    /** Where the selected card is among those shown, or -1 (for the dev tour). */
+    public int selectedIndex() {
+        return selectedKey == null ? -1 : shownKeys().indexOf(selectedKey);
+    }
+
+    /** The footer hint's middle, in screen pixels (for the dev tour). */
+    public double[] hintCentre() {
+        return new double[]{leftPos + MARGIN + 30, topPos + LIST_Y + listHeight + 4 + BUTTON / 2.0};
+    }
+
     /** Presses the revert button (for the dev tour). */
     public void pressRevert() {
         if (revertButton != null && revertButton.active) {
