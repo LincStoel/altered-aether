@@ -31,6 +31,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -75,6 +76,8 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     private static final int BUTTON = 12;
     private static final int LIST_Y = 34;
     private static final int CARD_H = 24;
+    /** The list's height with nothing linked: room for the message and how to link storage. */
+    private static final int EMPTY_H = 34;
     private static final int GAP = 4;
     private static final int PITCH = CARD_H + GAP;
     private static final int SCROLLBAR_WIDTH = 4;
@@ -83,6 +86,10 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     private static final int FOOTER = BUTTON + 4;
     private static final int BOTTOM = 7;
     private static final int CHAIN_W = 5, CHAIN_H = 10;
+    /** How far a card that follows another in its chain sits in from the left. */
+    private static final int INDENT = 6;
+    /** How a card is raised: not, as the selection, or held by the cursor (the strongest). */
+    private static final int FLAT = 0, SELECTED = 1, HELD = 2;
     /** How far the mouse must move with the button down before a press becomes a drag. */
     private static final double DRAG_START = 3;
     /** The most of the game window's height the screen takes. */
@@ -90,8 +97,6 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     private static final int FLASH_TICKS = 6;
     /** Strict chests' edge: the yellow their glow takes in the world. */
     private static final int STRICT_EDGE = 0xFFE0B040;
-    /** The window's tint over a card that follows another in its chain: lighter than a search's dimming. */
-    private static final int FOLLOWER_DIM = 0x48000000;
 
     /**
      * One card shown: the chest, its chain (an index into the view's chains, or -1), whether the search matched it, and
@@ -142,8 +147,9 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     private int dropIndex;
     private double mouseXNow, mouseYNow;
 
+    /** The card the shortcuts move, chosen by a click (its chest glows); null for none. */
     @Nullable
-    private Long lastPicked;
+    private Long selectedKey;
     @Nullable
     private Long flashed;
     private int flashTicks;
@@ -193,7 +199,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
      */
     private void resize() {
         int room = (int) (height * MAX_SHARE) - LIST_Y - FOOTER - BOTTOM;
-        int wanted = Math.max(CARD_H, rows.size() * PITCH - GAP);
+        int wanted = rows.isEmpty() && menu.view().cards().isEmpty() ? EMPTY_H : Math.max(CARD_H, rows.size() * PITCH - GAP);
         listHeight = Math.max(CARD_H, Math.min(wanted, Math.max(CARD_H, room)));
         imageHeight = LIST_Y + listHeight + FOOTER + BOTTOM;
         leftPos = (width - imageWidth) / 2;
@@ -425,6 +431,9 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     }
 
     private void renderScrollbar(GuiGraphics graphics) {
+        if (maxScroll() == 0) {
+            return;
+        }
         int x = leftPos + SCROLLBAR_X;
         int y = listTop();
         graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + listHeight, style.track());
@@ -437,13 +446,26 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, GolemNetworkScreen.trimmed(font, title, imageWidth - MARGIN * 2), MARGIN, 6,
+        graphics.drawString(font, GolemNetworkScreen.trimmed(font, heading(), imageWidth - MARGIN * 2), MARGIN, 6,
                 style.text(), false);
         if (rows.isEmpty()) {
-            Component empty = Component.translatable(KEY + (menu.view().cards().isEmpty() ? "empty" : "no_match"));
-            graphics.drawString(font, empty, (imageWidth - font.width(empty)) / 2, LIST_Y + CARD_H / 2 - 4, style.text(),
-                    false);
+            boolean none = menu.view().cards().isEmpty();
+            Component empty = Component.translatable(KEY + (none ? "empty" : "no_match"));
+            int y = LIST_Y + (none ? 2 : CARD_H / 2 - 4);
+            graphics.drawString(font, empty, (imageWidth - font.width(empty)) / 2, y, style.text(), false);
+            if (none) {
+                for (FormattedCharSequence line : font.split(Component.translatable(KEY + "empty.hint"), CARD_W)) {
+                    y += 10;
+                    graphics.drawString(font, line, (imageWidth - font.width(line)) / 2, y, style.text(), false);
+                }
+            }
         }
+    }
+
+    /** The title: a golem tablet, and whose: the network's colour. */
+    private Component heading() {
+        return Component.translatable(KEY + "title",
+                Component.translatable("color.minecraft." + menu.color().getName()));
     }
 
     /** Where each card belongs now: in order, with a gap where a dragged block would drop. */
@@ -490,12 +512,17 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
                 shown.add(row);
             }
         }
+        // the selected card last, so it is raised over its neighbours
+        Row selected = null;
         for (Row row : shown) {
-            int y = top + Math.round(shownY.getOrDefault(row.key(), 0F) - (float) scroll);
-            if (y + CARD_H < top || y > top + listHeight) {
+            if (selectedKey != null && row.key() == selectedKey) {
+                selected = row;
                 continue;
             }
-            renderCard(graphics, row, left, y, row == hovered);
+            renderShown(graphics, row, top, row == hovered, FLAT);
+        }
+        if (selected != null) {
+            renderShown(graphics, selected, top, selected == hovered, SELECTED);
         }
         // links between chained cards side by side
         for (int i = 0; i + 1 < shown.size(); i++) {
@@ -513,18 +540,31 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
     }
 
+    private void renderShown(GuiGraphics graphics, Row row, int top, boolean hovered, int lift) {
+        int y = top + Math.round(shownY.getOrDefault(row.key(), 0F) - (float) scroll);
+        if (y + CARD_H < top || y > top + listHeight) {
+            return;
+        }
+        boolean down = pressed != null && !dragging && pressed.key() == row.key();
+        renderCard(graphics, row, listLeft() + indent(row), y + (down ? 1 : 0), CARD_W - indent(row), hovered, lift,
+                down);
+    }
+
+    /** How far {@code row}'s card sits in: a chain's followers are indented under its first. */
+    private static int indent(Row row) {
+        return row.follower() ? INDENT : 0;
+    }
+
     /** The dragged card (or chain), under the cursor wherever it goes, over everything else. */
     private void renderDragged(GuiGraphics graphics) {
         int x = (int) Math.round(mouseXNow - grabX);
         int y = (int) Math.round(mouseYNow - grabY);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 300);
-        int height = block.size() * PITCH - GAP;
-        graphics.fill(x + 3, y + 3, x + CARD_W + 3, y + height + 3, 0x50000000);
         for (int i = 0; i < block.size(); i++) {
             Row row = rowOf(block.get(i));
             if (row != null) {
-                renderCard(graphics, row, x, y + i * PITCH, false);
+                renderCard(graphics, row, x + indent(row), y + i * PITCH, CARD_W - indent(row), false, HELD, false);
             }
             if (i + 1 < block.size()) {
                 renderLinks(graphics, x, y + i * PITCH + CARD_H);
@@ -543,23 +583,36 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         return null;
     }
 
-    /** The links across the gap below a card at {@code bottom}, near both ends. */
+    /**
+     * The links across the gap below a card at {@code bottom}: the left one in the indent beside the follower, the
+     * right one by both cards' shared right edge.
+     */
     private void renderLinks(GuiGraphics graphics, int left, int bottom) {
         int y = bottom + GAP / 2 - CHAIN_H / 2;
-        graphics.blitSprite(CHAIN, left + 7, y, CHAIN_W, CHAIN_H);
+        graphics.blitSprite(CHAIN, left + 1, y, CHAIN_W, CHAIN_H);
         graphics.blitSprite(CHAIN, left + CARD_W - 7 - CHAIN_W, y, CHAIN_W, CHAIN_H);
     }
 
     /**
-     * One card: raised in the window's tint; its pick's colour around it; a yellow edge if pinned; the chest's block,
-     * what it is kept for, its name and place, its place in the list, any trouble, and how full it is along the
-     * bottom. Faded when it follows another in its chain, greyed while not loaded, dimmed when only its chain matched
-     * the search.
+     * One card, {@code width} wide at {@code x} (a follower's indent taken off): raised in the window's tint, or
+     * lifted with a shadow when selected or held; its pick's colour around it; a yellow edge if pinned; the item it is
+     * kept for, what it is kept for, its name and place, its place in the list, any trouble, and how full it is along
+     * the bottom. Greyed while not loaded, dimmed when only its chain matched the search; hovered, it is outlined.
      */
-    private void renderCard(GuiGraphics graphics, Row row, int x, int y, boolean hovered) {
+    private void renderCard(GuiGraphics graphics, Row row, int x, int y, int width, boolean hovered, int lift,
+                            boolean down) {
         GolemTabletView.Card card = row.card();
-        int x1 = x + CARD_W, y1 = y + CARD_H;
-        graphics.fill(x, y, x1, y1, 0xFF000000 | style.slotTint());
+        int x1 = x + width;
+        if (lift != FLAT) {
+            int shadow = lift == HELD ? 4 : 2;
+            x -= 1;
+            y -= 1;
+            x1 -= 1;
+            graphics.fill(x + shadow, y + shadow, x1 + shadow, y + CARD_H + shadow, 0x50000000);
+        }
+        int y1 = y + CARD_H;
+        int face = lift == FLAT ? style.slotTint() : ScreenPalette.blend(style.slotTint(), 0xFFFFFF, 0.25F);
+        graphics.fill(x, y, x1, y1, 0xFF000000 | face);
         graphics.fill(x, y, x1 - 1, y + 1, style.engraveLight());
         graphics.fill(x, y, x + 1, y1 - 1, style.engraveLight());
         graphics.fill(x + 1, y1 - 1, x1, y1, style.engraveDark());
@@ -569,71 +622,86 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         GolemSelections.Pick pick = pickOf(card.key());
         if (pick != null) {
-            renderPickOutline(graphics, pick, x, y);
+            renderPickOutline(graphics, pick, x, y, x1);
         }
-        graphics.renderItem(card.icon(), x + 4, y + 4);
+        graphics.renderItem(shownIcon(card), x + 4, y + 4);
         int textX = x + 24;
         int right = x1 - 4;
         String place = "#" + (indexOf(card.key()) + 1);
         int placeW = font.width(place);
-        int dim = dim();
         graphics.drawString(font, GolemNetworkScreen.trimmed(font, keptFor(card), right - placeW - 4 - textX), textX,
-                y + 4, style.text(), false);
-        graphics.drawString(font, place, right - placeW, y + 4, dim, false);
+                y + 3, style.cardText(), false);
+        graphics.drawString(font, place, right - placeW, y + 3, style.cardDim(), false);
         // the trouble marks, right to left
         int markX = right;
+        Component notLoaded = Component.translatable(KEY + "not_loaded");
         if (!card.loaded()) {
-            Component notLoaded = Component.translatable(KEY + "not_loaded");
-            markX -= font.width(notLoaded);
-            graphics.drawString(font, notLoaded, markX, y + 13, dim, false);
-            markX -= 3;
+            markX -= font.width(notLoaded) + 3;
         }
         for (int flag : new int[]{GolemTabletView.CUT_OFF, GolemTabletView.IN_USE, GolemTabletView.STUCK}) {
             if (card.has(flag)) {
                 markX -= 5;
                 graphics.blitSprite(flag == GolemTabletView.STUCK ? STUCK : flag == GolemTabletView.IN_USE ? IN_USE : CUT_OFF,
-                        markX, y + 13, 5, 7);
+                        markX, y + 12, 5, 7);
                 markX -= 2;
             }
         }
         Component where = Component.literal(card.name().getString() + "  " + card.pos().getX() + ", "
                 + card.pos().getY() + ", " + card.pos().getZ());
-        graphics.drawString(font, GolemNetworkScreen.trimmed(font, where, markX - 3 - textX), textX, y + 13, dim, false);
+        graphics.drawString(font, GolemNetworkScreen.trimmed(font, where, markX - 3 - textX), textX, y + 12,
+                style.cardDim(), false);
         if (card.loaded() && card.fill() >= 0) {
+            // two pixels clear of the text, inside the bottom edge
             int barY = y1 - 3;
-            graphics.fill(textX, barY, right, barY + 1, style.engraveDark());
+            graphics.fill(textX, barY, right, barY + 2, style.barTrack());
             int fill = Math.round((right - textX) * Mth.clamp(card.fill(), 0, 1));
             if (fill > 0) {
-                graphics.fill(textX, barY, textX + fill, barY + 1, 0xFF000000 | barColor());
+                graphics.fill(textX, barY, textX + fill, barY + 2, style.barFill());
             }
-        }
-        if (row.follower()) {
-            // under its chain's first: faded into the window, so the chain reads as led by its first
-            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, FOLLOWER_DIM | style.tint() & 0xFFFFFF);
         }
         if (!card.loaded()) {
             graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x58505050);
+            // over the grey, so it reads
+            graphics.drawString(font, notLoaded, right - font.width(notLoaded), y + 12, style.cardText(), false);
         } else if (!row.match()) {
             graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x70000000 | style.tint() & 0xFFFFFF);
+        }
+        if (down) {
+            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x18000000);
         }
         if (flashTicks > 0 && flashed != null && flashed == card.key()) {
             graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x90FF3030);
         }
         if (hovered) {
-            graphics.fill(RenderType.guiOverlay(), x, y, x1, y1, 0x30FFFFFF);
+            int edge = 0xFF000000 | style.cardText();
+            graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x1 - 1, y + 2, edge);
+            graphics.fill(RenderType.guiOverlay(), x + 1, y1 - 2, x1 - 1, y1 - 1, edge);
+            graphics.fill(RenderType.guiOverlay(), x + 1, y + 2, x + 2, y1 - 2, edge);
+            graphics.fill(RenderType.guiOverlay(), x1 - 2, y + 2, x1 - 1, y1 - 2, edge);
         }
+    }
+
+    /** What a card shows: the item it holds most of (what it is kept for, at a glance), else its block. */
+    private static ItemStack shownIcon(GolemTabletView.Card card) {
+        ItemStack most = ItemStack.EMPTY;
+        for (ItemStack stack : card.contents()) {
+            if (stack.getCount() > most.getCount()) {
+                most = stack;
+            }
+        }
+        return most.isEmpty() ? card.icon() : most;
     }
 
     /**
      * A picked card's outline in its pick's colour, beating with the picks' glow: a bright line round the card and a
      * fainter one just inside it.
      */
-    private static void renderPickOutline(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y) {
+    private static void renderPickOutline(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y, int x1) {
         int rgb = GolemGlow.color(pick.color().getTextureDiffuseColor());
         float pulse = GolemGlow.pulse();
         int outer = (int) (255 * (0.7F + 0.3F * pulse)) << 24 | rgb;
         int inner = (int) (255 * (0.25F + 0.2F * pulse)) << 24 | rgb;
-        int x1 = x + CARD_W, y1 = y + CARD_H;
+        int y1 = y + CARD_H;
         graphics.fill(x - 1, y - 1, x1 + 1, y, outer);
         graphics.fill(x - 1, y1, x1 + 1, y1 + 1, outer);
         graphics.fill(x - 1, y, x, y1, outer);
@@ -651,19 +719,6 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             }
         }
         return -1;
-    }
-
-    /** The text colour for a card's second line: its first line's, faded into the window. */
-    private int dim() {
-        int text = style.text(), tint = style.slotTint();
-        int r = (int) Mth.lerp(0.45F, text >> 16 & 0xFF, tint >> 16 & 0xFF);
-        int g = (int) Mth.lerp(0.45F, text >> 8 & 0xFF, tint >> 8 & 0xFF);
-        int b = (int) Mth.lerp(0.45F, text & 0xFF, tint & 0xFF);
-        return r << 16 | g << 8 | b;
-    }
-
-    private int barColor() {
-        return GolemGlow.color(menu.color().getTextureDiffuseColor());
     }
 
     /**
@@ -713,7 +768,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
                     : Component.literal(String.join(" › ", words))).withStyle(ChatFormatting.GRAY));
         }
         lines.add(Component.translatable(NETWORK_KEY + "at", card.pos().getX(), card.pos().getY(), card.pos().getZ())
-                .withStyle(ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.GRAY));
         if (!card.loaded()) {
             lines.add(Component.translatable(KEY + "not_loaded").withStyle(ChatFormatting.GRAY));
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
@@ -737,14 +792,14 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         }
         List<ItemStack> contents = card.contents();
         if (contents.isEmpty()) {
-            lines.add(1, Component.translatable(KEY + "contents_empty").withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(1, Component.translatable(KEY + "contents_empty").withStyle(ChatFormatting.GRAY));
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }
         List<ItemStack> shown = contents.size() > ContentsTooltip.MAX ? contents.subList(0, ContentsTooltip.MAX) : contents;
         if (contents.size() > shown.size()) {
             lines.add(1, Component.translatable(KEY + "contents_more", contents.size() - shown.size())
-                    .withStyle(ChatFormatting.DARK_GRAY));
+                    .withStyle(ChatFormatting.GRAY));
         }
         graphics.renderTooltip(font, lines, Optional.of(new ContentsTooltip(List.copyOf(shown))), mouseX, mouseY);
     }
@@ -762,7 +817,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         for (Row row : rows) {
             float top = shownY.getOrDefault(row.key(), 0F) - (float) scroll;
             if (y >= top && y < top + CARD_H) {
-                return row;
+                return x >= indent(row) ? row : null;
             }
         }
         return null;
@@ -922,7 +977,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             return;
         }
         menu.togglePick(unit);
-        lastPicked = row.key();
+        selectedKey = row.key();
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
     }
 
@@ -1060,7 +1115,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         if (hovered != null) {
             return hovered;
         }
-        return lastPicked == null ? null : rowOf(lastPicked);
+        return selectedKey == null ? null : rowOf(selectedKey);
     }
 
     private void toTop(Row row) {

@@ -282,7 +282,9 @@ public final class AAGolemProvider extends JsonDataProvider {
         String tablet = "gui." + AlteredAether.MOD_ID + ".golem_tablet.";
         lang.put("gui." + AlteredAether.MOD_ID + ".golem_network.picked_chest", "Picked on a golem tablet; click to drop");
         lang.put(tablet + "search", "Search chests");
+        lang.put(tablet + "title", "Golem Tablet · %s");
         lang.put(tablet + "empty", "No storage linked");
+        lang.put(tablet + "empty.hint", "Use the network's storage pebble on a chest to link it.");
         lang.put(tablet + "no_match", "No chest matches");
         lang.put(tablet + "not_loaded", "Not loaded");
         lang.put(tablet + "free", "Free");
