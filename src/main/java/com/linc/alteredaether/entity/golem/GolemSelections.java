@@ -65,7 +65,11 @@ public final class GolemSelections {
      * One pick, its colour, and the game tick its glow ends: an item (glowing wherever it is held), or, from a golem
      * tablet, storage itself ({@code chests}, by inventory key: a card, or a whole chain), shown by its block.
      */
-    public record Pick(ItemStack item, DyeColor color, long glowUntil, List<Long> chests) {
+    public record Pick(ItemStack item, DyeColor color, long glowUntil, List<Long> chests, boolean selected) {
+        public Pick(ItemStack item, DyeColor color, long glowUntil, List<Long> chests) {
+            this(item, color, glowUntil, chests, false);
+        }
+
         public Pick(ItemStack item, DyeColor color, long glowUntil) {
             this(item, color, glowUntil, List.of());
         }
@@ -75,7 +79,11 @@ public final class GolemSelections {
         }
 
         Pick until(long glowUntil) {
-            return new Pick(item, color, glowUntil, chests);
+            return new Pick(item, color, glowUntil, chests, selected);
+        }
+
+        Pick selected(boolean selected) {
+            return new Pick(item, color, glowUntil, chests, selected);
         }
     }
 
@@ -166,6 +174,70 @@ public final class GolemSelections {
                 level.getGameTime() + GLOW_TICKS, List.copyOf(chests)));
         selection.dirty = true;
         return true;
+    }
+
+    /**
+     * Selects storage on a golem tablet ({@code chests}, by inventory key: a card, or its chain): the one pick the
+     * tablet's shortcuts act on, glowing while the tablet is open. It replaces the previous selection; storage already
+     * picked (Ctrl-click) becomes the selection in its own colour. Returns false if it couldn't be picked: all colours
+     * taken.
+     */
+    public static boolean select(ServerPlayer player, GolemNetworks.Net net, ServerLevel level, List<Long> chests,
+                                 ItemStack icon) {
+        if (chests.isEmpty()) {
+            return false;
+        }
+        Selection selection = selection(player, net, level);
+        Set<Long> wanted = Set.copyOf(chests);
+        selection.picks.removeIf(pick -> pick.selected() && !Set.copyOf(pick.chests()).equals(wanted));
+        long until = level.getGameTime() + GLOW_TICKS;
+        selection.dirty = true;
+        for (int i = 0; i < selection.picks.size(); i++) {
+            Pick pick = selection.picks.get(i);
+            if (pick.isChests() && Set.copyOf(pick.chests()).equals(wanted)) {
+                selection.picks.set(i, pick.selected(true).until(until));
+                return true;
+            }
+        }
+        if (selection.picks.size() >= MAX) {
+            return false;
+        }
+        Set<DyeColor> taken = new LinkedHashSet<>();
+        selection.picks.forEach(pick -> taken.add(pick.color()));
+        selection.picks.add(new Pick(icon.copyWithCount(1), firstFree(net.color(), taken), until, List.copyOf(chests),
+                true));
+        return true;
+    }
+
+    /** Drops the tablet's selection, glow and all. */
+    public static void deselect(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
+        Selection selection = selection(player, net, level);
+        if (selection.picks.removeIf(Pick::selected)) {
+            selection.dirty = true;
+        }
+    }
+
+    /**
+     * The tablet is still open: every pick keeps glowing at full strength (the glow fades over its whole time, so it is
+     * topped up), and fades out in its own time once the tablet closes.
+     */
+    static void keepAlive(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
+        Selection selection = selection(player, net, level);
+        if (selection.picks.isEmpty()) {
+            return;
+        }
+        long until = level.getGameTime() + GLOW_TICKS;
+        selection.picks.replaceAll(pick -> pick.until(until));
+        selection.dirty = true;
+    }
+
+    /** The tablet closed: its selection stays picked, glowing out its time, but is no longer the selection. */
+    static void unselect(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
+        Selection selection = selection(player, net, level);
+        if (selection.picks.stream().anyMatch(Pick::selected)) {
+            selection.picks.replaceAll(pick -> pick.selected(false));
+            selection.dirty = true;
+        }
     }
 
     static void clear(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {

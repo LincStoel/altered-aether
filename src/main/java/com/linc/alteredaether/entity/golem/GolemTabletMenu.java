@@ -38,8 +38,9 @@ import java.util.Objects;
 
 /**
  * A golem tablet's screen's menu: no slots. On the server it follows the network's priority list and storage and sends
- * them whenever they change (see {@link GolemTabletView}); it takes the player's reordering and has the network sorted
- * to the new order straight away. It closes when the player walks away or the tablet goes.
+ * them whenever they change (see {@link GolemTabletView}); it takes the player's reordering (and undoing) and has the
+ * network sorted to the new order straight away, and keeps the player's picks glowing while it is open, the selected
+ * card's among them. It closes when the player walks away or the tablet goes.
  */
 public final class GolemTabletMenu extends AbstractContainerMenu implements GolemPickMenu {
     public static final Component TITLE = Component.translatable("container." + AlteredAether.MOD_ID + ".golem_tablet");
@@ -47,6 +48,8 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
     private static final double REACH = 8.0;
     /** Ticks between sends while things keep changing. */
     private static final int SEND_INTERVAL = 10;
+    /** Ticks between top-ups of the picks' glow while the screen is open. */
+    private static final int KEEP_ALIVE = 20;
 
     private final BlockPos tablet;
     private DyeColor color;
@@ -61,7 +64,8 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
     private GolemTabletView.View view = GolemTabletView.View.EMPTY;
     private int received;
     private List<GolemSelections.Pick> picks = List.of();
-    private boolean moved;
+    /** Client: this player's moves not yet undone or reverted. */
+    private int moves;
 
     private record Undo(List<Long> block, @Nullable Long before) {
     }
@@ -124,7 +128,7 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
 
     /** Client: whether this player has moved anything since opening the screen (or reverting), so Revert can undo it. */
     public boolean moved() {
-        return moved;
+        return moves > 0;
     }
 
     public List<GolemSelections.Pick> picks() {
@@ -138,18 +142,33 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
 
     /** Client: moves {@code block} to just before {@code before} (null: the bottom), on the server. */
     public void reorder(List<Long> block, @Nullable Long before) {
-        moved = true;
+        moves++;
         PacketDistributor.sendToServer(new GolemPayloads.TabletReorder(containerId, block,
                 before == null ? GolemPayloads.TabletReorder.BOTTOM : before));
     }
 
     /** Client: puts the list back as it was when the screen opened (this player's moves undone). */
     public void revert() {
-        moved = false;
+        moves = 0;
         PacketDistributor.sendToServer(new GolemPayloads.TabletRevert(containerId));
     }
 
-    /** Client: picks {@code chests} (a card, or a chain), or drops them if picked. */
+    /** Client: undoes this player's last move, if there is one. Returns whether there was. */
+    public boolean undo() {
+        if (moves == 0) {
+            return false;
+        }
+        moves--;
+        PacketDistributor.sendToServer(new GolemPayloads.TabletUndo(containerId));
+        return true;
+    }
+
+    /** Client: selects {@code chests} (a card, or its chain: its chest glows while the screen is open); none: drop it. */
+    public void select(List<Long> chests) {
+        PacketDistributor.sendToServer(new GolemPayloads.TabletSelect(containerId, chests));
+    }
+
+    /** Client: picks {@code chests} (a card, or a chain) as well as the selection (Ctrl-click), or drops them. */
     public void togglePick(List<Long> chests) {
         PacketDistributor.sendToServer(new GolemPayloads.ChestPick(containerId, chests));
     }
@@ -209,6 +228,39 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         send(level, true);
     }
 
+    /** Server: this player's last move undone, and the network sorted back to the order before it. */
+    public void serverUndo() {
+        if (player == null || !(player.level() instanceof ServerLevel level) || undo.isEmpty()) {
+            return;
+        }
+        GolemNetworks.Net net = net(level);
+        if (net == null) {
+            return;
+        }
+        Undo last = undo.removeLast();
+        if (GolemNetworks.get(level).reorder(net, last.block(), last.before())) {
+            GolemSorter.requestFullSort(level, net);
+        }
+        send(level, true);
+    }
+
+    /** Server: what the screen selected (none: the selection dropped). */
+    public void serverSelect(List<Long> chests) {
+        if (player == null || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        GolemNetworks.Net net = net(level);
+        if (net == null) {
+            return;
+        }
+        if (chests.isEmpty()) {
+            GolemSelections.deselect(player, net, level);
+        } else {
+            GolemSelections.select(player, net, level, chests, icon(level, net, chests));
+        }
+        sendPicks(net);
+    }
+
     @Override
     public void pickChests(List<Long> chests) {
         if (player == null || !(player.level() instanceof ServerLevel level)) {
@@ -244,6 +296,22 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         super.broadcastChanges();
         if (player != null && player.level() instanceof ServerLevel level) {
             send(level, false);
+            GolemNetworks.Net net = level.getGameTime() % KEEP_ALIVE == 0 ? net(level) : null;
+            if (net != null) {
+                GolemSelections.keepAlive(player, net, level);
+            }
+        }
+    }
+
+    /** Closed: the selection stops being one, and its chest glows out its last half minute. */
+    @Override
+    public void removed(Player who) {
+        super.removed(who);
+        if (player != null && player.level() instanceof ServerLevel level) {
+            GolemNetworks.Net net = net(level);
+            if (net != null) {
+                GolemSelections.unselect(player, net, level);
+            }
         }
     }
 

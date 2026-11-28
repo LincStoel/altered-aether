@@ -245,24 +245,26 @@ public final class GolemPayloads {
      * The player's picks in the network the screen open as {@code containerId} shows, in order, with their colours;
      * for storage picked from a golem tablet, its inventory keys (empty for an item).
      */
-    public record Picks(int containerId, List<ItemStack> items, List<DyeColor> colors, List<List<Long>> chests)
-            implements CustomPacketPayload {
+    public record Picks(int containerId, List<ItemStack> items, List<DyeColor> colors, List<List<Long>> chests,
+                        List<Boolean> selected) implements CustomPacketPayload {
         public static final Type<Picks> TYPE = new Type<>(AlteredAether.id("golem_picks"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Picks> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Picks::containerId, ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), Picks::items,
                 DYE.apply(ByteBufCodecs.list()), Picks::colors, LONGS.apply(ByteBufCodecs.list()), Picks::chests,
-                Picks::new);
+                ByteBufCodecs.BOOL.apply(ByteBufCodecs.list()), Picks::selected, Picks::new);
 
         static Picks of(int containerId, List<GolemSelections.Pick> picks) {
             List<ItemStack> items = new ArrayList<>();
             List<DyeColor> colors = new ArrayList<>();
             List<List<Long>> chests = new ArrayList<>();
+            List<Boolean> selected = new ArrayList<>();
             for (GolemSelections.Pick pick : picks) {
                 items.add(pick.item());
                 colors.add(pick.color());
                 chests.add(pick.chests());
+                selected.add(pick.selected());
             }
-            return new Picks(containerId, items, colors, chests);
+            return new Picks(containerId, items, colors, chests, selected);
         }
 
         /** The picks again, glow times left out. */
@@ -270,7 +272,8 @@ public final class GolemPayloads {
             List<GolemSelections.Pick> out = new ArrayList<>();
             for (int i = 0; i < items.size() && i < colors.size(); i++) {
                 out.add(new GolemSelections.Pick(items.get(i), colors.get(i), 0,
-                        i < chests.size() ? List.copyOf(chests.get(i)) : List.of()));
+                        i < chests.size() ? List.copyOf(chests.get(i)) : List.of(),
+                        i < selected.size() && selected.get(i)));
             }
             return List.copyOf(out);
         }
@@ -358,11 +361,35 @@ public final class GolemPayloads {
         }
     }
 
+    /** From a golem tablet's screen: select storage (a card, or its chain), or with none, drop the selection. */
+    public record TabletSelect(int containerId, List<Long> chests) implements CustomPacketPayload {
+        public static final Type<TabletSelect> TYPE = new Type<>(AlteredAether.id("golem_tablet_select"));
+        public static final StreamCodec<ByteBuf, TabletSelect> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TabletSelect::containerId, LONGS, TabletSelect::chests, TabletSelect::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** From a golem tablet's screen: undo this player's last move. */
+    public record TabletUndo(int containerId) implements CustomPacketPayload {
+        public static final Type<TabletUndo> TYPE = new Type<>(AlteredAether.id("golem_tablet_undo"));
+        public static final StreamCodec<ByteBuf, TabletUndo> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(TabletUndo::new,
+                TabletUndo::containerId);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     @EventBusSubscriber(modid = AlteredAether.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
     public static final class Registration {
         @SubscribeEvent
         public static void register(RegisterPayloadHandlersEvent event) {
-            PayloadRegistrar registrar = event.registrar("6");
+            PayloadRegistrar registrar = event.registrar("7");
             // the handlers run only on clients; the client classes load only when one does
             registrar.playToClient(Glow.TYPE, Glow.STREAM_CODEC, (payload, context) -> GolemClientHooks.glow(payload));
             registrar.playToClient(Links.TYPE, Links.STREAM_CODEC, (payload, context) -> GolemClientHooks.links(payload));
@@ -392,6 +419,18 @@ public final class GolemPayloads {
                 if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof GolemTabletMenu menu
                         && menu.containerId == payload.containerId()) {
                     menu.serverRevert();
+                }
+            });
+            registrar.playToServer(TabletSelect.TYPE, TabletSelect.STREAM_CODEC, (payload, context) -> {
+                if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof GolemTabletMenu menu
+                        && menu.containerId == payload.containerId()) {
+                    menu.serverSelect(payload.chests());
+                }
+            });
+            registrar.playToServer(TabletUndo.TYPE, TabletUndo.STREAM_CODEC, (payload, context) -> {
+                if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof GolemTabletMenu menu
+                        && menu.containerId == payload.containerId()) {
+                    menu.serverUndo();
                 }
             });
             registrar.playToServer(Pick.TYPE, Pick.STREAM_CODEC, (payload, context) -> {
