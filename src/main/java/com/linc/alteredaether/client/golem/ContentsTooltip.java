@@ -71,7 +71,7 @@ public record ContentsTooltip(List<ItemStack> items) implements TooltipComponent
                 ItemStack stack = items.get(i);
                 graphics.renderItem(stack, cx + 1, cy + 1, i);
                 graphics.renderItemDecorations(font, stack, cx + 1, cy + 1,
-                        stack.getCount() > 1 ? GolemNetworkScreen.count(stack.getCount()) : null);
+                        stack.getCount() > 1 ? CountText.of(stack.getCount()) : null);
             }
         }
     }

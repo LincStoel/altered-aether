@@ -616,7 +616,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         graphics.renderItem(stack, x + 1, y + 1);
         graphics.renderItemDecorations(font, stack, x + 1, y + 1, "");
         if (count != 1 && count != 0) {
-            renderCount(graphics, count(count), x + 1, y + 1);
+            renderCount(graphics, CountText.of(count), x + 1, y + 1);
         }
         if (flashed != null && flashTicks > 0 && ItemStack.isSameItemSameComponents(flashed, stack)) {
             graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x + 17, y + 17, 0x90FF3030);
@@ -641,13 +641,11 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         RenderSystem.disableBlend();
     }
 
-    /** A count in the slot's bottom right corner, small enough that four characters fit. */
+    /** A count in the slot's bottom right corner, at full size and where vanilla draws a stack's. */
     private void renderCount(GuiGraphics graphics, String text, int x, int y) {
-        float scale = 0.75F;
         graphics.pose().pushPose();
-        graphics.pose().translate(x + 16 - font.width(text) * scale, y + 16 - 7 * scale, 200);
-        graphics.pose().scale(scale, scale, 1);
-        graphics.drawString(font, text, 0, 0, 0xFFFFFF, true);
+        graphics.pose().translate(0, 0, 200);
+        graphics.drawString(font, text, x + 17 - font.width(text), y + 9, 0xFFFFFF, true);
         graphics.pose().popPose();
     }
 
@@ -736,22 +734,6 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
         int index = y / TILE * BAR_COLUMNS + x / TILE;
         return index < menu.picks().size() ? index : -1;
-    }
-
-    /** A count as short as it reads: 64, 1.2k, 35k, 3.4M. */
-    static String count(long count) {
-        if (count < 1000) {
-            return Long.toString(count);
-        }
-        String[] units = {"k", "M", "G", "T"};
-        double value = count;
-        int unit = -1;
-        while (value >= 1000 && unit < units.length - 1) {
-            value /= 1000;
-            unit++;
-        }
-        return (value < 10 ? String.format(Locale.ROOT, "%.1f", Math.floor(value * 10) / 10)
-                : Long.toString((long) value)) + units[unit];
     }
 
     static FormattedCharSequence trimmed(Font font, Component text, int maxWidth) {
