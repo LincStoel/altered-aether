@@ -31,6 +31,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -39,6 +40,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -48,8 +50,10 @@ import javax.annotation.Nullable;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
@@ -90,9 +94,31 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private record Line(@Nullable GolemNetworkView.Chest divider, List<Tile> tiles) {
     }
 
-    /** A tile: an item kind, and how many to show (all of it, or what one container holds). */
-    record Tile(GolemNetworkView.Entry entry, long count, int chest) {
+    /**
+     * A tile: an item kind, and how many to show (all of it, or what one container holds). One {@code gone} has run out
+     * while the grid was held still under the mouse: it keeps its place, dimmed, until the grid is laid out again.
+     */
+    record Tile(GolemNetworkView.Entry entry, long count, int chest, boolean gone) {
+        Tile(GolemNetworkView.Entry entry, long count, int chest) {
+            this(entry, count, chest, false);
+        }
+
+        Tile goneNow() {
+            return new Tile(entry, 0, chest, true);
+        }
     }
+
+    /** What the screen showed when it closed: its search and scroll. */
+    private record Remembered(String search, int scroll) {
+    }
+
+    /** Each network's {@link Remembered}, this session, by dimension and network. */
+    private static final Map<String, Remembered> REMEMBERED = new HashMap<>();
+    /**
+     * Whether the key last pressed reached this screen and nothing took it (JEI's keys over an item, the inventory key),
+     * so the character it types may start a search. Set by {@link #keyArrived} and {@link #keyLeft}.
+     */
+    private static boolean keyFree;
 
     /** A widget kept at a place in the window as the window moves. */
     private record Placed(AbstractWidget widget, IntSupplier x, IntSupplier y) {
@@ -117,6 +143,10 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private int scroll;
     private boolean draggingScrollbar;
     private List<Line> lines = List.of();
+    /** Whether {@link #lines} were only refreshed in place, held still under the mouse, and want laying out again. */
+    private boolean stale;
+    /** A scroll to put back once the contents first arrive (from the last time this network's screen was open), or -1. */
+    private int restoreScroll = -1;
     private int listedVersion = -1;
     private String listedFilter = "";
     @Nullable
@@ -146,6 +176,13 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         placed.clear();
         String text = search != null ? search.getValue() : "";
         boolean focused = search != null && search.isFocused();
+        if (search == null) {
+            Remembered remembered = REMEMBERED.get(memoryKey());
+            if (remembered != null) {
+                text = remembered.search();
+                restoreScroll = remembered.scroll();
+            }
+        }
         int right = GRID_X + COLUMNS * TILE;
         clearButton = place(new SpriteButton(BUTTON, BUTTON, () -> sprite("clear"), () -> style, button -> {
             menu.replacePicks(List.of());
@@ -172,6 +209,11 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         search.setHint(style.hint(Component.translatable(KEY + "search")));
         search.setValue(text);
         search.setFocused(focused);
+        // a new search starts at the top (and a remembered scroll, for the old search, is dropped)
+        search.setResponder(value -> {
+            scroll = 0;
+            restoreScroll = -1;
+        });
         resize();
     }
 
@@ -321,13 +363,19 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     // ---------------------------------------------------------------------------------------------------------------
     // The list
 
-    /** Lists the contents again if they, the search or the sort changed. */
-    private void relist() {
+    /**
+     * Lists the contents again if they, the search or the sort changed. While the mouse is over the grid and only the
+     * contents changed, nothing moves under it: each tile keeps its place with its count brought up to date, one run
+     * out stays dimmed, and new items wait. The grid is laid out again once the mouse leaves it.
+     */
+    private void relist(int mouseX, int mouseY) {
         String filter = search.getValue();
         NetworkSort sort = sort();
         boolean synced = synced();
-        if (listedVersion == menu.received() && filter.equals(listedFilter) && sort == listedSort
-                && synced == listedSynced) {
+        boolean sameView = filter.equals(listedFilter) && sort == listedSort && synced == listedSynced;
+        boolean fresh = listedVersion != menu.received();
+        boolean held = !lines.isEmpty() && (draggingScrollbar || overGrid(mouseX, mouseY));
+        if (sameView && !fresh && (!stale || held)) {
             return;
         }
         listedVersion = menu.received();
@@ -339,8 +387,61 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             style = restyled;
             search.setHint(style.hint(Component.translatable(KEY + "search")));
         }
-        lines = arrange(menu.contents(), filter(), sort);
+        if (sameView && held) {
+            lines = refreshed(lines, menu.contents());
+            stale = true;
+        } else {
+            lines = arrange(menu.contents(), filter(), sort);
+            stale = false;
+        }
+        if (restoreScroll >= 0 && menu.received() > 0) {
+            scroll = restoreScroll;
+            restoreScroll = -1;
+        }
         scroll = Mth.clamp(scroll, 0, maxScroll());
+    }
+
+    /**
+     * {@code old} with each tile's count from {@code contents}, in the same places: matched by item (and, sorted by
+     * container, by the container's place); a tile whose item has run out is kept, {@linkplain Tile#gone gone}.
+     */
+    private static List<Line> refreshed(List<Line> old, GolemNetworkView.Contents contents) {
+        Map<GolemNetworkView.StackKey, GolemNetworkView.Entry> byItem = new HashMap<>();
+        for (GolemNetworkView.Entry entry : contents.entries()) {
+            byItem.put(new GolemNetworkView.StackKey(entry.item()), entry);
+        }
+        Map<BlockPos, Integer> chestAt = new HashMap<>();
+        for (int i = 0; i < contents.chests().size(); i++) {
+            chestAt.put(contents.chests().get(i).pos(), i);
+        }
+        List<Line> lines = new ArrayList<>(old.size());
+        int chest = -1;
+        for (Line line : old) {
+            if (line.divider() != null) {
+                Integer index = chestAt.get(line.divider().pos());
+                chest = index == null ? -1 : index;
+                lines.add(index == null ? line : new Line(contents.chests().get(index), List.of()));
+                continue;
+            }
+            List<Tile> tiles = new ArrayList<>(line.tiles().size());
+            for (Tile tile : line.tiles()) {
+                GolemNetworkView.Entry entry = byItem.get(new GolemNetworkView.StackKey(tile.entry().item()));
+                long count = entry == null ? 0 : tile.chest() < 0 ? entry.total() : countIn(entry, chest);
+                tiles.add(count <= 0 ? tile.goneNow() : new Tile(entry, count, tile.chest() < 0 ? -1 : chest));
+            }
+            lines.add(new Line(null, tiles));
+        }
+        return lines;
+    }
+
+    /** How many of {@code entry} the container at index {@code chest} holds. */
+    private static long countIn(GolemNetworkView.Entry entry, int chest) {
+        for (int i = 0; i < entry.chests().length; i++) {
+            if (entry.chests()[i] == chest) {
+                return entry.counts()[i];
+            }
+        }
+        return 0;
     }
 
     /**
@@ -501,7 +602,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         if (asked != null) {
             setSearchText(asked);
         }
-        relist();
+        relist(mouseX, mouseY);
         resize();
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTiles(graphics, mouseX, mouseY);
@@ -580,7 +681,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             }
             for (int column = 0; column < line.tiles().size(); column++) {
                 Tile tile = line.tiles().get(column);
-                renderTile(graphics, tile.entry().item(), tile.count(), left + column * TILE, y, tile == hovered);
+                int x = left + column * TILE;
+                renderTile(graphics, tile.entry().item(), tile.count(), x, y, tile == hovered);
+                if (tile.gone()) {
+                    // run out while the grid was held still: dimmed until it is laid out again
+                    graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x + 17, y + 17, 0x80303030);
+                }
             }
         }
         List<GolemSelections.Pick> picks = menu.picks();
@@ -685,6 +791,16 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
                 List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(item));
                 tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
                 graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, item);
+                return;
+            }
+            tile = new Tile(entry, entry.total(), -1);
+        }
+        if (tile != null && tile.gone()) {
+            GolemNetworkView.Entry entry = entry(tile.entry().item());
+            if (entry == null) {
+                List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(tile.entry().item()));
+                tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
+                graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, tile.entry().item());
                 return;
             }
             tile = new Tile(entry, entry.total(), -1);
@@ -829,6 +945,13 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    /** Whether the mouse is over the grid, its scrollbar included. */
+    private boolean overGrid(double mouseX, double mouseY) {
+        double x = mouseX - leftPos - GRID_X;
+        double y = mouseY - topPos - gridY;
+        return x >= 0 && x < SCROLLBAR_X + SCROLLBAR_WIDTH + 1 - GRID_X && y >= 0 && y < rows * TILE;
+    }
+
     private boolean overScrollbar(double mouseX, double mouseY) {
         double x = mouseX - leftPos - SCROLLBAR_X;
         double y = mouseY - topPos - gridY;
@@ -853,9 +976,48 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /**
+     * Typing starts a search: a character typed while the search box isn't focused goes into it, so long as its key
+     * reached this screen and nothing took it (the inventory key closes the screen; JEI's keys act on the item under
+     * the mouse).
+     */
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        return search.isFocused() ? search.charTyped(codePoint, modifiers) : super.charTyped(codePoint, modifiers);
+        if (search.isFocused()) {
+            return search.charTyped(codePoint, modifiers);
+        }
+        boolean free = keyFree;
+        keyFree = false;
+        if (free && !Character.isWhitespace(codePoint) && StringUtil.isAllowedChatCharacter(codePoint)) {
+            setFocused(search);
+            search.setFocused(true);
+            search.moveCursorToEnd(false);
+            return search.charTyped(codePoint, modifiers);
+        }
+        return super.charTyped(codePoint, modifiers);
+    }
+
+    /** A key is being pressed on this screen: nothing it types goes into the search until it is known no one took it. */
+    public static void keyArrived() {
+        keyFree = false;
+    }
+
+    /** A key pressed on this screen went through to the end, {@code taken} by something (JEI) or not. */
+    public static void keyLeft(boolean taken) {
+        keyFree = !taken;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        REMEMBERED.put(memoryKey(), new Remembered(search == null ? "" : search.getValue(), scroll));
+    }
+
+    /** The key this network's search and scroll are kept by: the dimension and the network. */
+    private String memoryKey() {
+        String dimension = minecraft == null || minecraft.level == null ? ""
+                : minecraft.level.dimension().location().toString();
+        return dimension + "@" + menu.netId();
     }
 
     /** The search box's text. */

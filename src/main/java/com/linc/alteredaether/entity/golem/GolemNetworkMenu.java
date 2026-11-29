@@ -51,6 +51,7 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
     private static final int SEND_UNTRACKED = 40;
 
     private final int golemId;
+    private final UUID netId;
     private DyeColor color;
     // server
     @Nullable
@@ -66,10 +67,11 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
     private int received;
     private List<GolemSelections.Pick> picks = List.of();
 
-    private GolemNetworkMenu(int id, int golemId, DyeColor color, @Nullable GravititeGolem golem,
+    private GolemNetworkMenu(int id, int golemId, UUID netId, DyeColor color, @Nullable GravititeGolem golem,
                              @Nullable ServerPlayer player) {
         super(AARegistries.GOLEM_NETWORK_MENU.get(), id);
         this.golemId = golemId;
+        this.netId = netId;
         this.color = color;
         this.golem = golem;
         this.player = player;
@@ -77,7 +79,7 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
 
     /** The client's menu, from what {@link #open} wrote. */
     public static GolemNetworkMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
-        return new GolemNetworkMenu(id, buf.readVarInt(), DyeColor.byId(buf.readByte()), null, null);
+        return new GolemNetworkMenu(id, buf.readVarInt(), buf.readUUID(), DyeColor.byId(buf.readByte()), null, null);
     }
 
     /** Opens the screen on {@code golem}'s network for {@code player}; a golem with nothing linked shakes its head. */
@@ -88,9 +90,10 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
             return;
         }
         DyeColor color = net.color();
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new GolemNetworkMenu(id, golem.getId(), color,
-                golem, player), TITLE), buf -> {
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new GolemNetworkMenu(id, golem.getId(), net.id,
+                color, golem, player), TITLE), buf -> {
             buf.writeVarInt(golem.getId());
+            buf.writeUUID(net.id);
             buf.writeByte(color.getId());
         });
         if (player.containerMenu instanceof GolemNetworkMenu menu && menu.golem == golem) {
@@ -103,6 +106,11 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
     /** The golem's entity id. */
     public int golemId() {
         return golemId;
+    }
+
+    /** The network's id, as it was when the screen opened (what the screen remembers its search by). */
+    public UUID netId() {
+        return netId;
     }
 
     /** The network's colour. */
