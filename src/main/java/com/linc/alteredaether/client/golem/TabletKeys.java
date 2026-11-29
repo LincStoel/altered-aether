@@ -25,8 +25,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * The golem tablet screen's shortcuts, rebindable in the controls screen: the selected card (the one clicked last) to
- * the top or bottom of the list, or up or down one, and undoing the last move. Only in play while that screen is open, so they
- * may share keys with anything else.
+ * the top or bottom of the list, or up or down one, and undoing the last move; and the Golem Chest Network screen's
+ * undo of Clear. Each is only in play while its screen is open, so they may share keys with anything else.
  */
 public final class TabletKeys {
     static final IKeyConflictContext TABLET_SCREEN = new IKeyConflictContext() {
@@ -41,7 +41,19 @@ public final class TabletKeys {
         }
     };
 
-    public static final KeyMapping TOP = new KeyMapping("key.altered_aether.tablet_top", TABLET_SCREEN, KeyModifier.SHIFT,
+    static final IKeyConflictContext NETWORK_SCREEN = new IKeyConflictContext() {
+        @Override
+        public boolean isActive() {
+            return Minecraft.getInstance().screen instanceof GolemNetworkScreen;
+        }
+
+        @Override
+        public boolean conflicts(IKeyConflictContext other) {
+            return this == other;
+        }
+    };
+
+    public static final KeyMapping TOP =new KeyMapping("key.altered_aether.tablet_top", TABLET_SCREEN, KeyModifier.SHIFT,
             InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_LEFT, AerwhaleEjectKey.CATEGORY);
     public static final KeyMapping BOTTOM = new KeyMapping("key.altered_aether.tablet_bottom", TABLET_SCREEN,
             KeyModifier.ALT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_LEFT, AerwhaleEjectKey.CATEGORY);
@@ -50,6 +62,9 @@ public final class TabletKeys {
     public static final KeyMapping DOWN = new KeyMapping("key.altered_aether.tablet_down", TABLET_SCREEN,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_DOWN, AerwhaleEjectKey.CATEGORY);
     public static final KeyMapping UNDO = new KeyMapping("key.altered_aether.tablet_undo", TABLET_SCREEN,
+            KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, AerwhaleEjectKey.CATEGORY);
+    /** The Golem Chest Network screen's: put back the picks Clear (or JEI's "+") took. */
+    public static final KeyMapping NETWORK_UNDO = new KeyMapping("key.altered_aether.network_undo", NETWORK_SCREEN,
             KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, AerwhaleEjectKey.CATEGORY);
 
     private TabletKeys() {
@@ -61,6 +76,7 @@ public final class TabletKeys {
         event.register(UP);
         event.register(DOWN);
         event.register(UNDO);
+        event.register(NETWORK_UNDO);
     }
 
     /** Whether {@code key} is bound to {@code button} of the mouse, with its modifier held. */

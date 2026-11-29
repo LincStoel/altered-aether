@@ -66,6 +66,7 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
     private GolemNetworkView.Contents contents = GolemNetworkView.Contents.EMPTY;
     private int received;
     private List<GolemSelections.Pick> picks = List.of();
+    private int undoable;
 
     private GolemNetworkMenu(int id, int golemId, UUID netId, DyeColor color, @Nullable GravititeGolem golem,
                              @Nullable ServerPlayer player) {
@@ -162,8 +163,31 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
     }
 
     @Override
-    public void receivePicks(List<GolemSelections.Pick> picks) {
+    public void receivePicks(List<GolemSelections.Pick> picks, int undoable) {
         this.picks = picks;
+        this.undoable = undoable;
+    }
+
+    /** Client: how many replaces of the picks (Clear, JEI's "+") Ctrl+Z can undo, as the server last said. */
+    public int undoable() {
+        return undoable;
+    }
+
+    /** Client: asks the server to put back the picks the last replace took. */
+    public void undoPicks() {
+        PacketDistributor.sendToServer(new GolemPayloads.PickUndo(containerId));
+    }
+
+    /** Server: puts back the picks the last replace took, and tells the screen. */
+    void serverUndoPicks() {
+        if (player == null || golem == null || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        GolemNetworks.Net net = GolemNetworks.get(level).netOf(golem.getUUID());
+        if (net != null) {
+            GolemSelections.undoReplace(player, net, level);
+            sendPicks(net);
+        }
     }
 
     /** Client: drops storage picked from a golem tablet (shown here among the picks). */
@@ -239,7 +263,8 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
         if (player == null) {
             return;
         }
-        PacketDistributor.sendToPlayer(player, GolemPayloads.Picks.of(containerId, GolemSelections.picks(player, net.id)));
+        PacketDistributor.sendToPlayer(player, GolemPayloads.Picks.of(containerId, GolemSelections.picks(player, net.id),
+                GolemSelections.undoable(player, net.id)));
     }
 
     @Override

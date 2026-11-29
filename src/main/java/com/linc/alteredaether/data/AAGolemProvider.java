@@ -413,6 +413,14 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(gui + "total_one", "%s in %s chest");
         lang.put(gui + "clear", "Clear picks");
         lang.put(gui + "none_stored", "None stored now");
+        lang.put(gui + "click_pick", "Click to make the chests holding it glow");
+        lang.put(gui + "click_drop", "Click to drop this pick");
+        lang.put(gui + "colours_taken", "All 16 glow colours are in use");
+        lang.put(gui + "empty_pick", "Picks show here");
+        lang.put(gui + "empty_pick.hint", "Click an item below to make its chests glow");
+        lang.put(gui + "undo_hint", "%s brings back the picks you cleared");
+        lang.put(gui + "search.help", "Name, @mod, #tooltip, $tag; -word leaves out");
+        lang.put("key." + AlteredAether.MOD_ID + ".network_undo", "Golem Chest Network: Undo Clear");
         lang.put(gui + "jei_sync", "Search follows JEI's (click to stop)");
         lang.put(gui + "jei_sync_off", "Search apart from JEI's (click to follow it)");
         lang.put(gui + "transfer.missing", "Not stored anywhere: these won't be picked");

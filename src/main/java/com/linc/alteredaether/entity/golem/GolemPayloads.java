@@ -243,17 +243,23 @@ public final class GolemPayloads {
 
     /**
      * The player's picks in the network the screen open as {@code containerId} shows, in order, with their colours;
-     * for storage picked from a golem tablet, its inventory keys (empty for an item).
+     * for storage picked from a golem tablet, its inventory keys (empty for an item); and how many replaces of them
+     * (Clear, JEI's "+") can be undone.
      */
     public record Picks(int containerId, List<ItemStack> items, List<DyeColor> colors, List<List<Long>> chests,
-                        List<Boolean> selected) implements CustomPacketPayload {
+                        List<Boolean> selected, int undoable) implements CustomPacketPayload {
         public static final Type<Picks> TYPE = new Type<>(AlteredAether.id("golem_picks"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Picks> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Picks::containerId, ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), Picks::items,
                 DYE.apply(ByteBufCodecs.list()), Picks::colors, LONGS.apply(ByteBufCodecs.list()), Picks::chests,
-                ByteBufCodecs.BOOL.apply(ByteBufCodecs.list()), Picks::selected, Picks::new);
+                ByteBufCodecs.BOOL.apply(ByteBufCodecs.list()), Picks::selected, ByteBufCodecs.VAR_INT, Picks::undoable,
+                Picks::new);
 
         static Picks of(int containerId, List<GolemSelections.Pick> picks) {
+            return of(containerId, picks, 0);
+        }
+
+        public static Picks of(int containerId, List<GolemSelections.Pick> picks, int undoable) {
             List<ItemStack> items = new ArrayList<>();
             List<DyeColor> colors = new ArrayList<>();
             List<List<Long>> chests = new ArrayList<>();
@@ -264,7 +270,7 @@ public final class GolemPayloads {
                 chests.add(pick.chests());
                 selected.add(pick.selected());
             }
-            return new Picks(containerId, items, colors, chests, selected);
+            return new Picks(containerId, items, colors, chests, selected, undoable);
         }
 
         /** The picks again, glow times left out. */
@@ -293,6 +299,18 @@ public final class GolemPayloads {
         public static final StreamCodec<RegistryFriendlyByteBuf, Pick> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Pick::containerId, ByteBufCodecs.BOOL, Pick::replace,
                 ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list(GolemSelections.MAX)), Pick::items, Pick::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** From the Golem Chest Network screen open as {@code containerId}: put back the picks the last replace took. */
+    public record PickUndo(int containerId) implements CustomPacketPayload {
+        public static final Type<PickUndo> TYPE = new Type<>(AlteredAether.id("golem_pick_undo"));
+        public static final StreamCodec<ByteBuf, PickUndo> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(PickUndo::new,
+                PickUndo::containerId);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -389,7 +407,7 @@ public final class GolemPayloads {
     public static final class Registration {
         @SubscribeEvent
         public static void register(RegisterPayloadHandlersEvent event) {
-            PayloadRegistrar registrar = event.registrar("7");
+            PayloadRegistrar registrar = event.registrar("8");
             // the handlers run only on clients; the client classes load only when one does
             registrar.playToClient(Glow.TYPE, Glow.STREAM_CODEC, (payload, context) -> GolemClientHooks.glow(payload));
             registrar.playToClient(Links.TYPE, Links.STREAM_CODEC, (payload, context) -> GolemClientHooks.links(payload));
@@ -437,6 +455,12 @@ public final class GolemPayloads {
                 if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof GolemNetworkMenu menu
                         && menu.containerId == payload.containerId()) {
                     menu.pick(payload.replace(), payload.items());
+                }
+            });
+            registrar.playToServer(PickUndo.TYPE, PickUndo.STREAM_CODEC, (payload, context) -> {
+                if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof GolemNetworkMenu menu
+                        && menu.containerId == payload.containerId()) {
+                    menu.serverUndoPicks();
                 }
             });
         }

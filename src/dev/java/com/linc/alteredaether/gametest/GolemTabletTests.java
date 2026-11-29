@@ -18,6 +18,7 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.block.GolemTabletBlock;
 import com.linc.alteredaether.entity.golem.GolemMode;
 import com.linc.alteredaether.entity.golem.GolemNetworks;
+import com.linc.alteredaether.entity.golem.GolemPayloads;
 import com.linc.alteredaether.entity.golem.GolemSelections;
 import com.linc.alteredaether.entity.golem.GolemSorter;
 import com.linc.alteredaether.entity.golem.GolemStorage;
@@ -462,6 +463,94 @@ public final class GolemTabletTests {
             menu.serverUndo();
             helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(a, b, c)),
                     "an undo with nothing left moved something");
+        }).thenSucceed();
+    }
+
+    /**
+     * The Golem Chest Network screen's Ctrl+Z: Clear (a replace with nothing) can be undone, and the picks come back
+     * as they were, colours and storage picked on a tablet included, glowing again; the depth goes out with the picks.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void undoingAClearBringsThePicksBack(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "network-undo");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks.Net net = net(helper, golem);
+            GolemSelections.toggle(player, net, level, new ItemStack(Items.DIAMOND));
+            GolemSelections.toggle(player, net, level, new ItemStack(Items.OAK_LOG));
+            GolemSelections.toggleChests(player, net, level, List.of(key(helper, at[0])), new ItemStack(Items.CHEST));
+            List<GolemSelections.Pick> before = picks(helper, player, golem);
+            helper.assertTrue(before.size() == 3 && GolemSelections.undoable(player, net.id) == 0,
+                    "the stage is wrong: " + before);
+            GolemSelections.replace(player, net, level, List.of());
+            helper.assertTrue(picks(helper, player, golem).isEmpty(), "Clear left picks");
+            helper.assertTrue(GolemSelections.undoable(player, net.id) == 1, "Clear can't be undone");
+            helper.assertTrue(GolemPayloads.Picks.of(0, List.of(), GolemSelections.undoable(player, net.id)).undoable() == 1,
+                    "the picks sent don't say Clear can be undone");
+            helper.assertTrue(GolemSelections.undoReplace(player, net, level), "the undo did nothing");
+            List<GolemSelections.Pick> after = picks(helper, player, golem);
+            helper.assertTrue(after.size() == before.size(), "the undo gave " + after);
+            for (int i = 0; i < before.size(); i++) {
+                GolemSelections.Pick was = before.get(i), now = after.get(i);
+                helper.assertTrue(ItemStack.isSameItemSameComponents(was.item(), now.item())
+                        && was.color() == now.color() && was.chests().equals(now.chests()),
+                        "pick " + i + " came back as " + now + ", was " + was);
+                helper.assertTrue(now.glowUntil() > level.getGameTime(), "pick " + i + " isn't glowing again");
+            }
+            helper.assertTrue(GolemSelections.undoable(player, net.id) == 0, "the undo is still there");
+        }).thenSucceed();
+    }
+
+    /** With nothing replaced, undo does nothing; nor does a replace of nothing, or with the same picks, keep one. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void undoWithNothingToUndoDoesNothing(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "network-undo-none");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            selectionStage(helper, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks.Net net = net(helper, golem);
+            GolemSelections.replace(player, net, level, List.of());
+            helper.assertTrue(GolemSelections.undoable(player, net.id) == 0, "clearing no picks kept an undo");
+            GolemSelections.toggle(player, net, level, new ItemStack(Items.DIAMOND));
+            helper.assertTrue(!GolemSelections.undoReplace(player, net, level), "an undo with nothing kept did something");
+            helper.assertTrue(picks(helper, player, golem).size() == 1, "an empty undo changed the picks");
+            GolemSelections.replace(player, net, level, List.of(new ItemStack(Items.DIAMOND)));
+            helper.assertTrue(GolemSelections.undoable(player, net.id) == 0, "replacing with the same picks kept an undo");
+        }).thenSucceed();
+    }
+
+    /** At most {@link GolemSelections#MAX_UNDO} replaces are kept, the latest. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void undoKeepsTheLastEight(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "network-undo-cap");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            selectionStage(helper, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks.Net net = net(helper, golem);
+            List<Item> items = List.of(Items.DIAMOND, Items.EMERALD, Items.GOLD_INGOT, Items.IRON_INGOT, Items.COAL,
+                    Items.OAK_LOG, Items.STONE, Items.DIRT, Items.SAND, Items.GRAVEL, Items.CLAY_BALL, Items.FLINT);
+            for (Item item : items) {
+                GolemSelections.replace(player, net, level, List.of(new ItemStack(item)));
+            }
+            int kept = GolemSelections.undoable(player, net.id);
+            helper.assertTrue(kept == GolemSelections.MAX_UNDO, "kept " + kept + " undos");
+            GolemSelections.undoReplace(player, net, level);
+            List<GolemSelections.Pick> picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().item().is(items.get(items.size() - 2)),
+                    "the undo didn't go back one: " + picks);
         }).thenSucceed();
     }
 

@@ -48,6 +48,7 @@ import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nullable;
 import java.text.NumberFormat;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -128,6 +129,8 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private EditBox search;
     private Button sortButton;
     private Button clearButton;
+    /** Whether Clear's tooltip says Ctrl+Z undoes it. */
+    private boolean clearShowsUndo;
     /** Rows the grid shows, and where it starts; the selection bar takes the rows above it, one or more. */
     private int rows = 1;
     private int gridY;
@@ -189,6 +192,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             resize();
         }), () -> right - BUTTON, () -> barY() + (TILE - BUTTON) / 2);
         label(clearButton, Component.translatable(KEY + "clear"));
+        clearShowsUndo = false;
         sortButton = place(new SpriteButton(BUTTON, BUTTON, () -> sprite(sortSprite(sort())), () -> style,
                 button -> cycleSort()), () -> right - BUTTON, () -> TOP_ROW_Y);
         label(sortButton, sortLabel(sort()));
@@ -207,6 +211,8 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         search.setMaxLength(100);
         search.setTextColor(0xFFFFFF);
         search.setHint(style.hint(Component.translatable(KEY + "search")));
+        search.setTooltip(Tooltip.create(Component.translatable(KEY + "search.help")));
+        search.setTooltipDelay(Duration.ofMillis(500));
         search.setValue(text);
         search.setFocused(focused);
         // a new search starts at the top (and a remembered scroll, for the old search, is dropped)
@@ -259,6 +265,13 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
         if (clearButton != null) {
             clearButton.active = picks > 0;
+            boolean undo = menu.undoable() > 0;
+            if (undo != clearShowsUndo) {
+                // while Clear can be undone, its tooltip says how
+                clearShowsUndo = undo;
+                Component clear = Component.translatable(KEY + "clear");
+                clearButton.setTooltip(Tooltip.create(undo ? clear.copy().append("\n").append(undoHint()) : clear));
+            }
         }
         scroll = Mth.clamp(scroll, 0, maxScroll());
     }
@@ -778,46 +791,73 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
         Tile tile = tileAt(mouseX, mouseY);
         int pick = pickAt(mouseX, mouseY);
+        if (tile == null && pick < 0 && emptyPickAt(mouseX, mouseY)) {
+            List<Component> tooltip = new ArrayList<>();
+            tooltip.add(Component.translatable(KEY + "empty_pick"));
+            tooltip.add(Component.translatable(KEY + "empty_pick.hint").withStyle(ChatFormatting.GRAY));
+            if (menu.undoable() > 0) {
+                tooltip.add(undoHint());
+            }
+            graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
+            return;
+        }
         if (tile == null && pick >= 0 && menu.picks().get(pick).isChests()) {
             GolemSelections.Pick chests = menu.picks().get(pick);
             graphics.renderComponentTooltip(font, List.of(chests.item().getHoverName(),
                     Component.translatable(KEY + "picked_chest").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
             return;
         }
-        if (tile == null && pick >= 0) {
-            ItemStack item = menu.picks().get(pick).item();
-            GolemNetworkView.Entry entry = entry(item);
-            if (entry == null) {
-                List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(item));
-                tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
-                graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, item);
-                return;
-            }
-            tile = new Tile(entry, entry.total(), -1);
-        }
-        if (tile != null && tile.gone()) {
-            GolemNetworkView.Entry entry = entry(tile.entry().item());
-            if (entry == null) {
-                List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(tile.entry().item()));
-                tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
-                graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, tile.entry().item());
-                return;
-            }
-            tile = new Tile(entry, entry.total(), -1);
-        }
-        if (tile == null) {
+        ItemStack stack = tile != null ? tile.entry().item() : pick >= 0 ? menu.picks().get(pick).item() : null;
+        if (stack == null) {
             return;
         }
-        ItemStack stack = tile.entry().item();
-        List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(stack));
-        NumberFormat format = NumberFormat.getIntegerInstance();
-        if (tile.chest() >= 0) {
-            tooltip.add(Component.translatable(KEY + "in_this_chest", format.format(tile.count())).withStyle(ChatFormatting.GRAY));
+        if (tile == null || tile.gone()) {
+            // a pick in the bar, or a tile run out while the grid was held: what the network holds of it now
+            GolemNetworkView.Entry entry = entry(stack);
+            tile = entry == null ? null : new Tile(entry, entry.total(), -1);
         }
-        int chests = tile.entry().chests().length;
-        tooltip.add(Component.translatable(KEY + (chests == 1 ? "total_one" : "total"), format.format(tile.entry().total()),
-                chests).withStyle(ChatFormatting.GRAY));
+        List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(stack));
+        if (tile == null) {
+            tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
+        } else {
+            NumberFormat format = NumberFormat.getIntegerInstance();
+            if (tile.chest() >= 0) {
+                tooltip.add(Component.translatable(KEY + "in_this_chest", format.format(tile.count()))
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            int chests = tile.entry().chests().length;
+            tooltip.add(Component.translatable(KEY + (chests == 1 ? "total_one" : "total"),
+                    format.format(tile.entry().total()), chests).withStyle(ChatFormatting.GRAY));
+        }
+        tooltip.add(clickHint(stack));
         graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, stack);
+    }
+
+    /** What clicking {@code stack} does: picks it, drops it, or (every colour taken) why it can't be picked. */
+    private Component clickHint(ItemStack stack) {
+        if (pickOf(stack) != null) {
+            return Component.translatable(KEY + "click_drop").withStyle(ChatFormatting.GRAY);
+        }
+        if (menu.picks().size() >= GolemSelections.MAX) {
+            return Component.translatable(KEY + "colours_taken").withStyle(ChatFormatting.RED);
+        }
+        return Component.translatable(KEY + "click_pick").withStyle(ChatFormatting.GRAY);
+    }
+
+    /** That Ctrl+Z (as bound) brings back the picks Clear took. */
+    private static Component undoHint() {
+        return Component.translatable(KEY + "undo_hint", TabletKeys.NETWORK_UNDO.getTranslatedKeyMessage())
+                .withStyle(ChatFormatting.GRAY);
+    }
+
+    /** Whether the mouse is over one of the selection bar's empty slots. */
+    private boolean emptyPickAt(double mouseX, double mouseY) {
+        int x = (int) Math.floor(mouseX) - leftPos - GRID_X;
+        int y = (int) Math.floor(mouseY) - topPos - barY();
+        if (x < 0 || y < 0 || x >= BAR_COLUMNS * TILE || y >= barRows * TILE) {
+            return false;
+        }
+        return y / TILE * BAR_COLUMNS + x / TILE >= menu.picks().size();
     }
 
     @Nullable
@@ -973,7 +1013,21 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             search.keyPressed(keyCode, scanCode, modifiers);
             return true;
         }
+        if (TabletKeys.pressed(TabletKeys.NETWORK_UNDO, keyCode, scanCode)) {
+            undoPicks();
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** Puts back the picks Clear (or JEI's "+") took, with a click; with nothing to undo, the dull click of a refusal. */
+    public void undoPicks() {
+        if (menu.undoable() > 0) {
+            menu.undoPicks();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+        } else {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F));
+        }
     }
 
     /**

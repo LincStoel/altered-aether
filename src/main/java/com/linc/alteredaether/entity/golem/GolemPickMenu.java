@@ -21,6 +21,6 @@ public interface GolemPickMenu {
     /** Server: picks storage (by inventory key), or drops it if picked. */
     void pickChests(List<Long> chests);
 
-    /** Client: the picks as the server has them. */
-    void receivePicks(List<GolemSelections.Pick> picks);
+    /** Client: the picks as the server has them, and how many replaces of them can be undone. */
+    void receivePicks(List<GolemSelections.Pick> picks, int undoable);
 }

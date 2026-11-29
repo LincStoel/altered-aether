@@ -29,7 +29,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -55,6 +57,8 @@ public final class GolemSelections {
             DyeColor.LIGHT_BLUE, DyeColor.BROWN, DyeColor.WHITE, DyeColor.LIGHT_GRAY, DyeColor.GRAY, DyeColor.BLACK};
     /** Ticks between checks of where glowing items are while storage keeps changing. */
     private static final int CHECK_INTERVAL = 5;
+    /** The most replaced picks kept to undo, per player and network. */
+    public static final int MAX_UNDO = 8;
 
     private static final Map<UUID, Map<UUID, Selection>> ALL = new HashMap<>();
 
@@ -96,6 +100,8 @@ public final class GolemSelections {
         long checkedTick = Long.MIN_VALUE;
         boolean dirty = true;
         List<List<BlockPos>> sent = List.of();
+        /** The picks as they were before each {@link #replace} (Clear, JEI's "+"), latest first, for Ctrl+Z. */
+        final Deque<List<Pick>> undo = new ArrayDeque<>();
 
         Selection(UUID net, ResourceKey<Level> dimension) {
             this.net = net;
@@ -246,9 +252,13 @@ public final class GolemSelections {
         selection.dirty = true;
     }
 
-    /** Replaces the picks with {@code items} (the first {@link #MAX} different ones). */
+    /**
+     * Replaces the picks with {@code items} (the first {@link #MAX} different ones). The picks as they were are kept
+     * for {@link #undoReplace}, if there were any and they differ.
+     */
     public static void replace(ServerPlayer player, GolemNetworks.Net net, ServerLevel level, List<ItemStack> items) {
         Selection selection = selection(player, net, level);
+        List<Pick> before = List.copyOf(selection.picks);
         selection.picks.clear();
         long until = level.getGameTime() + GLOW_TICKS;
         for (ItemStack item : items) {
@@ -259,7 +269,52 @@ public final class GolemSelections {
                 add(selection, net, item, until);
             }
         }
+        if (!before.isEmpty() && !same(before, selection.picks)) {
+            selection.undo.addFirst(before);
+            while (selection.undo.size() > MAX_UNDO) {
+                selection.undo.removeLast();
+            }
+        }
         selection.dirty = true;
+    }
+
+    /**
+     * Puts back the picks as they were before the last {@link #replace}: their colours, storage picked on a tablet
+     * and all, glowing again. Anything picked or dropped since is overwritten. Returns false if there was nothing to
+     * undo.
+     */
+    public static boolean undoReplace(ServerPlayer player, GolemNetworks.Net net, ServerLevel level) {
+        Selection selection = selection(player, net, level);
+        List<Pick> previous = selection.undo.pollFirst();
+        if (previous == null) {
+            return false;
+        }
+        long until = level.getGameTime() + GLOW_TICKS;
+        selection.picks.clear();
+        previous.forEach(pick -> selection.picks.add(pick.selected(false).until(until)));
+        selection.dirty = true;
+        return true;
+    }
+
+    /** How many replaces {@code player} can undo in {@code net}. */
+    public static int undoable(ServerPlayer player, UUID net) {
+        Map<UUID, Selection> byNet = ALL.get(player.getUUID());
+        Selection selection = byNet == null ? null : byNet.get(net);
+        return selection == null ? 0 : selection.undo.size();
+    }
+
+    /** Whether two lists of picks pick the same things, in the same order. */
+    private static boolean same(List<Pick> a, List<Pick> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            Pick x = a.get(i), y = b.get(i);
+            if (!x.chests().equals(y.chests()) || !ItemStack.isSameItemSameComponents(x.item(), y.item())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void add(Selection selection, GolemNetworks.Net net, ItemStack item, long until) {

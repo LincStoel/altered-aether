@@ -55,7 +55,7 @@ public final class GolemClientHooks {
         Player player = Minecraft.getInstance().player;
         if (player != null && player.containerMenu instanceof GolemPickMenu menu
                 && player.containerMenu.containerId == payload.containerId()) {
-            menu.receivePicks(payload.picks());
+            menu.receivePicks(payload.picks(), payload.undoable());
         }
     }
 

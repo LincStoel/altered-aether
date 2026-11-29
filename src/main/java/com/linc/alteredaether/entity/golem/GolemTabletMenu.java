@@ -144,7 +144,7 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
     }
 
     @Override
-    public void receivePicks(List<GolemSelections.Pick> picks) {
+    public void receivePicks(List<GolemSelections.Pick> picks, int undoable) {
         this.picks = picks;
     }
 
