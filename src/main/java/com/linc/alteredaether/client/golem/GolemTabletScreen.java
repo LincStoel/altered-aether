@@ -206,7 +206,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         search.setBordered(false);
         search.setMaxLength(100);
         search.setTextColor(0xFFFFFF);
-        search.setHint(Component.translatable(KEY + "search").withStyle(ChatFormatting.GRAY));
+        search.setHint(style.hint(Component.translatable(KEY + "search")));
         search.setValue(text);
         search.setFocused(focused);
         revertButton = addRenderableWidget(new GolemNetworkScreen.SpriteButton(BUTTON, BUTTON, () -> REVERT,
@@ -278,6 +278,9 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         GolemNetworkScreen.Style restyled = GolemNetworkScreen.Style.of(menu.color().getTextureDiffuseColor());
         if (!restyled.equals(style)) {
             style = restyled;
+            if (search != null) {
+                search.setHint(style.hint(Component.translatable(KEY + "search")));
+            }
         }
         GolemTabletView.View view = menu.view();
         chains = view.chains();

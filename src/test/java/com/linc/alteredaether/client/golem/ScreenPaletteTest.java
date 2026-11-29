@@ -72,6 +72,33 @@ class ScreenPaletteTest {
     }
 
     @Test
+    void slotsStandOffTheWindow() {
+        DYES.forEach((name, dye) -> {
+            ScreenPalette p = ScreenPalette.of(dye);
+            int face = ScreenPalette.multiply(ScreenPalette.SLOT_FACE, p.slotSprite());
+            assertAtLeast(name + " slot face on window", face, p.window(), 1.9);
+            assertAtLeast(name + " count on slot face", 0xFFFFFF, face, 4.5);
+        });
+    }
+
+    @Test
+    void searchHintReads() {
+        DYES.forEach((name, dye) -> {
+            ScreenPalette p = ScreenPalette.of(dye);
+            assertAtLeast(name + " search hint", p.fieldHint(), p.field(), 4.5);
+        });
+    }
+
+    @Test
+    void buttonIconsRead() {
+        DYES.forEach((name, dye) -> {
+            int base = ScreenPalette.multiply(ScreenPalette.BUTTON_FACE, ScreenPalette.of(dye).buttonTint());
+            assertAtLeast(name + " icon on button", 0x404040, base, 3.0);
+            assertAtLeast(name + " faintest icon grey on button", 0x4B4B4B, base, 3.0);
+        });
+    }
+
+    @Test
     void secondLineIsFadedWhereThereIsRoom() {
         ScreenPalette white = ScreenPalette.of(0xF9FFFE);
         assertTrue(white.cardDim() != white.cardText(), "white has room to fade the second line");

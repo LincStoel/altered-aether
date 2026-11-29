@@ -14,6 +14,8 @@
  */
 package com.linc.alteredaether.client.golem;
 
+import java.util.function.IntPredicate;
+
 /**
  * The golem screens' colours worked out from a network's dye colour, and the contrast sums that keep their text
  * readable on every dye (WCAG relative luminance and contrast ratio; 4.5:1 for text, 3:1 for bars). Plain {@code int}
@@ -27,9 +29,15 @@ package com.linc.alteredaether.client.golem;
  * @param cardDim     a card's second line: its first line's colour faded as far into the card as 4.5:1 allows
  * @param barFill     a card's fill bar, the full part
  * @param barTrack    a card's fill bar, the empty part
+ * @param slotSprite  the tint for the grid's slot sprite (its 8B face): the window's tint, darkened until the face
+ *                    stands off the window at {@link #SLOT_ON_WINDOW}, as vanilla's slots do
+ * @param buttonTint  the tint for a small button's base (its C6 face): the card face, lightened until the faintest
+ *                    icon grey ({@link #ICON_FAINTEST}) reads on it at 3:1
+ * @param field       the search field as drawn, sunk into the window
+ * @param fieldHint   the search field's hint text: white faded into the field as far as 4.5:1 allows
  */
 public record ScreenPalette(int tint, int window, int slotTint, int text, int cardText, int cardDim, int barFill,
-                            int barTrack) {
+                            int barTrack, int slotSprite, int buttonTint, int field, int fieldHint) {
     /** The grey of the window sprite, which the tint multiplies. */
     static final int WINDOW_GREY = 0xC6;
     /** Text greys: the usual dark and light, and how far each may go to reach 4.5:1 on a mid-toned surface. */
@@ -38,14 +46,36 @@ public record ScreenPalette(int tint, int window, int slotTint, int text, int ca
     static final double TEXT = 4.5;
     /** How far a bar's empty track stands from the card: faint, so the full part (text-dark) is what reads. */
     static final double TRACK = 1.4;
+    /** The slot sprite's face grey, and how far it stands off the window (vanilla's: 1.99:1). */
+    static final int SLOT_FACE = 0x8B8B8B;
+    static final double SLOT_ON_WINDOW = 1.9;
+    /** The button sprite's face grey, the faintest grey any icon on it uses, and the contrast that icon needs. */
+    static final int BUTTON_FACE = 0xC6C6C6, ICON_FAINTEST = 0x4B4B4B;
+    static final double ICON = 3.0;
+    /** The search field's grey, which the tint multiplies. */
+    static final int FIELD_GREY = 0x6E6E6E;
 
     public static ScreenPalette of(int dye) {
         int tint = mix(dye, 0xB4B4B4, 0.62F);
         int slotTint = mix(dye, 0xE6E6E6, 0.70F);
         int window = multiply(WINDOW_GREY << 16 | WINDOW_GREY << 8 | WINDOW_GREY, tint);
         int cardText = readable(slotTint);
+        int slotSprite = until(tint, 0x000000, t -> ratio(multiply(SLOT_FACE, t), window) >= SLOT_ON_WINDOW);
+        int buttonTint = until(slotTint, 0xFFFFFF, t -> ratio(multiply(BUTTON_FACE, t), ICON_FAINTEST) >= ICON);
+        int field = multiply(FIELD_GREY, tint);
         return new ScreenPalette(tint, window, slotTint, readable(window), cardText, fade(cardText, slotTint, TEXT),
-                cardText, fade(cardText, slotTint, TRACK));
+                cardText, fade(cardText, slotTint, TRACK), slotSprite, buttonTint, field, fade(LIGHTEST, field, TEXT));
+    }
+
+    /** The first of {@code from} blended towards {@code to} in hundredths that {@code good} accepts, else {@code to}. */
+    private static int until(int from, int to, IntPredicate good) {
+        for (int i = 0; i <= 100; i++) {
+            int candidate = blend(from, to, i / 100F);
+            if (good.test(candidate)) {
+                return candidate;
+            }
+        }
+        return to;
     }
 
     /**

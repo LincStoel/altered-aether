@@ -166,7 +166,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         search.setBordered(false);
         search.setMaxLength(100);
         search.setTextColor(0xFFFFFF);
-        search.setHint(Component.translatable(KEY + "search").withStyle(ChatFormatting.GRAY));
+        search.setHint(style.hint(Component.translatable(KEY + "search")));
         search.setValue(text);
         search.setFocused(focused);
         resize();
@@ -327,7 +327,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         Style restyled = Style.of(menu.color().getTextureDiffuseColor());
         if (!restyled.equals(style)) {
             style = restyled;
-            search.setHint(Component.translatable(KEY + "search").withStyle(ChatFormatting.GRAY));
+            search.setHint(style.hint(Component.translatable(KEY + "search")));
         }
         lines = arrange(menu.contents(), filter(), sort);
         scroll = Mth.clamp(scroll, 0, maxScroll());
@@ -507,11 +507,11 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         for (int row = 0; row < rows && scroll + row < lines.size(); row++) {
             Line line = lines.get(scroll + row);
             if (line.divider() == null) {
-                style.blit(graphics, SLOT, style.slotTint, left, top + row * TILE, line.tiles().size() * TILE, TILE);
+                style.blit(graphics, SLOT, style.slotSprite, left, top + row * TILE, line.tiles().size() * TILE, TILE);
             }
         }
         for (int i = 0; i < menu.picks().size(); i++) {
-            style.blit(graphics, SLOT, style.slotTint, left + i % BAR_COLUMNS * TILE,
+            style.blit(graphics, SLOT, style.slotSprite, left + i % BAR_COLUMNS * TILE,
                     topPos + barY() + i / BAR_COLUMNS * TILE, TILE, TILE);
         }
         if (barRows > 0) {
@@ -897,16 +897,22 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
      * light to suit what it sits on, at 4.5:1 or better (see {@link ScreenPalette}), and the scrollbar, lines, search
      * field and buttons match. The golem tablet's cards use the card colours.
      */
-    record Style(int tint, int slotTint, int text, int track, int thumb, int shadow, int engraveDark,
-                         int engraveLight, int field, int cardText, int cardDim, int barFill, int barTrack) {
+    record Style(int tint, int slotTint, int slotSprite, int buttonTint, int text, int track, int thumb, int shadow,
+                 int engraveDark, int engraveLight, int field, int fieldHint, int cardText, int cardDim, int barFill,
+                 int barTrack) {
         static Style of(int color) {
             ScreenPalette palette = ScreenPalette.of((previewDye != null ? previewDye : color) & 0xFFFFFF);
             int tint = palette.tint();
-            return new Style(tint, palette.slotTint(), palette.text(), opaque(ScreenPalette.multiply(0x373737, tint)),
-                    opaque(ScreenPalette.multiply(0xC6C6C6, tint)), opaque(ScreenPalette.multiply(0x555555, tint)),
-                    opaque(ScreenPalette.multiply(0x555555, tint)), opaque(ScreenPalette.multiply(0xFFFFFF, tint)),
-                    opaque(ScreenPalette.multiply(0x6E6E6E, tint)), palette.cardText(), palette.cardDim(),
-                    opaque(palette.barFill()), opaque(palette.barTrack()));
+            return new Style(tint, palette.slotTint(), palette.slotSprite(), palette.buttonTint(), palette.text(),
+                    opaque(ScreenPalette.multiply(0x373737, tint)), opaque(ScreenPalette.multiply(0xC6C6C6, tint)),
+                    opaque(ScreenPalette.multiply(0x555555, tint)), opaque(ScreenPalette.multiply(0x555555, tint)),
+                    opaque(ScreenPalette.multiply(0xFFFFFF, tint)), opaque(palette.field()), palette.fieldHint(),
+                    palette.cardText(), palette.cardDim(), opaque(palette.barFill()), opaque(palette.barTrack()));
+        }
+
+        /** The search box's hint, in a grey that reads on the field. */
+        Component hint(Component text) {
+            return text.copy().withColor(fieldHint);
         }
 
         private static int opaque(int rgb) {
@@ -936,7 +942,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
 
         @Override
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            style.get().blit(graphics, BUTTON_BASE, style.get().slotTint, getX(), getY(), width, height);
+            style.get().blit(graphics, BUTTON_BASE, style.get().buttonTint, getX(), getY(), width, height);
             RenderSystem.enableBlend();
             graphics.blitSprite(icon.get(), getX(), getY(), width, height);
             RenderSystem.disableBlend();

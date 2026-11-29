@@ -12,8 +12,9 @@
     python tools/ui/contrast.py sweep FG BG [--min N]
         one colour on another across all 16 dyes, worst first, flagging those under N (default 4.5; use 3 for
         icons, bars and outlines). FG and BG are a hex, a palette role (dye, tint, window, slotTint, text,
-        cardText, cardDim, barFill, barTrack), or a product such as 8B8B8B*slotTint: a sprite grey multiplied by a
-        tint, the way Style.blit and setColor draw it. Example: python tools/ui/contrast.py sweep 404040 C6C6C6*slotTint
+        cardText, cardDim, barFill, barTrack, slotSprite, buttonTint, field, fieldHint), or a product such as
+        8B8B8B*slotSprite: a sprite grey multiplied by a tint, the way Style.blit and setColor draw it.
+        Example: python tools/ui/contrast.py sweep 404040 C6C6C6*buttonTint --min 3
 
 palette and sweep mirror client/golem/ScreenPalette.java (float maths included). The Java and its
 ScreenPaletteTest are the source of truth: if you change one, change the other.
@@ -156,9 +157,21 @@ def palette(dye):
     slot = mix(dye, 0xE6E6E6, f32(0.70))
     window = multiply(0xC6C6C6, tint)
     card_text = readable(slot)
+    slot_sprite = until(tint, 0x000000, lambda t: ratio(multiply(0x8B8B8B, t), window) >= 1.9)
+    button_tint = until(slot, 0xFFFFFF, lambda t: ratio(multiply(0xC6C6C6, t), 0x4B4B4B) >= 3.0)
+    field = multiply(0x6E6E6E, tint)
     return {"dye": dye, "tint": tint, "window": window, "slotTint": slot, "text": readable(window),
             "cardText": card_text, "cardDim": fade(card_text, slot, 4.5), "barFill": card_text,
-            "barTrack": fade(card_text, slot, 1.4)}
+            "barTrack": fade(card_text, slot, 1.4), "slotSprite": slot_sprite, "buttonTint": button_tint,
+            "field": field, "fieldHint": fade(0xFFFFFF, field, 4.5)}
+
+
+def until(start, end, good):
+    for i in range(101):
+        c = blend(start, end, f32(i / 100))
+        if good(c):
+            return c
+    return end
 
 
 def dye_arg(arg):
@@ -175,15 +188,19 @@ def evaluate(expr, roles):
 
 def cmd_palette(args):
     pairs = [("text", "window"), ("cardText", "slotTint"), ("cardDim", "slotTint"), ("barFill", "barTrack"),
-             ("slotTint", "window")]
+             ("slotTint", "window"), ("fieldHint", "field")]
     print(f"{'dye':<11} " + " ".join(f"{k:>9}" for k in ("tint", "window", "slotTint", "text", "cardText",
                                                           "cardDim", "barTrack")) + "   "
           + "  ".join(f"{a}/{b}" for a, b in pairs))
     for name, dye in (dye_arg(args[0]) if args else DYES):
         p = palette(dye)
+        p["slotFace"] = multiply(0x8B8B8B, p["slotSprite"])
+        p["button"] = multiply(0xC6C6C6, p["buttonTint"])
         print(f"{name:<11} " + " ".join(f"   {p[k]:06X}" for k in ("tint", "window", "slotTint", "text", "cardText",
                                                                      "cardDim", "barTrack")) + "   "
-              + "  ".join(f"{ratio(p[a], p[b]):{len(a) + len(b) + 1}.2f}" for a, b in pairs))
+              + "  ".join(f"{ratio(p[a], p[b]):{len(a) + len(b) + 1}.2f}" for a, b in pairs)
+              + f"   slot face/window {ratio(p['slotFace'], p['window']):.2f}"
+              + f"  4B4B4B/button {ratio(0x4B4B4B, p['button']):.2f}")
 
 
 def cmd_sweep(args):
