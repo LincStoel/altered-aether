@@ -170,7 +170,8 @@ meditation. That spot is its home.
 - **Finding things.** Use the golem with an empty hand to open the Golem Chest Network: everything its linked
   storage holds and how many, sorted by count, by name or chest by chest, with a search box (JEI's search syntax
   works, and it can follow JEI's own search box). Click up to 16 items to make the chests holding them glow, each in
-  its own colour, for 30 seconds; with JEI, the "+" on a recipe picks out its ingredients. Use its own pebble on it
+  its own colour, for 30 seconds; with JEI, the "+" on a recipe picks out its ingredients. Ctrl+Z brings back picks
+  you cleared. Use its own pebble on it
   to see everything linked for 15 seconds. While you hold its pebble you see the
   edge of its reach and motes over linked storage, and the tooltip shows its mode and links.
 - **Golem tablets.** Polished nadirite round an enchanted gravitite nugget, over glowstone dust. Hang one on any
