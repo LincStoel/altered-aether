@@ -102,10 +102,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private EditBox search;
     private Button sortButton;
     private Button clearButton;
-    /** Rows the grid shows, and where it starts; the selection bar takes rows above it while anything is picked. */
+    /** Rows the grid shows, and where it starts; the selection bar takes the rows above it, one or more. */
     private int rows = 1;
     private int gridY;
-    private int barRows;
+    private int barRows = 1;
+    /** The bar's rows at the last layout (-1: none yet), so a row added or taken away moves the window's top instead. */
+    private int lastBarRows = -1;
     /** The tallest the window has been since it opened, which keeps its top where it was as it shrinks. */
     private int tallest;
     /** A tile flashed red: an item that couldn't be picked, every colour being taken. */
@@ -138,6 +140,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     protected void init() {
         imageWidth = WIDTH;
         tallest = 0;
+        lastBarRows = -1;
         resize();
         super.init();
         placed.clear();
@@ -186,18 +189,25 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     /**
-     * Sizes the window to what it shows: the selection bar's rows while anything is picked, then the grid's lines, up to
-     * three quarters of the game window. Its top stays put as it shrinks (so the search box doesn't move under the
-     * typing), and it is centred again when it grows past its tallest.
+     * Sizes the window to what it shows: the selection bar's rows (always one, empty or not, so picking never moves the
+     * grid), then the grid's lines, up to three quarters of the game window. Its top stays put as it shrinks (so the
+     * search box doesn't move under the typing), and it is centred again when it grows past its tallest. A bar row
+     * added or taken away (the 9th pick, or back to 8) moves the top instead, so the grid stays where it is on screen.
      */
     private void resize() {
         int picks = menu.picks().size();
-        barRows = picks == 0 ? 0 : (picks + BAR_COLUMNS - 1) / BAR_COLUMNS;
-        gridY = barRows == 0 ? barY() : barY() + barRows * TILE + SEPARATOR;
+        barRows = Math.max(1, (picks + BAR_COLUMNS - 1) / BAR_COLUMNS);
+        gridY = barY() + barRows * TILE + SEPARATOR;
         int room = (int) (height * MAX_SHARE) - gridY - BOTTOM;
         rows = Mth.clamp(lines.size(), 1, Math.max(1, room / TILE));
         imageHeight = gridY + rows * TILE + BOTTOM;
         leftPos = (width - imageWidth) / 2;
+        if (lastBarRows >= 0 && barRows != lastBarRows) {
+            int moved = (barRows - lastBarRows) * TILE;
+            topPos = Math.max(0, topPos - moved);
+            tallest = Math.max(tallest + moved, imageHeight);
+        }
+        lastBarRows = barRows;
         if (imageHeight > tallest) {
             tallest = imageHeight;
             topPos = (height - imageHeight) / 2;
@@ -206,7 +216,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             widget.widget().setPosition(leftPos + widget.x().getAsInt(), topPos + widget.y().getAsInt());
         }
         if (clearButton != null) {
-            clearButton.visible = barRows > 0;
+            clearButton.active = picks > 0;
         }
         scroll = Mth.clamp(scroll, 0, maxScroll());
     }
@@ -510,15 +520,15 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
                 style.blit(graphics, SLOT, style.slotSprite, left, top + row * TILE, line.tiles().size() * TILE, TILE);
             }
         }
-        for (int i = 0; i < menu.picks().size(); i++) {
-            style.blit(graphics, SLOT, style.slotSprite, left + i % BAR_COLUMNS * TILE,
+        // the bar's slots: those holding picks, and the rest of its rows sunk darker, waiting
+        int empty = ScreenPalette.blend(style.slotSprite, 0x000000, 0.25F);
+        for (int i = 0; i < barRows * BAR_COLUMNS; i++) {
+            style.blit(graphics, SLOT, i < menu.picks().size() ? style.slotSprite : empty, left + i % BAR_COLUMNS * TILE,
                     topPos + barY() + i / BAR_COLUMNS * TILE, TILE, TILE);
         }
-        if (barRows > 0) {
-            int lineY = topPos + gridY - SEPARATOR / 2 - 1;
-            graphics.fill(left, lineY, left + COLUMNS * TILE, lineY + 1, style.engraveDark);
-            graphics.fill(left, lineY + 1, left + COLUMNS * TILE, lineY + 2, style.engraveLight);
-        }
+        int lineY = topPos + gridY - SEPARATOR / 2 - 1;
+        graphics.fill(left, lineY, left + COLUMNS * TILE, lineY + 1, style.engraveDark);
+        graphics.fill(left, lineY + 1, left + COLUMNS * TILE, lineY + 2, style.engraveLight);
         renderScrollbar(graphics);
     }
 
@@ -534,13 +544,16 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     private void renderScrollbar(GuiGraphics graphics) {
+        if (maxScroll() == 0) {
+            return;
+        }
         int x = leftPos + SCROLLBAR_X;
         int y = topPos + gridY;
         int height = rows * TILE;
         graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + height, style.track);
         int total = Math.max(1, lines.size());
-        int thumb = maxScroll() == 0 ? height : Math.max(8, height * rows / total);
-        int offset = maxScroll() == 0 ? 0 : (height - thumb) * scroll / maxScroll();
+        int thumb = Math.max(8, height * rows / total);
+        int offset = (height - thumb) * scroll / maxScroll();
         graphics.fill(x, y + offset, x + SCROLLBAR_WIDTH, y + offset + thumb, style.shadow);
         graphics.fill(x, y + offset, x + SCROLLBAR_WIDTH - 1, y + offset + thumb - 1, style.thumb);
     }
@@ -944,7 +957,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             style.get().blit(graphics, BUTTON_BASE, style.get().buttonTint, getX(), getY(), width, height);
             RenderSystem.enableBlend();
+            if (!active) {
+                // nothing to do: the icon faded, as vanilla greys a button out
+                graphics.setColor(1.0F, 1.0F, 1.0F, 0.4F);
+            }
             graphics.blitSprite(icon.get(), getX(), getY(), width, height);
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.disableBlend();
             if (isHovered() && active) {
                 graphics.fill(getX(), getY(), getX() + width, getY() + height, 0x80FFFFFF);
