@@ -480,6 +480,11 @@ public final class GolemStorage {
         return dx * dx + dz * dz <= (double) range * range && Math.abs(pos.getY() - home.getY()) <= range / 2.0 + 1;
     }
 
+    /** Create's change count for {@code handler} (a vault's), or -1 if it keeps none; see CreateVaults.version. */
+    public static long version(IItemHandler handler) {
+        return create() ? CreateVaults.version(handler) : -1;
+    }
+
     /** A hash of what the inventory holds, to notice changes. */
     public static int contentHash(IItemHandler handler) {
         int hash = handler.getSlots();

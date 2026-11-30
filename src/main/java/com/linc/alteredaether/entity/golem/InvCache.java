@@ -54,6 +54,8 @@ final class InvCache {
     /** One inventory as last read. */
     static final class Entry {
         int contentHash, pinsHash;
+        /** Its inventory's own change count (a Create vault's), or -1: while it stands, the contents are as read. */
+        long version = -1;
         /** Its slots, pins and whether it is strict; neither frozen nor claiming (the snapshot adds those). */
         SortSnapshot.Inv inv;
         long total;
@@ -250,7 +252,11 @@ final class InvCache {
         if (handler == null) {
             return UNCHANGED;
         }
-        int contentHash = GolemStorage.contentHash(handler);
+        // a Create vault counts its own changes: while the count stands, its (up to thousands of) slots needn't be hashed
+        long version = GolemStorage.version(handler);
+        Entry previous = entries.get(key);
+        int contentHash = version != -1 && previous != null && previous.version == version ? previous.contentHash
+                : GolemStorage.contentHash(handler);
         GolemStorage.Pins pinned = GolemStorage.pins(level, pos);
         BlockState state = level.getBlockState(pos);
         boolean locked = GolemStorage.locked(state);
@@ -262,12 +268,13 @@ final class InvCache {
             pinsHash = pinsHash * 37 + ItemStack.hashItemAndComponents(filter);
         }
         SortSnapshot.Kind kind = kind(role);
-        Entry old = entries.get(key);
+        Entry old = previous;
         if (old != null && old.contentHash == contentHash && old.pinsHash == pinsHash && old.inv.kind() == kind) {
             return UNCHANGED;
         }
         Entry entry = new Entry();
         entry.contentHash = contentHash;
+        entry.version = version;
         entry.pinsHash = pinsHash;
         int n = handler.getSlots();
         int[] limit = new int[n], slotKey = new int[n], count = new int[n];

@@ -87,11 +87,13 @@ public final class GolemAccess {
 
     public static boolean encased(Level level, BlockPos pos) {
         List<BlockPos> members = GolemStorage.members(level, pos);
+        // a vault is up to 81 blocks: membership by a set, not a list walked for each of their six sides
+        java.util.Set<BlockPos> inside = members.size() > 2 ? new java.util.HashSet<>(members) : null;
         BlockPos.MutableBlockPos beside = new BlockPos.MutableBlockPos();
         for (BlockPos member : members) {
             for (Direction side : Direction.values()) {
                 beside.setWithOffset(member, side);
-                if (!members.contains(beside) && open(level, beside)) {
+                if (!(inside != null ? inside.contains(beside) : members.contains(beside)) && open(level, beside)) {
                     return false;
                 }
             }
