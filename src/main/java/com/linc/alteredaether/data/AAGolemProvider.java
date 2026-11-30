@@ -385,7 +385,8 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(status + "sink_unfiltered", "Fed nothing: it has no filter");
         lang.put(status + "holds", "Kept for: %s");
         lang.put(status + "odds_and_ends", "odds and ends");
-        lang.put(status + "pinned_only", "Only for: %s");
+        lang.put(status + "pinned_only", "Holds only: %s");
+        lang.put(status + "pinned_only_more", "Holds only: %s and %s more");
 
         String tips = "aether.pro_tips.line." + AlteredAether.MOD_ID + ".";
         lang.put(tips + "golem_build", "A carved pumpkin on enchanted gravitite on holystone wakes a gravitite golem.");

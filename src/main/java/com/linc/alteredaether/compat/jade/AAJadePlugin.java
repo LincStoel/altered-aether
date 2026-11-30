@@ -218,8 +218,15 @@ public final class AAJadePlugin implements IWailaPlugin {
             tag.putBoolean("encased", com.linc.alteredaether.entity.golem.GolemAccess.encased(level, pos)
                     || com.linc.alteredaether.entity.golem.GolemSorter.cutOff(level, net, pos));
             if (!pins.isEmpty() && role != GolemStorage.Role.SINK) {
-                ItemStack first = pins.items().isEmpty() ? pins.filters().get(0) : pins.items().get(0);
-                tag.putString("pin", first.getHoverName().getString());
+                // every pin is strict: name what the chest is kept for, the first few and how many more
+                List<ItemStack> all = new java.util.ArrayList<>(pins.items());
+                all.addAll(pins.filters());
+                StringBuilder names = new StringBuilder();
+                for (int i = 0; i < Math.min(3, all.size()); i++) {
+                    names.append(i == 0 ? "" : ", ").append(all.get(i).getHoverName().getString());
+                }
+                tag.putString("pin", names.toString());
+                tag.putInt("pin_more", Math.max(0, all.size() - 3));
             }
             // the family tidy mode keeps it for, as last planned
             String claim = net.claims().get(GolemStorage.inventoryKey(level, pos));
@@ -252,7 +259,9 @@ public final class AAJadePlugin implements IWailaPlugin {
                 tooltip.add(line("encased"));
             }
             if (tag.contains("pin")) {
-                tooltip.add(line("pinned_only", tag.getString("pin")));
+                tooltip.add(tag.getInt("pin_more") > 0
+                        ? line("pinned_only_more", tag.getString("pin"), tag.getInt("pin_more"))
+                        : line("pinned_only", tag.getString("pin")));
             }
         }
 

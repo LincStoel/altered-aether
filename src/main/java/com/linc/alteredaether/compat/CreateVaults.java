@@ -19,6 +19,7 @@ import com.simibubi.create.content.logistics.vault.ItemVaultBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -40,6 +41,10 @@ public final class CreateVaults {
 
     @Nullable
     private static ItemVaultBlockEntity vault(BlockGetter level, BlockPos pos) {
+        // a vault reaching into a chunk that isn't loaded: that part isn't looked at, rather than loading it
+        if (level instanceof LevelReader reader && !reader.hasChunkAt(pos)) {
+            return null;
+        }
         if (!ItemVaultBlock.isVault(level.getBlockState(pos))) {
             return null;
         }

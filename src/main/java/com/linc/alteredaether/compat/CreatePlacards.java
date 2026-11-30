@@ -33,6 +33,10 @@ public final class CreatePlacards {
     /** The item shown on a placard hanging on the {@code side} face of the block at {@code pos}, or empty. */
     public static ItemStack heldOn(Level level, BlockPos pos, Direction side) {
         BlockPos at = pos.relative(side);
+        if (!level.isLoaded(at)) {
+            // across a chunk border that isn't loaded: don't load it to look
+            return ItemStack.EMPTY;
+        }
         BlockState state = level.getBlockState(at);
         if (!(state.getBlock() instanceof PlacardBlock)) {
             return ItemStack.EMPTY;
