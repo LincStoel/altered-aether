@@ -656,6 +656,36 @@ public final class DebugCommands {
                 AlteredAether.LOGGER.info("Worldgen benchmark: centred on a {} at {} (outline {}, water {}, depth {})",
                         biome, origin.toShortString(), String.format("%.0f", found.radius()), found.waterLevel(),
                         String.format("%.1f", found.depth()));
+            } else if (biome != null && biome.equals("river")) {
+                // The nearest river's spring, searched outward ring by ring over the river grid.
+                com.linc.alteredaether.worldgen.basin.RiverField field =
+                        com.linc.alteredaether.worldgen.basin.RiverField.get(THE_AETHER);
+                int cell = field == null ? 1 : field.cell();
+                int ox = Math.floorDiv(origin.getX(), cell), oz = Math.floorDiv(origin.getZ(), cell);
+                com.linc.alteredaether.worldgen.basin.RiverSite found = null;
+                for (int r = 0; r < 12 && field != null && found == null; r++) {
+                    for (int cx = ox - r; cx <= ox + r && found == null; cx++) {
+                        for (int cz = oz - r; cz <= oz + r && found == null; cz++) {
+                            if (Math.max(Math.abs(cx - ox), Math.abs(cz - oz)) == r) {
+                                found = field.riverInCell(cx, cz).orElse(null);
+                            }
+                        }
+                    }
+                }
+                if (found == null) {
+                    AlteredAether.LOGGER.error("Worldgen benchmark: no river found");
+                    return;
+                }
+                origin = new BlockPos(found.x(), 64, found.z());
+                StringBuilder arms = new StringBuilder();
+                for (var arm : found.arms()) {
+                    arms.append(String.format(" [%s %.0f long, %d falls, %d->%d, ends %d,%d]",
+                            arm.end().name().toLowerCase(), arm.length(), arm.falls(), arm.level(0),
+                            arm.level(arm.samples() - 1), arm.sampleX(arm.samples() - 1),
+                            arm.sampleZ(arm.samples() - 1)));
+                }
+                AlteredAether.LOGGER.info("Worldgen benchmark: centred on a river's spring at {}, level {}:{}",
+                        origin.toShortString(), found.springLevel(), arms);
             } else if (biome != null && biome.equals("skirt")) {
                 // The nearest rim of a skirted islet.
                 SkirtField field = SkirtField.get(THE_AETHER);
@@ -776,6 +806,7 @@ public final class DebugCommands {
             server.submit(() -> caveTally(aether, positions)).join();
             server.submit(() -> nadiriteTally(aether, positions)).join();
             server.submit(() -> mireTally(aether, positions)).join();
+            server.submit(() -> riverTally(aether, positions)).join();
             server.submit(() -> landmarkTally(aether, positions)).join();
             // The debug command at the centre, so its output can be checked headlessly.
             BlockPos centrePos = origin.atY(aether.getHeight(Heightmap.Types.MOTION_BLOCKING, origin.getX(), origin.getZ()));
@@ -1042,6 +1073,79 @@ public final class DebugCommands {
                 net.minecraft.world.level.block.entity.BlockEntityType.CAMPFIRE.isValid(
                         com.linc.alteredaether.registry.AARegistries.AMBROSIUM_CAMPFIRE.get().defaultBlockState()));
         AlteredAether.LOGGER.info("Features placed: {}", com.linc.alteredaether.worldgen.feature.FeatureStats.snapshot());
+    }
+
+    /**
+     * The rivers' blocks over the benched area: water standing in their channels, water that ran out of them (flowing
+     * water beside a river column, over a fall or a spill, or a leak over a low bank), ice, lily pads and kelp.
+     */
+    private static void riverTally(ServerLevel level, List<ChunkPos> positions) {
+        com.linc.alteredaether.worldgen.basin.RiverField field =
+                com.linc.alteredaether.worldgen.basin.RiverField.get(level.dimension());
+        if (field == null) {
+            return;
+        }
+        int sources = 0, flowing = 0, outside = 0, ice = 0, lily = 0, kelp = 0, dryChannel = 0;
+        com.linc.alteredaether.worldgen.basin.RiverSite.Column column =
+                new com.linc.alteredaether.worldgen.basin.RiverSite.Column();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (ChunkPos chunk : positions) {
+            var rivers = field.riversInChunk(chunk.x, chunk.z);
+            if (rivers.isEmpty()) {
+                continue;
+            }
+            for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
+                for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+                    boolean in = false;
+                    for (var river : rivers) {
+                        if (river.column(x, z, column)) {
+                            in = true;
+                            break;
+                        }
+                    }
+                    if (!in) {
+                        continue;
+                    }
+                    if (column.wet) {
+                        var top = level.getBlockState(pos.set(x, column.level, z));
+                        if (top.is(net.minecraft.world.level.block.Blocks.ICE)) {
+                            ice++;
+                        } else if (top.getFluidState().isSource()) {
+                            sources++;
+                        } else if (top.isAir()) {
+                            dryChannel++;
+                        }
+                        if (level.getBlockState(pos.set(x, column.level + 1, z))
+                                .is(net.minecraft.world.level.block.Blocks.LILY_PAD)) {
+                            lily++;
+                        }
+                        for (int y = column.bed + 1; y <= column.level; y++) {
+                            if (level.getBlockState(pos.set(x, y, z)).is(net.minecraft.world.level.block.Blocks.KELP)) {
+                                kelp++;
+                            }
+                        }
+                    } else {
+                        for (int y = column.level - 4; y <= column.level + 2; y++) {
+                            var state = level.getBlockState(pos.set(x, y, z));
+                            if (!state.getFluidState().isEmpty() && !state.getFluidState().isSource()) {
+                                outside++;
+                                break;
+                            }
+                        }
+                    }
+                    for (int y = column.bed; y <= column.level; y++) {
+                        var state = level.getBlockState(pos.set(x, y, z));
+                        if (!state.getFluidState().isEmpty() && !state.getFluidState().isSource()) {
+                            flowing++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        AlteredAether.LOGGER.info("Rivers in the benched area: {} source tops, {} iced, {} dry channel tops, {} columns "
+                        + "with flowing water, {} bank columns with flowing water, {} lily pads, {} kelp", sources, ice,
+                dryChannel, flowing, outside, lily, kelp);
     }
 
     /** The swamp lakes over the given chunks, what they are made of, and any of their water that has started to flow. */

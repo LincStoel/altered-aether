@@ -89,9 +89,9 @@ public final class SpawnPlacementEvents {
         skySpawn(event, AARegistries.SQUALL.get());
 
         // Lagoon life. Every Aether biome spawns it (see the lagoon_life biome modifier), but only an atoll's lagoon
-        // will have it, so all other water stays empty.
+        // will have it, so all other water stays empty. The tropical fish swim the rivers too.
         orInAether(event, EntityType.TROPICAL_FISH, (level, pos) -> surfaceWater(level, pos)
-                && nearLagoon(level, pos, 0));
+                && (nearLagoon(level, pos, 0) || inRiver(level, pos)));
         orInAether(event, EntityType.GLOW_SQUID, (level, pos) -> inWater(level, pos)
                 && depthBelowSurface(level, pos) >= GLOW_SQUID_DEPTH
                 && level.getRawBrightness(pos, 0) <= GLOW_SQUID_MAX_LIGHT
@@ -190,6 +190,16 @@ public final class SpawnPlacementEvents {
     private static boolean nearLagoon(ServerLevelAccessor level, BlockPos pos, double margin) {
         BasinField field = BasinField.get(level.getLevel().dimension());
         return field != null && field.nearLagoon(pos.getX(), pos.getY(), pos.getZ(), margin);
+    }
+
+    /**
+     * In a river's water. Only rivers already found are asked about, so a spawn check never sets off a search on the
+     * server thread.
+     */
+    private static boolean inRiver(ServerLevelAccessor level, BlockPos pos) {
+        com.linc.alteredaether.worldgen.basin.RiverField field =
+                com.linc.alteredaether.worldgen.basin.RiverField.get(level.getLevel().dimension());
+        return field != null && field.inRiverIfKnown(pos.getX(), pos.getY(), pos.getZ());
     }
 
     /** Animal.isBrightEnoughToSpawn: the light level passive animals need. */
