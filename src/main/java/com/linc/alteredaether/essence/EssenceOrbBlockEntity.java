@@ -497,6 +497,17 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         orb.particles(level, pos, level.random);
     }
 
+    /**
+     * How fast the infusion cascade pours, 0.6 to 1.6 times its base: the flow now (breathing included) placed between
+     * the weakest a Channel gives and the strongest a Wellspring gives.
+     */
+    private double cascadeSpeed(long time) {
+        double least = AACommonConfig.CHANNEL_MIN_FLOW.get();
+        double most = AACommonConfig.WELLSPRING_MAX_FLOW.get();
+        double strength = most > least ? Mth.clamp((flow(time) - least) / (most - least), 0, 1) : 0.5;
+        return 0.6 + strength;
+    }
+
     private void particles(Level level, BlockPos pos, RandomSource random) {
         Vec3 centre = Vec3.atCenterOf(pos);
         if (random.nextInt(7) == 0) {
@@ -519,11 +530,12 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         if (plinth != null && plinthActive) {
             Vec3 top = new Vec3(plinth.getX() + 0.5, plinth.getY() + EssencePlinthBlock.TOP + 0.05, plinth.getZ() + 0.5);
             if (infusing(level)) {
-                // an infusion: a cascade pours down onto the plinth
-                if (random.nextInt(3) != 0) {
+                // an infusion: a cascade pours down onto the plinth, faster and fuller the stronger the flow
+                double speed = cascadeSpeed(level.getGameTime());
+                if (random.nextFloat() < Math.min(1, 0.67F * (float) speed)) {
                     double start = centre.y - 0.2;
                     level.addParticle(EssenceRegistries.ESSENCE_CASCADE.get(), top.x, start, top.z,
-                            0, start - top.y, 0);
+                            speed, start - top.y, 0);
                 }
             } else {
                 streams.add(top.add(0, 0.05, 0));

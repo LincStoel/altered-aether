@@ -150,7 +150,7 @@ public final class EssenceParticles {
     /**
      * A drop of the cascade that pours down onto a plinth while it infuses: it falls from under the orb, gathering a
      * little speed and turning slowly about the column as it narrows, then spills out across the plinth's top and fades.
-     * Its {@code dy} is how far it falls.
+     * Its {@code dy} is how far it falls and its {@code dx} how fast, as a multiple of the base pour (0 for the base).
      */
     public static final class Cascade extends TextureSheetParticle {
         private static final int SPILL = 14;
@@ -159,17 +159,18 @@ public final class EssenceParticles {
         private final double radius;
         private final int fall;
 
-        Cascade(ClientLevel level, double x, double y, double z, double drop, SpriteSet sprites) {
+        Cascade(ClientLevel level, double x, double y, double z, double drop, double speed, SpriteSet sprites) {
             super(level, x, y, z);
+            float pace = speed > 0 ? (float) Mth.clamp(speed, 0.25, 4) : 1;
             this.centreX = x;
             this.centreZ = z;
             this.top = y;
             this.drop = Math.max(0.5, drop);
             this.radius = 0.06 + random.nextDouble() * 0.1;
             this.turn = random.nextFloat() * Mth.TWO_PI;
-            this.spin = (random.nextBoolean() ? 1 : -1) * (0.04F + random.nextFloat() * 0.04F);
+            this.spin = (random.nextBoolean() ? 1 : -1) * (0.04F + random.nextFloat() * 0.04F) * pace;
             this.shimmer = random.nextFloat() * Mth.TWO_PI;
-            this.fall = 24 + (int) (this.drop * 9) + random.nextInt(12);
+            this.fall = Math.max(8, Math.round((24 + (int) (this.drop * 9) + random.nextInt(12)) / pace));
             this.lifetime = fall + SPILL + random.nextInt(8);
             this.quadSize = 0.035F + random.nextFloat() * 0.025F;
             this.gravity = 0;
@@ -245,7 +246,7 @@ public final class EssenceParticles {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double dx, double dy, double dz) {
-            return new Cascade(level, x, y, z, dy, sprites);
+            return new Cascade(level, x, y, z, dy, dx, sprites);
         }
     }
 
