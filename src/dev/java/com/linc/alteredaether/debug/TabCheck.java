@@ -28,12 +28,9 @@ import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import com.aetherteam.aether.item.AetherCreativeTabs;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.CreativeModeTab.TabVisibility;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,9 +42,8 @@ import java.util.List;
  * neighbours under "Tab check", shoots {@code screenshots/tabs_<label>/NN_tab.png} and quits. It also logs every one of
  * the mod's items in each tab the mod adds to, with the item before it.
  *
- * <p>The label {@code hostile} first plays another mod that has already changed those tabs, before the mod's own
- * listener runs: glow berries gone from Natural Blocks and from Food & Drinks' search list only, the soul campfire
- * gone, the whale whistle and gleamberries already listed. The mod's additions must neither crash nor double up.
+ * <p>The label {@code hostile} first plays another mod that has already changed those tabs (see
+ * {@link TabCheckHostile}). The mod's additions must neither crash nor double up.
  */
 public final class TabCheck {
     private static final String LABEL = System.getProperty("altered_aether.tab_check", "");
@@ -63,34 +59,6 @@ public final class TabCheck {
             CreativeModeTabs.FOOD_AND_DRINKS, CreativeModeTabs.NATURAL_BLOCKS, CreativeModeTabs.TOOLS_AND_UTILITIES,
             CreativeModeTabs.SPAWN_EGGS, AetherCreativeTabs.AETHER_NATURAL_BLOCKS.getKey(),
             AetherCreativeTabs.AETHER_BUILDING_BLOCKS.getKey(), AetherCreativeTabs.AETHER_INGREDIENTS.getKey());
-
-    /** Another mod's changes to the tabs, made before the mod's own listener (see the class comment). */
-    @EventBusSubscriber(modid = AlteredAether.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
-    public static final class Hostile {
-        @SubscribeEvent(priority = EventPriority.HIGHEST)
-        public static void onCreativeTab(BuildCreativeModeTabContentsEvent event) {
-            if (!LABEL.equals("hostile")) {
-                return;
-            }
-            var key = event.getTabKey();
-            if (key.equals(CreativeModeTabs.NATURAL_BLOCKS)) {
-                event.remove(new ItemStack(Items.GLOW_BERRIES), TabVisibility.PARENT_AND_SEARCH_TABS);
-                event.accept(AARegistries.GLEAMBERRIES.get());
-            }
-            if (key.equals(CreativeModeTabs.FOOD_AND_DRINKS)) {
-                event.remove(new ItemStack(Items.GLOW_BERRIES), TabVisibility.SEARCH_TAB_ONLY);
-            }
-            if (key.equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
-                event.remove(new ItemStack(Items.SOUL_CAMPFIRE), TabVisibility.PARENT_AND_SEARCH_TABS);
-            }
-            if (key.equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
-                event.accept(AARegistries.WHALE_WHISTLE.get());
-            }
-        }
-
-        private Hostile() {
-        }
-    }
 
     /** Each of the mod's items in each tab it adds to, with what comes before it, and any it lists twice. */
     private static void logOurs() {
