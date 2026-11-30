@@ -39,6 +39,8 @@ switch in the config's `[compat]` section is on).
 
 **Rivers.** Now and then a river rises at a spring in the Aether Plateau or a Flower Bowl and winds away both ways, stepping down in short falls. Each end spills over an island's edge, runs into a lake, or widens into a pool short of a giant tree or landmark. Mud and grass shores, holystone and sylicite boulders, seagrass, kelp, lily pads and tropical fish; in the cold its still reaches freeze over.
 
+**Creeks.** Here and there among the Highlands an islet holds a small pond, and a stream winds from it to the islet's edge and pours off into the sky. Some ponds have a fountain: a thin spout of water standing over the middle.
+
 Without Ars Nouveau the grove windows fall back to the Aether's own skyroot biomes. Landforms appear only inside
 the region, and blend out at its edges. The holystone under every lake, pool and lagoon bed is richer in zanite and
 a little scattered gravitite.
