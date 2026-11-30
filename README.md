@@ -179,12 +179,13 @@ pointed toward the nearest one within 256 blocks.
   a quarter either way over about 20 minutes.
 - **Charging.** Æ leaves only in Aether Jars. An **Essence Plinth** set right below the orb (up to six down) holds items
   as a Create depot does: jars on it are filled one at a time and set aside full. Any jar with a lightning rod on top,
-  within six blocks of the orb and up to six below it, charges too, each at the full rate.
+  within six blocks of the orb and up to six below it, charges too. The flow is shared evenly among the plinth and the
+  rods; a large jar takes a share for each rod on its top, as that many single jars would.
 - **Infusion.** Other things on the plinth are infused, the stronger the source the faster: holystone into celezite
-  (2,000 Æ), a glass bottle into a **Quintessence Phial** (100,000 Æ). Datapacks can add their own `essence_infusion`
+  (250 Æ), a glass bottle into a **Quintessence Phial** (100,000 Æ). Datapacks can add their own `essence_infusion`
   recipes.
-- **Blessings.** Inside the circle players heal (a heart every 5 s at a Channel, 2.5 s at a Wellspring), what they hold
-  is slowly mended, and crops and saplings grow faster. A Quintessence Phial carries the blessing away for 3 minutes,
+- **Blessings.** Inside the circle players heal (a heart every 5 s at a Channel, 2.5 s at a Wellspring) and what they
+  hold is slowly mended. A Quintessence Phial carries the blessing away for 3 minutes,
   twice as strong if a Wellspring made it.
 - **Liquid Quintessence.** The first fill needs a pure receptacle: a plinth fills a Skyroot bucket (400,000 Æ), as it
   fills glass bottles. After that any container will do: four phials pour into any empty bucket or bucket-sized tank

@@ -71,9 +71,6 @@ public final class AATags {
 
     /** Gems an essence capstone takes; any one switches it on. */
     public static final TagKey<Item> CAPSTONE_GEMS = TagKey.create(Registries.ITEM, AlteredAether.id("capstone_gems"));
-    /** Crops and saplings an essence circle quickens with extra random ticks. */
-    public static final TagKey<Block> ESSENCE_QUICKENED =
-            TagKey.create(Registries.BLOCK, AlteredAether.id("essence_quickened"));
 
     /** Food that tames a wild aerwhale. */
     public static final TagKey<Item> AERWHALE_TAMING_FOOD =

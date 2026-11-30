@@ -190,8 +190,6 @@ public final class AACommonConfig {
     public static final IntValue MAX_ROD_JARS;
     public static final IntValue CHANNEL_REGEN_TICKS;
     public static final IntValue WELLSPRING_REGEN_TICKS;
-    public static final IntValue CHANNEL_GROWTH_TICKS;
-    public static final IntValue WELLSPRING_GROWTH_TICKS;
     public static final IntValue ESSENCE_REPAIR_TICKS;
     public static final IntValue PHIAL_TICKS;
     public static final IntValue LEGACY_DOWSING_RANGE;
@@ -618,11 +616,6 @@ public final class AACommonConfig {
                 .defineInRange("channel_regen_ticks", 100, 1, 100_000);
         WELLSPRING_REGEN_TICKS = b.comment("Ticks between the heart a full Essence Wellspring circle heals.")
                 .defineInRange("wellspring_regen_ticks", 50, 1, 100_000);
-        CHANNEL_GROWTH_TICKS = b.comment("Extra random ticks a second a full Essence Channel circle gives the crops and",
-                        "saplings in it (#altered_aether:essence_quickened), shared among them.")
-                .defineInRange("channel_growth_ticks", 2, 0, 1_000);
-        WELLSPRING_GROWTH_TICKS = b.comment("The same for a full Essence Wellspring circle.")
-                .defineInRange("wellspring_growth_ticks", 6, 0, 1_000);
         ESSENCE_REPAIR_TICKS = b.comment("Ticks between each point of durability a full circle mends on held items.")
                 .defineInRange("repair_ticks", 100, 1, 100_000);
         PHIAL_TICKS = b.comment("Ticks a Quintessence Phial's blessing lasts.")

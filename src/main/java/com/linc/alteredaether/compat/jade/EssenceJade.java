@@ -18,10 +18,13 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.electric.AetherJarBlockEntity;
 import com.linc.alteredaether.electric.AetherJarItem;
 import com.linc.alteredaether.electric.ElectricRegistries;
+import com.linc.alteredaether.essence.EssenceCapstoneBlock;
+import com.linc.alteredaether.essence.EssenceCapstoneBlockEntity;
 import com.linc.alteredaether.essence.EssenceOrbBlock;
 import com.linc.alteredaether.essence.EssenceOrbBlockEntity;
 import com.linc.alteredaether.essence.EssencePlinthBlock;
 import com.linc.alteredaether.essence.EssencePlinthBlockEntity;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -38,8 +41,9 @@ import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.ui.ProgressStyle;
 
 /**
- * Jade lines for the essence sources: how much the circle draws now, how many capstones it has gemmed and how many
- * jars it is charging; and on the plinth, a bar for how far an infusion has come or how full the jar being charged is.
+ * Jade lines for the essence sources: how much the circle draws now, how many capstones work and how many jars it is
+ * charging, and whether the plinth is at work; on the plinth, a bar for how far an infusion has come or how full the
+ * jar being charged is; and on a capstone, whether it is matched and, if not, why.
  */
 final class EssenceJade {
     private static final String KEY = "jade." + AlteredAether.MOD_ID + ".essence.";
@@ -47,11 +51,13 @@ final class EssenceJade {
     static void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(Orb.INSTANCE, EssenceOrbBlockEntity.class);
         registration.registerBlockDataProvider(Plinth.INSTANCE, EssencePlinthBlockEntity.class);
+        registration.registerBlockDataProvider(Capstone.INSTANCE, EssenceCapstoneBlockEntity.class);
     }
 
     static void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Orb.INSTANCE, EssenceOrbBlock.class);
         registration.registerBlockComponent(Plinth.INSTANCE, EssencePlinthBlock.class);
+        registration.registerBlockComponent(Capstone.INSTANCE, EssenceCapstoneBlock.class);
     }
 
     enum Orb implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
@@ -64,7 +70,8 @@ final class EssenceJade {
             if (accessor.getBlockEntity() instanceof EssenceOrbBlockEntity orb && orb.getLevel() != null) {
                 data.putDouble("aa_flow", orb.flow(orb.getLevel().getGameTime()) * orb.capture());
                 data.putInt("aa_gems", Integer.bitCount(orb.pairedGems()));
-                data.putInt("aa_charging", orb.charging().size() + (orb.plinthActive() ? 1 : 0));
+                data.putInt("aa_charging", orb.charging().size());
+                data.putBoolean("aa_plinth", orb.plinthActive());
             }
         }
 
@@ -79,6 +86,9 @@ final class EssenceJade {
             tooltip.add(Component.translatable(KEY + "capture", data.getInt("aa_gems")));
             if (data.getInt("aa_charging") > 0) {
                 tooltip.add(Component.translatable(KEY + "charging", data.getInt("aa_charging")));
+            }
+            if (data.getBoolean("aa_plinth")) {
+                tooltip.add(Component.translatable(KEY + "plinth_working"));
             }
         }
 
@@ -132,6 +142,51 @@ final class EssenceJade {
             IElementHelper helper = IElementHelper.get();
             ProgressStyle style = helper.progressStyle().color(color, dark).textColor(0xFFFFFFFF);
             tooltip.add(helper.progress(Math.clamp(ratio, 0F, 1F), text, style, BoxStyle.getNestedBox(), true));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return UID;
+        }
+    }
+
+    /** Whether the capstone works in its circle, and if not, why. */
+    enum Capstone implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        private static final ResourceLocation UID = AlteredAether.id("essence_capstone");
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            EssenceOrbBlockEntity orb = EssenceOrbBlockEntity.near(accessor.getLevel(), accessor.getPosition());
+            if (orb == null) {
+                data.putString("aa_capstone", "no_source");
+                return;
+            }
+            EssenceOrbBlockEntity.Capstone capstone = orb.status(accessor.getPosition());
+            data.putString("aa_capstone", capstone.status().name().toLowerCase(java.util.Locale.ROOT));
+            data.putInt("aa_reach", capstone.reach());
+            data.putInt("aa_partner_reach", capstone.partnerReach());
+            if (capstone.partnerGem() != null) {
+                data.putString("aa_partner_gem", capstone.partnerGem().getDescriptionId());
+            }
+        }
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag data = accessor.getServerData();
+            if (!data.contains("aa_capstone")) {
+                return;
+            }
+            String status = data.getString("aa_capstone");
+            Component line = switch (status) {
+                case "other_gem" -> Component.translatable(KEY + "capstone.other_gem",
+                        Component.translatable(data.getString("aa_partner_gem")));
+                case "other_distance" -> Component.translatable(KEY + "capstone.other_distance",
+                        data.getInt("aa_partner_reach"), data.getInt("aa_reach"));
+                default -> Component.translatable(KEY + "capstone." + status);
+            };
+            tooltip.add(line.copy().withStyle(status.equals("matched") ? ChatFormatting.GREEN : ChatFormatting.GOLD));
         }
 
         @Override

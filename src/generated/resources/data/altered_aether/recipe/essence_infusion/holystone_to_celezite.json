@@ -1,6 +1,6 @@
 {
   "type": "altered_aether:essence_infusion",
-  "cost": 2000,
+  "cost": 250,
   "ingredient": {
     "item": "aether:holystone"
   },

@@ -79,6 +79,15 @@ public final class AAEssenceProvider extends JsonDataProvider {
         lang.put(jade + "essence.flow", "Flow: %s Æ/t");
         lang.put(jade + "essence.capture", "Circle: %s of 8 capstones");
         lang.put(jade + "essence.charging", "Charging %s jars");
+        lang.put(jade + "essence.plinth_working", "Plinth at work");
+        lang.put(jade + "essence.capstone.matched", "Matched with the capstone opposite");
+        lang.put(jade + "essence.capstone.no_gem", "Needs a gem");
+        lang.put(jade + "essence.capstone.not_in_circle", "Not in a circle: set it level with an essence source, 3 to 6 out (2 to 4 on a diagonal), in plain sight");
+        lang.put(jade + "essence.capstone.no_source", "No essence source in reach");
+        lang.put(jade + "essence.capstone.no_partner", "No capstone opposite");
+        lang.put(jade + "essence.capstone.partner_empty", "The capstone opposite has no gem");
+        lang.put(jade + "essence.capstone.other_gem", "The capstone opposite holds %s");
+        lang.put(jade + "essence.capstone.other_distance", "The capstone opposite is %s out; this one is %s");
         lang.put(jade + "essence.plinth", "Infusing: %s%%");
         lang.put(jade + "essence.plinth_jar", "Charging: %s / %s Æ");
         lang.put("jei." + AlteredAether.MOD_ID + ".essence_infusion", "Essence Infusion");
@@ -130,10 +139,22 @@ public final class AAEssenceProvider extends JsonDataProvider {
         gemmed.add("elements", elements);
         asset("models/block", AlteredAether.id("essence_capstone_gem"), gemmed);
 
+        // a capstone of a working pair: the same, its gem drawn full bright
+        JsonObject lit = gemmed.deepCopy();
+        JsonObject glow = new JsonObject();
+        glow.addProperty("block_light", 15);
+        glow.addProperty("sky_light", 15);
+        glow.addProperty("ambient_occlusion", false);
+        lit.getAsJsonArray("elements").get(1).getAsJsonObject().add("neoforge_data", glow);
+        asset("models/block", AlteredAether.id("essence_capstone_gem_lit"), lit);
+
         JsonObject variants = new JsonObject();
         for (CapstoneGem gem : CapstoneGem.values()) {
-            variants.add("gem=" + gem.getSerializedName(),
-                    modelRef(gem == CapstoneGem.NONE ? "essence_capstone" : "essence_capstone_gem"));
+            for (boolean matched : new boolean[]{false, true}) {
+                String model = gem == CapstoneGem.NONE ? "essence_capstone"
+                        : matched ? "essence_capstone_gem_lit" : "essence_capstone_gem";
+                variants.add("gem=" + gem.getSerializedName() + ",matched=" + matched, modelRef(model));
+            }
         }
         blockstate("essence_capstone", variants);
         itemFromBlock("essence_capstone", "essence_capstone");
@@ -226,7 +247,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
 
     /** The infusions an essence plinth works out of the box. */
     private void infusion() {
-        infusion("holystone_to_celezite", "aether:holystone", M + "celezite", 2_000, false);
+        infusion("holystone_to_celezite", "aether:holystone", M + "celezite", 250, false);
         infusion("quintessence_phial", "minecraft:glass_bottle", M + "quintessence_phial", 100_000, true);
         // four phials' worth
         // the first fill wants a pure receptacle: glass, or Skyroot from the Aether itself
@@ -319,8 +340,6 @@ public final class AAEssenceProvider extends JsonDataProvider {
     private void tags() {
         tag("item", AlteredAether.id("capstone_gems"), "aether:zanite_gemstone", "deep_aether:skyjade",
                 M + "enchanted_gravitite_ingot", "aether:ambrosium_shard");
-        tag("block", AlteredAether.id("essence_quickened"), "#minecraft:crops", "#minecraft:saplings",
-                "aether:berry_bush_stem");
         // the orbs never move: NeoForge's tag, which Create and Sable's assembly also honour, and Create's own
         String[] orbs = {M + "essence_channel", M + "essence_wellspring"};
         tag("block", ResourceLocation.fromNamespaceAndPath("c", "relocation_not_supported"), orbs);

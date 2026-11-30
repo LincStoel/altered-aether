@@ -148,36 +148,37 @@ public class EssencePlinthBlockEntity extends BlockEntity {
     }
 
     /**
-     * {@code fe} FE from a {@code source} above; returns whether any of it went to work. A full jar or a finished
+     * {@code fe} FE from a {@code source} above; returns how much of it went to work. A full jar or a finished
      * infusion moves to the output, and the next item comes up from the input.
      */
-    public boolean feed(int fe, EssenceKind source) {
+    public int feed(int fe, EssenceKind source) {
         settle();
         if (work.isEmpty() || fe <= 0) {
-            return false;
+            return 0;
         }
-        boolean used;
+        int used;
         if (work.getItem() instanceof AetherJarItem) {
             used = chargeJar(fe);
         } else {
-            used = infuse(fe, source);
+            used = infuse(fe, source) ? fe : 0;
         }
         settle();
-        if (used) {
+        if (used > 0) {
             setChanged();
         }
         return used;
     }
 
-    private boolean chargeJar(int fe) {
+    /** Charges the jar on the plinth; returns how much it took. */
+    private int chargeJar(int fe) {
         int energy = AetherJarItem.energy(work);
         int room = AetherJarBlockEntity.capacity() - energy;
         if (room <= 0) {
-            return false;
+            return 0;
         }
         int added = Math.min(room, fe);
         work.set(ElectricRegistries.STORED_ENERGY.get(), energy + added);
-        return true;
+        return added;
     }
 
     private boolean infuse(int fe, EssenceKind source) {

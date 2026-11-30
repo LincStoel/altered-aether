@@ -1,22 +1,40 @@
 {
   "variants": {
-    "gem=ambrosium": {
+    "gem=ambrosium,matched=false": {
       "model": "altered_aether:block/essence_capstone_gem"
     },
-    "gem=gravitite": {
+    "gem=ambrosium,matched=true": {
+      "model": "altered_aether:block/essence_capstone_gem_lit"
+    },
+    "gem=gravitite,matched=false": {
       "model": "altered_aether:block/essence_capstone_gem"
     },
-    "gem=none": {
+    "gem=gravitite,matched=true": {
+      "model": "altered_aether:block/essence_capstone_gem_lit"
+    },
+    "gem=none,matched=false": {
       "model": "altered_aether:block/essence_capstone"
     },
-    "gem=other": {
+    "gem=none,matched=true": {
+      "model": "altered_aether:block/essence_capstone"
+    },
+    "gem=other,matched=false": {
       "model": "altered_aether:block/essence_capstone_gem"
     },
-    "gem=skyjade": {
+    "gem=other,matched=true": {
+      "model": "altered_aether:block/essence_capstone_gem_lit"
+    },
+    "gem=skyjade,matched=false": {
       "model": "altered_aether:block/essence_capstone_gem"
     },
-    "gem=zanite": {
+    "gem=skyjade,matched=true": {
+      "model": "altered_aether:block/essence_capstone_gem_lit"
+    },
+    "gem=zanite,matched=false": {
       "model": "altered_aether:block/essence_capstone_gem"
+    },
+    "gem=zanite,matched=true": {
+      "model": "altered_aether:block/essence_capstone_gem_lit"
     }
   }
 }
