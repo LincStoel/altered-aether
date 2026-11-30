@@ -500,14 +500,16 @@ public final class GolemTabletTests {
             link(helper, golem, chests.toArray(BlockPos[]::new));
             linkTablet(helper, golem);
             GolemSorter.longestRound(true);
+            GolemSorter.longestSnapshot(true);
             GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
         }).thenExecuteFor(1200, () -> {
             net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
             long[] times = server.getTickTimesNanos();
             worst[0] = Math.max(worst[0], times[(server.getTickCount() + times.length - 1) % times.length]);
         }).thenExecute(() -> AlteredAether.LOGGER.info(
-                "G2 probe: longest sort round {} ms; worst server tick {} ms (other tests included); {}",
+                "G2 probe: longest sort round {} ms (snapshot {} ms); worst server tick {} ms (other tests included); {}",
                 String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestRound(false) / 1e6),
+                String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestSnapshot(false) / 1e6),
                 String.format(java.util.Locale.ROOT, "%.2f", worst[0] / 1e6),
                 GolemSorter.report(helper.getLevel(), net(helper, golem)))).thenSucceed();
     }
