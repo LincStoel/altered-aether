@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-29T20:41:47.834089	Altered Aether essence
+// 1.21.1	2026-11-29T21:39:27.6425589	Altered Aether essence
 79561d4c579ed46299d26765c0f3251c4c904009 assets/altered_aether/blockstates/essence_capstone.json
 68331af23871bcb9eeaa39caefa5c943b4a85199 assets/altered_aether/blockstates/essence_channel.json
 476de07e2f435356c20d6f494d7a084843cd262c assets/altered_aether/blockstates/essence_plinth.json
@@ -12,7 +12,9 @@ dccd574e5d0d53f3f5364de01e3baebbe6b22514 assets/altered_aether/models/item/dowsi
 5bf1c2bb3564fe6d0eee630424f9919d368518b6 assets/altered_aether/models/item/dowsing_rod_glow_2.json
 bde267183123f40d3250aab795cea9d1838598ab assets/altered_aether/models/item/dowsing_rod_glow_3.json
 7baca2957f232dff2a4beca21d2cb413335e2985 assets/altered_aether/models/item/essence_capstone.json
+a6d441ab848e60ce9c51af16a7e8199dbdbd8f20 assets/altered_aether/models/item/essence_channel.json
 6043284fc7e82c08b8587255c9767554b5f6c321 assets/altered_aether/models/item/essence_plinth.json
+0a01bf6b8174ed53b1dabc6ea839d2951f70ca37 assets/altered_aether/models/item/essence_wellspring.json
 38af21ea1be1f8ca9ab22cc6a9c6b9e2783e33d2 assets/altered_aether/models/item/quintessence_phial.json
 30d7cc1813c26dbe4dff91abf1cabbb7aa9644a8 assets/altered_aether/particles/essence_cascade.json
 30d7cc1813c26dbe4dff91abf1cabbb7aa9644a8 assets/altered_aether/particles/essence_mote.json

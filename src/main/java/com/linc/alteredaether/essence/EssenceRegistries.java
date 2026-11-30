@@ -21,7 +21,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleType;
@@ -80,6 +84,12 @@ public final class EssenceRegistries {
             properties -> new EssenceOrbBlock(properties, EssenceKind.CHANNEL), orb());
     public static final DeferredBlock<EssenceOrbBlock> ESSENCE_WELLSPRING = BLOCKS.registerBlock("essence_wellspring",
             properties -> new EssenceOrbBlock(properties, EssenceKind.WELLSPRING), orb());
+
+    /** Creative only (no recipe, no drop): each placed orb rolls its own flow within the configured range. */
+    public static final DeferredItem<BlockItem> ESSENCE_CHANNEL_ITEM = ITEMS.register("essence_channel",
+            () -> new OrbItem(ESSENCE_CHANNEL.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final DeferredItem<BlockItem> ESSENCE_WELLSPRING_ITEM = ITEMS.register("essence_wellspring",
+            () -> new OrbItem(ESSENCE_WELLSPRING.get(), new Item.Properties().rarity(Rarity.EPIC)));
 
     /** Unbreakable, unmovable, without collision: nothing but light. */
     private static BlockBehaviour.Properties orb() {
@@ -141,7 +151,7 @@ public final class EssenceRegistries {
             PARTICLE_TYPES.register("essence_cascade", () -> new SimpleParticleType(false));
 
     /** A block's item with what it does on its tooltip ({@code tooltip.altered_aether.<block>}). */
-    public static final class TooltipBlockItem extends BlockItem {
+    public static class TooltipBlockItem extends BlockItem {
         TooltipBlockItem(Block block, Properties properties) {
             super(block, properties);
         }
@@ -153,8 +163,26 @@ public final class EssenceRegistries {
         }
     }
 
+    /** An orb's item: placed, the orb rolls a fresh grade, so a random flow in the configured range. */
+    public static final class OrbItem extends TooltipBlockItem {
+        OrbItem(Block block, Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player, ItemStack stack,
+                                                     BlockState state) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof EssenceOrbBlockEntity orb) {
+                orb.setGrade(level.getRandom().nextDouble());
+            }
+            return super.updateCustomBlockEntityTag(pos, level, player, stack, state);
+        }
+    }
+
     /** Lists the set in the mod's creative tab (see registry/AACreativeTab). */
     public static void creativeTab(CreativeModeTab.Output output) {
+        output.accept(ESSENCE_CHANNEL_ITEM.get());
+        output.accept(ESSENCE_WELLSPRING_ITEM.get());
         output.accept(ESSENCE_CAPSTONE_ITEM.get());
         output.accept(ESSENCE_PLINTH_ITEM.get());
         output.accept(DOWSING_ROD.get());
