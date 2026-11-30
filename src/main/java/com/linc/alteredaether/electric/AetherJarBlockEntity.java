@@ -552,7 +552,9 @@ public class AetherJarBlockEntity extends BlockEntity {
         multiFacing = tag.contains("multi_facing") ? Direction.from3DDataValue(tag.getInt("multi_facing")) : null;
         // the controller is kept as an offset, so a jar moved whole (a structure, a contraption) still finds it
         controller = tag.contains("controller") ? worldPosition.offset(BlockPos.of(tag.getLong("controller"))) : null;
-        energy = Mth.clamp(tag.getInt("energy"), 0, scaled(capacity(), volume()));
+        // kept whole even over the capacity, should jar_capacity have been lowered: the jar just takes no more until it
+        // has given out what is over
+        energy = Math.max(0, tag.getInt("energy"));
     }
 
     @Override
@@ -575,12 +577,12 @@ public class AetherJarBlockEntity extends BlockEntity {
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        int stored = Mth.clamp(input.getOrDefault(ElectricRegistries.STORED_ENERGY.get(), 0), 0, capacity());
+        int stored = Math.max(0, input.getOrDefault(ElectricRegistries.STORED_ENERGY.get(), 0));
         AetherJarBlockEntity owner = owner();
         if (owner == null) {
             owner = this;
         }
-        owner.energy = Math.min(owner.energy + stored, scaled(capacity(), owner.volume()));
+        owner.energy = (int) Math.min((long) owner.energy + stored, Integer.MAX_VALUE);
         owner.setChanged();
     }
 
