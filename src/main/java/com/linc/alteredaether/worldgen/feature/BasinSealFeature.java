@@ -16,6 +16,9 @@ package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.basin.BasinSite;
+import com.linc.alteredaether.worldgen.basin.BasinType;
+import com.linc.alteredaether.worldgen.basin.RiverField;
+import com.linc.alteredaether.worldgen.basin.RiverSite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
@@ -25,6 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+import java.util.List;
 
 /**
  * Plugs whatever has been cut under a basin's water since {@link BasinFillFeature} filled it. The Aether's dungeons are
@@ -69,7 +74,68 @@ public final class BasinSealFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+        placed |= rivers(level, chunk, pos);
         return placed;
+    }
+
+    /**
+     * The rivers likewise, with holystone. Under the water only blocks with river water right over them are plugged,
+     * so the open columns past an edge, where a river spills, stay open; on the banks, any opening beside the water up
+     * to its level is, which also closes the odd low bank the water would have run over.
+     */
+    private static boolean rivers(WorldGenLevel level, ChunkPos chunk, BlockPos.MutableBlockPos pos) {
+        RiverField field = RiverField.get(level.getLevel().dimension());
+        if (field == null) {
+            return false;
+        }
+        List<RiverSite> rivers = field.riversInChunk(chunk.x, chunk.z);
+        if (rivers.isEmpty()) {
+            return false;
+        }
+        BlockState seal = BasinFillFeature.seal(BasinType.POOL);
+        RiverSite.Column column = new RiverSite.Column(), beside = new RiverSite.Column();
+        boolean placed = false;
+        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
+            for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+                if (!riverAt(rivers, x, z, column) || !column.wet && column.edge > 3) {
+                    continue;
+                }
+                for (int y = column.level; y >= column.bed - 4; y--) {
+                    if (!level.getBlockState(pos.set(x, y, z)).isAir()) {
+                        continue;
+                    }
+                    boolean open;
+                    if (column.wet) {
+                        open = y < column.level && !level.getFluidState(pos.set(x, y + 1, z)).isEmpty();
+                    } else {
+                        open = false;
+                        for (Direction side : SIDES) {
+                            int nx = x + side.getStepX(), nz = z + side.getStepZ();
+                            if (riverAt(rivers, nx, nz, beside) && beside.wet && y <= beside.level
+                                    && !level.getFluidState(pos.set(nx, y, nz)).isEmpty()) {
+                                open = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (open) {
+                        level.setBlock(pos.set(x, y, z), seal, Block.UPDATE_CLIENTS);
+                        FeatureStats.placed("river_seal");
+                        placed = true;
+                    }
+                }
+            }
+        }
+        return placed;
+    }
+
+    private static boolean riverAt(List<RiverSite> rivers, int x, int z, RiverSite.Column out) {
+        for (RiverSite river : rivers) {
+            if (river.column(x, z, out)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether the basin's own water lies over this block or beside it. */
