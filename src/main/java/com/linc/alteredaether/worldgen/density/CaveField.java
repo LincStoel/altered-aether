@@ -45,13 +45,17 @@ public final class CaveField {
     private final BasinField basins;
     @Nullable
     private final LandmarkField landmarks;
+    @Nullable
+    private final com.linc.alteredaether.worldgen.basin.RiverField rivers;
     /** Top, bottom and guard of each grid column, packed: top in the high int, bottom in the low, guard as a flag. */
     private final CellCache<long[]> columns = new CellCache<>(1 << 16);
 
-    public CaveField(TerrainProbe probe, @Nullable BasinField basins, @Nullable LandmarkField landmarks) {
+    public CaveField(TerrainProbe probe, @Nullable BasinField basins, @Nullable LandmarkField landmarks,
+                     @Nullable com.linc.alteredaether.worldgen.basin.RiverField rivers) {
         this.probe = probe;
         this.basins = basins;
         this.landmarks = landmarks;
+        this.rivers = rivers;
     }
 
     /**
@@ -149,6 +153,8 @@ public final class CaveField {
         return basins != null && basins.sitesTouching(minX, minZ, maxX, maxZ).stream()
                 .anyMatch(site -> !site.type().atollShaped())
                 || landmarks != null && landmarks.touching(minX, minZ, maxX, maxZ).stream()
-                .anyMatch(site -> site.type() != com.linc.alteredaether.worldgen.landmark.LandmarkType.DOUBLE_ATOLL);
+                .anyMatch(site -> site.type() != com.linc.alteredaether.worldgen.landmark.LandmarkType.DOUBLE_ATOLL)
+                || rivers != null && rivers.riversTouching(minX, minZ, maxX, maxZ).stream()
+                .anyMatch(river -> river.touchesRect(minX, minZ, maxX, maxZ));
     }
 }

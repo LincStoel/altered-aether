@@ -159,6 +159,7 @@ public final class WorldgenReport {
             climateDump(level, originX, originZ, radius, Math.max(1, step / 4), java.nio.file.Path.of(climate), lines);
         }
         basinSurvey(level, originX, originZ, radius, lines);
+        riverSurvey(level, originX, originZ, radius, lines);
         seaSurvey(level, originX, originZ, radius, step, lines);
         landmarkSurvey(level, originX, originZ, radius, lines);
         if (Boolean.getBoolean("altered_aether.report.structures")) {
@@ -281,6 +282,40 @@ public final class WorldgenReport {
             }
         }
         lines.add("  big lake clashes: " + clashes);
+    }
+
+    /** Every river over the area, planned without generating anything: arms, ends, falls, and why springs failed. */
+    private static void riverSurvey(ServerLevel level, int originX, int originZ, int radius, List<String> lines) {
+        com.linc.alteredaether.worldgen.basin.RiverField field =
+                com.linc.alteredaether.worldgen.basin.RiverField.get(level.dimension());
+        if (field == null) {
+            lines.add("Rivers: no river field in this world");
+            return;
+        }
+        int cells = 0;
+        List<com.linc.alteredaether.worldgen.basin.RiverSite> found = new ArrayList<>();
+        int cell = field.cell();
+        for (int cx = Math.floorDiv(originX - radius, cell); cx <= Math.floorDiv(originX + radius, cell); cx++) {
+            for (int cz = Math.floorDiv(originZ - radius, cell); cz <= Math.floorDiv(originZ + radius, cell); cz++) {
+                cells++;
+                field.riverInCell(cx, cz).ifPresent(found::add);
+            }
+        }
+        lines.add(String.format("Rivers: %d in %d cells (search %.0f ms, slowest cell %.0f ms); rejected %s",
+                found.size(), cells, field.searchMillis(), field.slowestMillis(), field.rejections()));
+        Map<String, Integer> ends = new TreeMap<>();
+        for (var river : found) {
+            StringBuilder arms = new StringBuilder();
+            for (var arm : river.arms()) {
+                ends.merge(arm.end().name().toLowerCase(), 1, Integer::sum);
+                arms.append(String.format(" [%s %.0f long, %d falls, %d->%d]", arm.end().name().toLowerCase(),
+                        arm.length(), arm.falls(), arm.level(0), arm.level(arm.samples() - 1)));
+            }
+            lines.add(String.format("  spring %d,%d level %d in %s:%s", river.x(), river.z(), river.springLevel(),
+                    level.getBiome(new net.minecraft.core.BlockPos(river.x(), river.springLevel(), river.z()))
+                            .unwrapKey().map(k -> k.location().toString()).orElse("?"), arms));
+        }
+        lines.add("  ends: " + ends);
     }
 
     /**

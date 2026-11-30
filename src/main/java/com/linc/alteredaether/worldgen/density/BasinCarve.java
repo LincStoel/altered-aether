@@ -17,6 +17,8 @@ package com.linc.alteredaether.worldgen.density;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.basin.BasinSite;
 import com.linc.alteredaether.worldgen.basin.BasinType;
+import com.linc.alteredaether.worldgen.basin.RiverField;
+import com.linc.alteredaether.worldgen.basin.RiverSite;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -44,9 +46,15 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
     /** Shared by every copy made from one world's router; see {@link RegionMask#mapAll}. */
     public static final class Binding {
         private volatile BasinField field;
+        private volatile RiverField rivers;
 
         public void bind(BasinField field) {
             this.field = field;
+        }
+
+        /** The world's rivers, carved along with the basins; the tall Aether's alone. */
+        public void bindRivers(RiverField rivers) {
+            this.rivers = rivers;
         }
 
         BasinField field() {
@@ -70,6 +78,9 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
          */
         boolean lake;
         final int[] lo = new int[256], hi = new int[256];
+        /** The rivers' open run in each column, likewise; a chunk may hold a river and the lake it runs into. */
+        boolean river;
+        final int[] riverLo = new int[256], riverHi = new int[256];
     }
 
     private static final ThreadLocal<Column> COLUMN = ThreadLocal.withInitial(Column::new);
@@ -97,7 +108,7 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
                 return Double.MAX_VALUE;
             }
             int x = context.blockX(), y = context.blockY(), z = context.blockZ();
-            return carved(field, x, y, z) ? -1 : Double.MAX_VALUE;
+            return carved(field, binding.rivers, x, y, z) ? -1 : Double.MAX_VALUE;
         }
 
         @Override
@@ -178,14 +189,17 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
             return density;
         }
         int x = context.blockX(), y = context.blockY(), z = context.blockZ();
-        return carved(field, x, y, z) ? -1 : density;
+        return carved(field, binding.rivers, x, y, z) ? -1 : density;
     }
 
-    private static boolean carved(BasinField field, int x, int y, int z) {
-        Column column = columnAt(field, x, z);
-        if (column.lake) {
+    private static boolean carved(BasinField field, RiverField rivers, int x, int y, int z) {
+        Column column = columnAt(field, rivers, x, z);
+        if (column.lake || column.river) {
             int i = (x & 15) << 4 | (z & 15);
-            if (y > column.lo[i] && y <= column.hi[i]) {
+            if (column.lake && y > column.lo[i] && y <= column.hi[i]) {
+                return true;
+            }
+            if (column.river && y > column.riverLo[i] && y <= column.riverHi[i]) {
                 return true;
             }
         }
@@ -197,7 +211,7 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
         return false;
     }
 
-    private static Column columnAt(BasinField field, int x, int z) {
+    private static Column columnAt(BasinField field, RiverField rivers, int x, int z) {
         Column column = COLUMN.get();
         int chunkX = x >> 4, chunkZ = z >> 4;
         if (column.field.get() != field || column.x != chunkX || column.z != chunkZ) {
@@ -215,6 +229,26 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
             column.z = chunkZ;
             column.sites = sites.isEmpty() ? NONE : sites.toArray(BasinSite[]::new);
             column.lake = lake != null;
+            column.river = false;
+            if (rivers != null) {
+                List<RiverSite> found = rivers.riversInChunk(chunkX, chunkZ);
+                if (!found.isEmpty()) {
+                    column.river = true;
+                    RiverSite.Column sample = new RiverSite.Column();
+                    for (int i = 0; i < 256; i++) {
+                        int lo = 0, hi = 0;
+                        for (RiverSite river : found) {
+                            if (river.column((chunkX << 4) + (i >> 4), (chunkZ << 4) + (i & 15), sample)) {
+                                lo = sample.lo;
+                                hi = sample.hi;
+                                break;
+                            }
+                        }
+                        column.riverLo[i] = lo;
+                        column.riverHi[i] = hi;
+                    }
+                }
+            }
             if (lake != null) {
                 int[] run = new int[2];
                 for (int i = 0; i < 256; i++) {

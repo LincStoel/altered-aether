@@ -29,7 +29,7 @@ public final class RiverProfile {
     /** The tallest single fall. */
     public static final int MAX_FALL = 3;
     /** The furthest the ground may stand over the water before the river would need a gorge too deep to cut. */
-    public static final int MAX_GORGE = 14;
+    public static final int MAX_GORGE = 20;
     /** The fewest samples a reach may span (the spring's, the last, and staircases excepted). */
     public static final int MIN_REACH = 2;
 
@@ -155,7 +155,7 @@ public final class RiverProfile {
      * <p>Where the reach above is too short to hold its staircase, that whole reach is lowered to the foot (the drop
      * moves upstream to join the one before it) and the arm is worked again.
      *
-     * @return false if a staircase would reach the spring or a pool
+     * @return false if a staircase would reach a pool
      */
     private static boolean staircases(int[] level, int[] fall, boolean[] plunge, Forced[] forced) {
         int n = level.length;
@@ -174,11 +174,12 @@ public final class RiverProfile {
                 while (reachStart > 0 && level[reachStart - 1] == top) {
                     reachStart--;
                 }
-                // The staircase occupies samples first .. i; the sample before it must still be in the reach above,
-                // and the spring keeps its own level.
+                // The staircase occupies samples first .. i; the sample before it must still be in the reach above.
                 int first = i - steps + 1;
                 if (first < 1 || first - 1 < reachStart || inForced(forced, first, i - 1)) {
-                    if (reachStart == 0 || inForced(forced, reachStart, i - 1)) {
+                    // The spring's own reach may be lowered too (the spring is only a pool); the caller then starts
+                    // the other arm from the same level.
+                    if (inForced(forced, reachStart, i - 1)) {
                         return false;
                     }
                     for (int s = reachStart; s < i; s++) {

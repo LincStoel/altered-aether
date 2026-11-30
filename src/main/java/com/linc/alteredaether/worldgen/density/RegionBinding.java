@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import com.linc.alteredaether.worldgen.basin.BasinField;
+import com.linc.alteredaether.worldgen.basin.RiverField;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.grove.BreakField;
 import com.linc.alteredaether.worldgen.grove.GroveField;
@@ -195,18 +196,27 @@ public final class RegionBinding {
         LandmarkField landmarks = new LandmarkField(level.getSeed(), probe, basins, vertical, level.getMaxBuildHeight());
         fractures.forEach(f -> f.bind(landmarks));
         LandmarkField.put(level.dimension(), landmarks);
-        if (!caves.isEmpty()) {
-            CaveField caveField = new CaveField(probe, basins, landmarks);
-            caves.forEach(cave -> cave.binding().bind(caveField));
-        }
         if (!stacks.isEmpty()) {
             com.linc.alteredaether.worldgen.landmark.StackField stackField =
                     new com.linc.alteredaether.worldgen.landmark.StackField(level.getSeed(), probe, landmarks, basins);
             stacks.forEach(stack -> stack.binding().bind(stackField));
             com.linc.alteredaether.worldgen.landmark.StackField.put(level.dimension(), stackField);
         }
-        GroveField.put(level.dimension(), new GroveField(level.getSeed(), probe, landmarks, breakField, vertical,
-                level.getMaxBuildHeight()));
+        GroveField groves = new GroveField(level.getSeed(), probe, landmarks, breakField, vertical,
+                level.getMaxBuildHeight());
+        GroveField.put(level.dimension(), groves);
+        // The rivers are the tall Aether's alone, and stop short of the giants and landmarks.
+        RiverField rivers = null;
+        if (level.getMinBuildHeight() < 0 && carve != null) {
+            rivers = new RiverField(level.getSeed(), probe, basins, landmarks, groves);
+            RiverField bound = rivers;
+            carves.forEach(c -> c.binding().bindRivers(bound));
+            RiverField.put(level.dimension(), rivers);
+        }
+        if (!caves.isEmpty()) {
+            CaveField caveField = new CaveField(probe, basins, landmarks, rivers);
+            caves.forEach(cave -> cave.binding().bind(caveField));
+        }
         // The cloud skirts are the tall Aether's alone.
         if (level.getMinBuildHeight() < 0 && carve != null) {
             SkirtField.put(level.dimension(), new SkirtField(level.getSeed(), probe));
@@ -247,6 +257,7 @@ public final class RegionBinding {
             ColumnMassField.put(level.dimension(), null);
             com.linc.alteredaether.worldgen.landmark.StackField.put(level.dimension(), null);
             BasinField.put(level.dimension(), null);
+            RiverField.put(level.dimension(), null);
             LandmarkField.put(level.dimension(), null);
             GroveField.put(level.dimension(), null);
             SkirtField.put(level.dimension(), null);
