@@ -25,10 +25,10 @@ import java.util.List;
  * {@code vertical} for the height mode.
  *
  * <p>An atoll is set into an islet of its own (see {@link #setIn()}): a lens of land a little wider than the atoll,
- * built round it wherever it stands, with the Highlands' own islets cleared from round it. The land is trimmed down to
- * the atoll's surface, and the atoll's body, a shell sagging deepest under the lagoon, is joined smoothly to the islet
- * beneath. A double atoll stands on its own instead, in a moat of open sky, with a cone of rock hanging underneath and
- * a scatter of small islets round it.
+ * built round it wherever it stands and merging with any of the Highlands' own islets it touches. The land is trimmed
+ * down to the atoll's surface, and the atoll's body, a shell sagging deepest under the lagoon, is joined smoothly to the
+ * islet beneath. A double atoll is built whole instead, with a cone of rock hanging underneath and a scatter of small
+ * islets round it; the Highlands' islets merge with it too, trimmed down to its surface over it.
  *
  * @param type      the lagoon's basin type, always an atoll lagoon
  * @param lagoon    radius of the lagoon floor where it meets the beach
@@ -41,9 +41,7 @@ import java.util.List;
 public record AtollSite(BasinType type, int x, int z, double lagoon, double outer, int top, double depth,
                         double vertical, double phase1, double phase2, @Nullable Inner inner, List<Islet> islets,
                         double influence) {
-    /** A double atoll's gap of open sky, so it stands alone. */
-    static final double DOUBLE_MOAT = 22;
-    /** A double atoll's influence, covering its moat and the islets round it. */
+    /** A double atoll's influence, covering the islets round it. */
     static final double DOUBLE_INFLUENCE = 46;
     /** A set-in atoll's body: this deep under its surface at the shore, and this much more under its middle. */
     static final double SHELL = 4, SAG = 6;
@@ -51,8 +49,8 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
     static final double TRIM_SLOPE = 1.2;
     /** How softly a set-in atoll's body joins the islet under it, in density units of a tenth of a block. */
     static final double BLEND = 0.8;
-    /** The Highlands' islets are cleared this far past the edge of an atoll's own islet. */
-    static final double CLEAR = 12;
+    /** Past the edge of an atoll's own islet, the land is still trimmed this far round the lagoon. */
+    static final double REACH = 12;
     /** An atoll's islet's underside: this far under its surface at the rim, and this much more under its middle. */
     static final double ISLET_RIM = 10, ISLET_SAG = 24;
     /** The deepest any atoll's land reaches under its top, for keeping it clear of the Highlands' floor. */
@@ -64,7 +62,7 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
     static AtollSite single(int x, int z, double lagoon, double outer, int top, double depth, double vertical,
                             double phase1, double phase2) {
         return new AtollSite(BasinType.ATOLL_LAGOON, x, z, lagoon, outer, top, depth, vertical, phase1, phase2, null,
-                List.of(), pad(outer) * 1.35 + CLEAR + 2);
+                List.of(), pad(outer) * 1.35 + REACH + 2);
     }
 
     /** How far, on average, an atoll's islet reaches past its shore: a quarter of its radius, and never under 6. */
@@ -133,9 +131,9 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
     }
 
     /**
-     * The atoll laid over the Highlands around it: set into an islet of its own, or standing alone with the
-     * surrounding islets pushed back to leave a moat and its own small islets round it. {@code terrain} is the density
-     * the atoll replaces.
+     * The atoll laid over the Highlands around it: set into an islet of its own, or a double atoll with its own small
+     * islets round it. Either merges with the Highlands' islets it touches. {@code terrain} is the density the atoll
+     * replaces.
      */
     public double density(int px, int py, int pz, double terrain) {
         double dx = px - x, dz = pz - z;
@@ -158,7 +156,10 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
                 return setInDensity(top + (2 - fall) * vertical, distance - out, 0, py, terrain);
             }
         }
-        double surrounding = Math.min(terrain, 0.1 * (distance - out - DOUBLE_MOAT));
+        // Islets reaching over a double atoll's shore are trimmed to a slope rising away from it.
+        double surrounding = distance > out
+                ? Math.min(terrain, 0.1 * (top - (fall - 2) * vertical + TRIM_SLOPE * (distance - out) - py))
+                : terrain;
         if (!setIn) {
             for (Islet islet : islets) {
                 surrounding = Math.max(surrounding, isletDensity(islet, px, py, pz));
@@ -185,20 +186,20 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
         }
         double underside = top - vertical * (10 + 42 * (1 - t * t));
         double ring = Mth.clamp(0.1 * Math.min(surface - py, py - underside), -1, 1);
-        return Math.max(ring, surrounding);
+        // Islets reaching into it are trimmed to its surface, so none rises out of the lagoon.
+        return smoothMax(ring, Math.min(surrounding, 0.1 * (surface - py)), BLEND);
     }
 
     /**
-     * The islet a set-in atoll stands on, over the Highlands' own: those are cleared from round it, out to
-     * {@link #CLEAR} past its edge, and the islet laid in their place. Flat at the atoll's shore level as far as the
-     * shore, then falling three blocks to a wobbling rim; its underside hangs deepest under the lagoon.
+     * The islet a set-in atoll stands on, merged smoothly with any of the Highlands' own it touches. Flat at the atoll's
+     * shore level as far as the shore, then falling three blocks to a wobbling rim; its underside hangs deepest under
+     * the lagoon.
      */
     private double hostIslet(double distance, double angle, double out, int py, double terrain) {
         double pad = pad(outer) * (1 + 0.35 * Math.sin(2 * angle + phase1 + phase2));
         double edge = out + pad;
-        double cleared = Math.min(terrain, 0.1 * (distance - edge - CLEAR));
         if (distance >= edge) {
-            return cleared;
+            return terrain;
         }
         double shore = top - vertical;
         double surface = distance <= out ? shore : shore - 3 * vertical * smooth((distance - out) / pad);
@@ -206,7 +207,7 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
         double underside = top - vertical * (ISLET_RIM + ISLET_SAG * (1 - t * t));
         double islet = Mth.clamp(0.1 * Math.min(Math.min(surface - py, py - underside), 3 * (edge - distance)),
                 -1, 1);
-        return Math.max(cleared, islet);
+        return smoothMax(terrain, islet, BLEND);
     }
 
     /** One of a double atoll's small islets: a gently domed top and a rounded underside, deepest under its middle. */

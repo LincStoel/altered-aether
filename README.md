@@ -89,7 +89,7 @@ builds a ruin (`cottage`, `keep`, `circle` or `head`) where you stand. All three
 - **Grand cascade**: a staircase of pools stepping down to an island's edge, each spilling into the next, the last
   pouring off into the sky.
 - **Great fracture**: a canyon across the rift, its slabs grown into giant plates, one side heaved up over the other.
-- **Double atoll**: an atoll standing alone in open sky among the Highlands, ringed by small islets, with a second
+- **Double atoll**: an atoll floating among the Highlands, ringed by small islets, with a second
   ring in its lagoon and a golden oak on an islet at its heart.
 - **The Grandfather**: the Skyroot Cathedral's ancestor tree, some 140 blocks tall, every kind of giant in one: a
   tunnel through its foot, a ring of children risen from its bows, and over the tunnel, up one of the bows, a room

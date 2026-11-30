@@ -74,7 +74,7 @@ public final class BasinField {
     /** How far under the rim's middling height a rim point may drop before it counts as a spill, in tall blocks. */
     private static final int LAKE_STEP_DOWN = 8;
     /** The chance a double-atoll cell holds one, before the landmark rarity multiplier. */
-    private static final double DOUBLE_CHANCE = 0.6;
+    private static final double DOUBLE_CHANCE = 0.33;
     /**
      * The Highlands' floor, under which none of them is built, and the highest an atoll's top may stand, in the tall
      * Aether: the only one with atolls.
@@ -91,7 +91,7 @@ public final class BasinField {
     private static final long BASIN_SALT = 0x5DEECE66DL, ATOLL_SALT = 0x2545F4914F6CDD1DL,
             MINOR_SALT = 0x9E3779B97F4A7C15L, DOUBLE_SALT = 0x6A09E667F3BCC909L, LAKE_SALT = 0x3243F6A8885A308DL;
     /** The chance a fine-grid cell holds a small atoll, as a share of the atoll lagoon's own chance. */
-    private static final double MINOR_ATOLL_CHANCE = 0.3;
+    private static final double MINOR_ATOLL_CHANCE = 0.1;
     /** Spots tried per atoll cell: the Highlands' biomes are big but patchy, and a miss leaves a whole cell empty. */
     private static final int ATOLL_ATTEMPTS = 24;
 
@@ -733,8 +733,8 @@ public final class BasinField {
     }
 
     /**
-     * A landmark: a wide lagoon holding a second ring island, with a hill of an islet at its heart, standing alone in
-     * a moat of open sky among the Highlands, with a scatter of small islets round it. It keeps to the atoll lagoon's
+     * A landmark: a wide lagoon holding a second ring island, with a hill of an islet at its heart, floating among the
+     * Highlands with a scatter of small islets round it. It keeps to the atoll lagoon's
      * switch and the landmark rarity.
      */
     @Nullable
@@ -770,7 +770,7 @@ public final class BasinField {
     }
 
     /**
-     * The five to eight small islets round a double atoll, spread round it at roughly even bearings across its moat:
+     * The five to eight small islets round a double atoll, spread round it at roughly even bearings:
      * each 6 to 16 blocks clear of the atoll's furthest shore, a little above or below it, and all inside its influence.
      */
     private static List<AtollSite.Islet> islets(RandomSource random, double outer) {
@@ -837,7 +837,7 @@ public final class BasinField {
         return null;
     }
 
-    /** Whether a small atoll and its islet keep clear of every big atoll's, and the Highlands cleared round them. */
+    /** Whether a small atoll and its islet keep clear of every big atoll's, and the land trimmed round them. */
     private boolean clearOfMajors(AtollSite site) {
         int gx = Math.floorDiv(site.x(), atollCell), gz = Math.floorDiv(site.z(), atollCell);
         for (int cx = gx - 1; cx <= gx + 1; cx++) {

@@ -34,7 +34,7 @@ public enum BasinType {
      * An atoll's lagoon, inside the ring of land the atoll density function builds among the Highlands' islets, over
      * any biome they float over (see {@link #suits}). Double atolls are landmarks on a grid of their own.
      */
-    ATOLL_LAGOON("atoll_lagoon", 0.35, 30, 42, 9, 13, Fluid.WATER),
+    ATOLL_LAGOON("atoll_lagoon", 0.12, 30, 42, 9, 13, Fluid.WATER),
     /**
      * A big lake after the Aether II's: a noise-shaped sheet of water planed into the island, on a grid of its own. The
      * radii bound its outline ({@link LakeShape#radius()}), not the water itself, which mostly stops well short.
