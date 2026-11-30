@@ -128,7 +128,7 @@ public final class QuintessenceTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 20)
-    public static void fourPhialsFillABucketAndGiveTheirBottlesBack(GameTestHelper helper) {
+    public static void fourPhialsFillAnyBucketButThePlinthWantsAPureOne(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<ItemStack> grid = new ArrayList<>(List.of(new ItemStack(Items.BUCKET),
                 phial(), phial(), phial(), phial(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
@@ -145,15 +145,15 @@ public final class QuintessenceTests {
             }
         }
         helper.assertValueEqual(bottles, 4, "the bottles given back");
-        // and a plinth fills an empty bucket with four phials' worth
+        // three phials are not enough
+        List<ItemStack> short3 = new ArrayList<>(List.of(new ItemStack(Items.BUCKET), phial(), phial(), phial(),
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+        helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, short3),
+                level).isEmpty(), "three phials filled a bucket");
+        // the first fill wants a pure receptacle: the plinth turns an iron bucket away
         helper.setBlock(new BlockPos(10, 2, 10), EssenceRegistries.ESSENCE_PLINTH.get());
         EssencePlinthBlockEntity plinth = (EssencePlinthBlockEntity) helper.getBlockEntity(new BlockPos(10, 2, 10));
-        plinth.insert(new ItemStack(Items.BUCKET), false);
-        plinth.feed(399_999, EssenceKind.CHANNEL);
-        helper.assertTrue(plinth.output().isEmpty(), "the bucket filled short of its cost");
-        plinth.feed(1, EssenceKind.CHANNEL);
-        helper.assertTrue(plinth.output().is(EssenceRegistries.QUINTESSENCE_BUCKET.get()),
-                "the plinth's output: " + plinth.output());
+        helper.assertTrue(!plinth.accepts(new ItemStack(Items.BUCKET)), "the plinth took an iron bucket");
         helper.succeed();
     }
 
@@ -200,14 +200,21 @@ public final class QuintessenceTests {
                 input, level);
         helper.assertTrue(recipe.isPresent() && recipe.get().value().assemble(input, level.registryAccess())
                 .is(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()), "no Skyroot bucket from four phials");
+        int bottles = 0;
+        for (ItemStack left : recipe.get().value().getRemainingItems(input)) {
+            bottles += left.is(Items.GLASS_BOTTLE) ? left.getCount() : 0;
+        }
+        helper.assertValueEqual(bottles, 4, "the bottles given back");
         helper.assertTrue(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()
                 .getCraftingRemainingItem(new ItemStack(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()))
                 .is(AetherItems.SKYROOT_BUCKET.get()), "crafting doesn't give the Skyroot bucket back");
-        // and the plinth fills one
+        // and the plinth fills one, at four phials' worth
         helper.setBlock(new BlockPos(20, 2, 30), EssenceRegistries.ESSENCE_PLINTH.get());
         EssencePlinthBlockEntity plinth = (EssencePlinthBlockEntity) helper.getBlockEntity(new BlockPos(20, 2, 30));
         plinth.insert(new ItemStack(AetherItems.SKYROOT_BUCKET.get()), false);
-        plinth.feed(400_000, EssenceKind.CHANNEL);
+        plinth.feed(399_999, EssenceKind.CHANNEL);
+        helper.assertTrue(plinth.output().isEmpty(), "the Skyroot bucket filled short of its cost");
+        plinth.feed(1, EssenceKind.CHANNEL);
         helper.assertTrue(plinth.output().is(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()),
                 "the plinth's output: " + plinth.output());
         helper.succeed();

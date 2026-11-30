@@ -37,6 +37,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -184,6 +185,11 @@ public final class EssenceRegistries {
             RECIPE_TYPES.register("essence_infusion", () -> RecipeType.simple(AlteredAether.id("essence_infusion")));
     public static final DeferredHolder<RecipeSerializer<?>, EssenceInfusionRecipe.Serializer> ESSENCE_INFUSION_SERIALIZER =
             RECIPE_SERIALIZERS.register("essence_infusion", EssenceInfusionRecipe.Serializer::new);
+
+    /** Four phials poured into any empty container that takes a bucket; see {@link QuintessenceFillRecipe}. */
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<QuintessenceFillRecipe>>
+            QUINTESSENCE_FILL_SERIALIZER = RECIPE_SERIALIZERS.register("quintessence_fill",
+            () -> new SimpleCraftingRecipeSerializer<>(QuintessenceFillRecipe::new));
 
     public static final DeferredHolder<MobEffect, QuintessenceEffect> QUINTESSENCE =
             MOB_EFFECTS.register("quintessence", QuintessenceEffect::new);

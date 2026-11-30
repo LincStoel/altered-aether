@@ -182,14 +182,13 @@ pointed toward the nearest one within 256 blocks.
 - **Blessings.** Inside the circle players heal (a heart every 5 s at a Channel, 2.5 s at a Wellspring), what they hold
   is slowly mended, and crops and saplings grow faster. A Quintessence Phial carries the blessing away for 3 minutes,
   twice as strong if a Wellspring made it.
-- **Liquid Quintessence.** A bucket and four phials make a **Quintessence Bucket** (the bottles come back), or a plinth
-  fills an empty bucket (400,000 Æ). The silvery fluid flows and is swum in like water but makes no new sources, and
-  anything in it is blessed for 15 s after leaving. Against water it sets into holystone, or celezite over a block of
-  enchanted gravitite, sylicite over ambrosium, icestone over ice; water reaching a source makes nadirite. Outside
-  the Aether it boils away.
-  The Skyroot bucket works the same way: it picks the fluid up and fills from four phials or a plinth.
-  With Create, spouts fill buckets and bottles (250 mB a phial) and item drains empty them; an open pipe end boils
-  it away outside the Aether too.
+- **Liquid Quintessence.** The first fill needs a pure receptacle: a plinth fills a Skyroot bucket (400,000 Æ), as it
+  fills glass bottles. After that any container will do: four phials pour into any empty bucket or bucket-sized tank
+  (the bottles come back), and buckets pick the fluid up as they do water. The silvery fluid flows and is swum in like
+  water but makes no new sources, and anything in it is blessed for 15 s after leaving. Against water it sets into
+  holystone, or celezite over a block of enchanted gravitite, sylicite over ambrosium, icestone over ice; water
+  reaching a source makes nadirite. Outside the Aether it boils away. With Create, spouts fill containers and bottles
+  (250 mB a phial) and item drains empty them; an open pipe end boils it away outside the Aether too.
 - Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow. All the
   numbers are in the `[essence]` config section.
 

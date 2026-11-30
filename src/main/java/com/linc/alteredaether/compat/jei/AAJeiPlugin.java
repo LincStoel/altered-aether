@@ -75,6 +75,7 @@ public final class AAJeiPlugin implements IModPlugin {
         GolemPebbleCategory.registerRecipes(registration);
         FlashBlastingCategory.registerRecipes(registration);
         EssenceInfusionCategory.registerRecipes(registration);
+        QuintessenceFillJei.registerRecipes(registration);
         // the gravitite golem guide, on its pebble and spawn egg: everything a golem answers to
         registration.addItemStackInfo(List.of(new ItemStack(AARegistries.STORAGE_PEBBLE.get()),
                 new ItemStack(AARegistries.GRAVITITE_GOLEM_SPAWN_EGG.get())), golemGuide());

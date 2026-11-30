@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-30T07:34:28.6086326	Altered Aether essence
+// 1.21.1	2026-11-30T08:01:39.5225243	Altered Aether essence
 79561d4c579ed46299d26765c0f3251c4c904009 assets/altered_aether/blockstates/essence_capstone.json
 68331af23871bcb9eeaa39caefa5c943b4a85199 assets/altered_aether/blockstates/essence_channel.json
 476de07e2f435356c20d6f494d7a084843cd262c assets/altered_aether/blockstates/essence_plinth.json
@@ -31,12 +31,10 @@ d7d70d8ac92a47bb371824a89f08005efea4d865 data/altered_aether/loot_table/blocks/e
 c7a36b4aebdfd92551148765f3a81b376c9ef16f data/altered_aether/recipe/dowsing_rod.json
 5626b35775b868574c0dec05545d4d94b4350f76 data/altered_aether/recipe/essence_capstone.json
 2b26b85783f2f1fd6cbbd48273bd9a1a57f22a5d data/altered_aether/recipe/essence_infusion/holystone_to_celezite.json
-c8c7a0bd22a814ebd83d5c77112ac87486f0d441 data/altered_aether/recipe/essence_infusion/quintessence_bucket.json
 ba0747b70f29d125f82297d58a6cf4f7c3a83f1e data/altered_aether/recipe/essence_infusion/quintessence_phial.json
 d0ab7123355c2778517d3efe90354f773b68020d data/altered_aether/recipe/essence_infusion/skyroot_quintessence_bucket.json
 492b61ecf0e1111ff50de3d1927aa5dde714063f data/altered_aether/recipe/essence_plinth.json
-e04fbdcd6952bb8ed863db31d89cf848ec9c7da1 data/altered_aether/recipe/quintessence_bucket.json
-353bbae6c02629c34a2d50bbbe24c90155a1c95a data/altered_aether/recipe/skyroot_quintessence_bucket.json
+7273c6327fcd14243d1232a13eb5654009d3f0d3 data/altered_aether/recipe/quintessence_fill.json
 97b358e1028b3d507e571a7f84e74fbd6e6800c9 data/altered_aether/tags/block/essence_quickened.json
 2a32fd470460599cff029434a6ae64ca6f5863b3 data/altered_aether/tags/item/capstone_gems.json
 e71741ec57e0292b1fcb4b18e8e6a2275ae532f2 data/create/tags/block/non_movable.json
