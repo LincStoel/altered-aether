@@ -466,6 +466,52 @@ public final class GolemTabletTests {
         }).thenSucceed();
     }
 
+    /**
+     * Not a check but a measure (audit G2): the worst server tick while a 30-chest network with a tablet sorts from
+     * scratch, mixed items in every slot. Logged, never failed; other tests run alongside, so it is an upper bound.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1300, required = false)
+    public static void sortTickProbe(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        tablet(helper);
+        List<BlockPos> chests = new ArrayList<>();
+        for (int x : new int[]{7, 10, 13, 19, 22, 25}) {
+            for (int z : new int[]{7, 10, 13, 19, 25}) {
+                chests.add(new BlockPos(x, 2, z));
+            }
+        }
+        java.util.Random random = new java.util.Random(42);
+        List<Item> items = new ArrayList<>();
+        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item != Items.AIR && new ItemStack(item).getMaxStackSize() == 64) {
+                items.add(item);
+            }
+        }
+        for (BlockPos pos : chests) {
+            ItemStack[] stacks = new ItemStack[27];
+            for (int i = 0; i < 27; i++) {
+                stacks[i] = new ItemStack(items.get(random.nextInt(Math.min(items.size(), 400))), 1 + random.nextInt(64));
+            }
+            chest(helper, pos, stacks);
+        }
+        long[] worst = new long[1];
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            link(helper, golem, chests.toArray(BlockPos[]::new));
+            linkTablet(helper, golem);
+            GolemSorter.longestRound(true);
+            GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
+        }).thenExecuteFor(1200, () -> {
+            net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+            long[] times = server.getTickTimesNanos();
+            worst[0] = Math.max(worst[0], times[(server.getTickCount() + times.length - 1) % times.length]);
+        }).thenExecute(() -> AlteredAether.LOGGER.info(
+                "G2 probe: longest sort round {} ms; worst server tick {} ms (other tests included); {}",
+                String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestRound(false) / 1e6),
+                String.format(java.util.Locale.ROOT, "%.2f", worst[0] / 1e6),
+                GolemSorter.report(helper.getLevel(), net(helper, golem)))).thenSucceed();
+    }
+
     /** Revert puts the list back as this player saw it when the screen opened, even after another player's move. */
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void revertGoesBackToTheOpeningOrder(GameTestHelper helper) {

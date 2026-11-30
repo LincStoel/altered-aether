@@ -142,6 +142,14 @@ public final class GolemSorter {
      * Has the network sort all its storage after the delay: for a mode switch, a redstone pulse, a newly linked
      * container, or networks joining. Several asked for within the delay make one sort.
      */
+    /** The longest one sort round (snapshot and plan, all in one tick) has taken, in nanoseconds; for measuring. */
+    private static final java.util.concurrent.atomic.AtomicLong LONGEST_ROUND = new java.util.concurrent.atomic.AtomicLong();
+
+    /** The longest sort round so far, in nanoseconds; {@code reset} starts the count over. */
+    public static long longestRound(boolean reset) {
+        return reset ? LONGEST_ROUND.getAndSet(0) : LONGEST_ROUND.get();
+    }
+
     public static void requestFullSort(ServerLevel level, GolemNetworks.Net net) {
         runtime(level, net.id).triggers.requestFullSort(level.getGameTime(), delay());
     }
@@ -583,7 +591,9 @@ public final class GolemSorter {
                     finishPending = false;
                     finish(level, net, team);
                 } else {
+                    long start = System.nanoTime();
                     round(level, networks, net, team, now);
+                    LONGEST_ROUND.accumulateAndGet(System.nanoTime() - start, Math::max);
                 }
             }
             if (!queue.isEmpty()) {
