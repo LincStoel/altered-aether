@@ -56,6 +56,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -118,13 +119,162 @@ public final class ElectricTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)
-    public static void aJarPushesOutOfItsTopIntoTheNextJarsBottom(GameTestHelper helper) {
+    public static void aJarPushesOutOfItsTop(GameTestHelper helper) {
+        // (a jar on another jar's top, facing the same way, would merge with it; a generator's back takes FE)
         BlockPos first = floor(helper, new BlockPos(5, 2, 5));
         floor(helper, new BlockPos(6, 2, 5));
         AetherJarBlockEntity from = jar(helper, first, Direction.EAST);
-        AetherJarBlockEntity to = jar(helper, first.east(), Direction.EAST);
+        generator(helper, first.east(), Direction.EAST);
         from.charge(AetherJarBlockEntity.capacity());
-        helper.succeedWhen(() -> helper.assertTrue(to.energy() > 0, "the second jar got nothing"));
+        helper.succeedWhen(() -> helper.assertTrue(from.energy() < AetherJarBlockEntity.capacity(),
+                "the jar gave the generator nothing"));
+    }
+
+    // -- large jars --
+    // (jars merge a tick after they are set down, so each test looks a couple of ticks later)
+
+    @GameTest(template = "arena")
+    public static void jarsInACubeMergeIntoOneLargeJar(GameTestHelper helper) {
+        BlockPos corner = floor(helper, new BlockPos(4, 2, 4));
+        jar(helper, corner, Direction.UP).charge(100_000);
+        List<BlockPos> cube = new ArrayList<>();
+        for (int y = 0; y < 2; y++) {
+            for (int x = 0; x < 2; x++) {
+                for (int z = 0; z < 2; z++) {
+                    BlockPos at = corner.offset(x, y, z);
+                    cube.add(at);
+                    if (!at.equals(corner)) {
+                        jar(helper, at, Direction.UP).charge(1_000);
+                    }
+                }
+            }
+        }
+        int cap = AetherJarBlockEntity.capacity();
+        helper.runAfterDelay(2, () -> {
+            for (BlockPos at : cube) {
+                AetherJarBlockEntity jar = (AetherJarBlockEntity) helper.getBlockEntity(at);
+                helper.assertValueEqual(jar.energy(), 107_000, "the large jar's charge at " + at);
+                helper.assertValueEqual(jar.maxEnergy(), cap * 8, "the large jar's capacity at " + at);
+                helper.assertValueEqual(jar.owner().getBlockPos(), helper.absolutePos(corner), "the controller of " + at);
+                BlockState state = helper.getBlockState(at);
+                helper.assertValueEqual(state.getValue(AetherJarBlock.TOP), at.getY() > corner.getY(), "top at " + at);
+                helper.assertValueEqual(state.getValue(AetherJarBlock.BOTTOM), at.getY() == corner.getY(),
+                        "bottom at " + at);
+                helper.assertTrue(!AetherJarBlock.single(state), "a block of the large jar drawn single at " + at);
+            }
+            // upright, the model's north is the world's north: the corner has walls north and west, none east or south
+            BlockState first = helper.getBlockState(corner);
+            helper.assertTrue(first.getValue(AetherJarBlock.WALLS[0]) && first.getValue(AetherJarBlock.WALLS[3])
+                    && !first.getValue(AetherJarBlock.WALLS[1]) && !first.getValue(AetherJarBlock.WALLS[2]),
+                    "the corner's walls: " + first);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void onlyJarsFacingOneWayInASquareMerge(GameTestHelper helper) {
+        // a flat row of upright jars is no square; a column is; a turned jar on the column stays apart
+        BlockPos row = floor(helper, new BlockPos(2, 2, 2));
+        floor(helper, new BlockPos(3, 2, 2));
+        jar(helper, row, Direction.UP);
+        jar(helper, row.east(), Direction.UP);
+        BlockPos column = floor(helper, new BlockPos(6, 2, 6));
+        for (int y = 0; y < 3; y++) {
+            jar(helper, column.above(y), Direction.UP);
+        }
+        jar(helper, column.above(3), Direction.NORTH);
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(AetherJarBlock.single(helper.getBlockState(row)), "a jar in a flat row merged");
+            AetherJarBlockEntity bottom = (AetherJarBlockEntity) helper.getBlockEntity(column);
+            helper.assertValueEqual(bottom.maxEnergy(), AetherJarBlockEntity.capacity() * 3, "a column of three");
+            helper.assertTrue(AetherJarBlock.single(helper.getBlockState(column.above(3))), "the turned jar merged");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 60)
+    public static void aJarBrokenOutOfALargeJarTakesItsShare(GameTestHelper helper) {
+        BlockPos base = floor(helper, new BlockPos(5, 2, 5));
+        jar(helper, base, Direction.UP);
+        jar(helper, base.above(), Direction.UP).charge(300_000);
+        helper.runAfterDelay(2, () -> {
+            helper.getLevel().destroyBlock(helper.absolutePos(base), true);
+            AetherJarBlockEntity left = (AetherJarBlockEntity) helper.getBlockEntity(base.above());
+            helper.assertValueEqual(left.energy(), 150_000, "the jar left behind");
+            helper.assertTrue(AetherJarBlock.single(helper.getBlockState(base.above())), "the jar left isn't single");
+        });
+        helper.runAfterDelay(4, () -> {
+            List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                    new AABB(helper.absolutePos(base)).inflate(2));
+            helper.assertTrue(!drops.isEmpty(), "the jar dropped nothing");
+            helper.assertValueEqual(AetherJarItem.energy(drops.get(0).getItem()), 150_000, "the broken jar's share");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void aChargedJarSetIntoALargeJarAddsItsCharge(GameTestHelper helper) {
+        BlockPos base = floor(helper, new BlockPos(5, 2, 5));
+        jar(helper, base, Direction.UP).charge(10_000);
+        AetherJarBlockEntity top = jar(helper, base.above(), Direction.UP);
+        // as a jar item set down: its charge goes in right after the block is placed
+        ItemStack item = new ItemStack(ElectricRegistries.AETHER_JAR_ITEM.get());
+        item.set(ElectricRegistries.STORED_ENERGY.get(), 5_000);
+        top.applyComponentsFromItemStack(item);
+        helper.runAfterDelay(2, () -> {
+            helper.assertValueEqual(top.maxEnergy(), 2 * AetherJarBlockEntity.capacity(), "the jars didn't merge");
+            helper.assertValueEqual(top.energy(), 15_000, "the large jar after a charged jar joined it");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void aRodOnALargeJarShowsItsNeckAndChargesTheWhole(GameTestHelper helper) {
+        BlockPos corner = floor(helper, new BlockPos(4, 2, 4));
+        floor(helper, new BlockPos(5, 2, 4));
+        floor(helper, new BlockPos(4, 2, 5));
+        floor(helper, new BlockPos(5, 2, 5));
+        for (int x = 0; x < 2; x++) {
+            for (int z = 0; z < 2; z++) {
+                jar(helper, corner.offset(x, 0, z), Direction.UP);
+            }
+        }
+        BlockPos far = corner.offset(1, 0, 1);
+        helper.runAfterDelay(2, () -> {
+            helper.setBlock(far.above(), Blocks.LIGHTNING_ROD);
+            helper.assertTrue(helper.getBlockState(far).getValue(AetherJarBlock.ROD), "no neck under the rod");
+            helper.assertTrue(!helper.getBlockState(corner).getValue(AetherJarBlock.ROD), "a neck with no rod");
+            helper.assertValueEqual(AetherJarBlock.jarUnder(helper.getLevel(), helper.absolutePos(far.above())),
+                    helper.absolutePos(far), "the jar under the rod");
+            ((AetherJarBlockEntity) helper.getBlockEntity(far)).strike();
+            AetherJarBlockEntity controller = (AetherJarBlockEntity) helper.getBlockEntity(corner);
+            helper.assertValueEqual(controller.maxEnergy(), 4 * AetherJarBlockEntity.capacity(), "the jars didn't merge");
+            helper.assertValueEqual(controller.energy(), AACommonConfig.JAR_STRIKE_CHARGE.get(), "the whole jar's charge");
+            helper.setBlock(far.above(), Blocks.AIR);
+            helper.assertTrue(!helper.getBlockState(far).getValue(AetherJarBlock.ROD), "the neck stayed with no rod");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void aLargeJarsFacesAndLimitsScale(GameTestHelper helper) {
+        BlockPos first = floor(helper, new BlockPos(4, 2, 5));
+        floor(helper, new BlockPos(5, 2, 5));
+        AetherJarBlockEntity bottom = jar(helper, first, Direction.EAST);
+        jar(helper, first.east(), Direction.EAST);
+        bottom.charge(100_000);
+        helper.runAfterDelay(2, () -> {
+            var level = helper.getLevel();
+            BlockPos a = helper.absolutePos(first), b = helper.absolutePos(first.east());
+            helper.assertTrue(level.getCapability(Capabilities.EnergyStorage.BLOCK, a, Direction.EAST) == null,
+                    "the bottom block gives out where the next block is");
+            helper.assertTrue(level.getCapability(Capabilities.EnergyStorage.BLOCK, b, Direction.WEST) == null,
+                    "the top block takes in where the bottom block is");
+            IEnergyStorage out = level.getCapability(Capabilities.EnergyStorage.BLOCK, b, Direction.EAST);
+            helper.assertValueEqual(out.extractEnergy(1_000_000, false), 2 * AACommonConfig.JAR_OUTPUT.get(),
+                    "FE out of a jar two long in one tick");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)

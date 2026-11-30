@@ -19,6 +19,7 @@ import com.aetherteam.aether.item.AetherItems;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.electric.AetherJarBlock;
 import com.linc.alteredaether.electric.AetherJarBlockEntity;
+import com.linc.alteredaether.electric.JarMultiblock;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.SquallGeneratorBlock;
 import com.linc.alteredaether.electric.SquallGeneratorHost;
@@ -89,6 +90,8 @@ public final class ElectricTour {
     private static final BlockPos TURNED_JARS = new BlockPos(-7, 0, -1);
     static final BlockPos WHEEL = new BlockPos(4, 1, 3);
     static final BlockPos DEPOT = new BlockPos(-1, 0, 4);
+    /** A second stage north of the first, for large jars. */
+    private static final BlockPos LARGE = new BlockPos(0, 0, -26);
 
     private ElectricTour() {
     }
@@ -186,6 +189,50 @@ public final class ElectricTour {
         if (CREATE) {
             ElectricTourCreate.stage(level, o);
         }
+        largeJars(level, o.offset(LARGE));
+    }
+
+    /**
+     * Large jars: a 3x3x3 half full with rods on its middle and a corner, a flat 2x2 three-quarters full with one rod
+     * (the foil's low band), a 2x2x3 lying east with a rod on its top end, and a creative 2x2x2.
+     */
+    private static void largeJars(ServerLevel level, BlockPos l) {
+        for (BlockPos pos : BlockPos.betweenClosed(l.offset(-9, -2, -7), l.offset(9, 8, 7))) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        }
+        var bricks = AetherBlocks.HOLYSTONE_BRICKS.get().defaultBlockState();
+        for (int x = -8; x <= 8; x++) {
+            for (int z = -6; z <= 6; z++) {
+                level.setBlockAndUpdate(l.offset(x, -1, z), bricks);
+            }
+        }
+        int cap = AetherJarBlockEntity.capacity();
+        fill(level, l.offset(-7, 0, -1), Direction.UP, 3, 3, ElectricRegistries.AETHER_JAR.get(), cap / 2);
+        rod(level, l.offset(-6, 3, 0), Direction.UP);
+        rod(level, l.offset(-7, 3, -1), Direction.UP);
+        fill(level, l.offset(-3, 0, 0), Direction.UP, 2, 1, ElectricRegistries.AETHER_JAR.get(), cap * 3 / 4);
+        rod(level, l.offset(-2, 1, 1), Direction.UP);
+        fill(level, l.offset(0, 0, 0), Direction.EAST, 2, 3, ElectricRegistries.AETHER_JAR.get(), cap / 4);
+        rod(level, l.offset(3, 1, 0), Direction.EAST);
+        fill(level, l.offset(5, 0, 0), Direction.UP, 2, 2, ElectricRegistries.CREATIVE_AETHER_JAR.get(), 0);
+    }
+
+    /** Jars filling a {@code width} square across {@code facing} from {@code corner}, {@code length} along it. */
+    private static void fill(ServerLevel level, BlockPos corner, Direction facing, int width, int length,
+                             net.minecraft.world.level.block.Block block, int charge) {
+        JarMultiblock.forEachCell(corner, facing, width, length, at -> {
+            level.setBlockAndUpdate(at, block.defaultBlockState().setValue(AetherJarBlock.FACING, facing));
+            if (charge > 0 && level.getBlockEntity(at) instanceof AetherJarBlockEntity jar) {
+                jar.charge(charge);
+            }
+        });
+    }
+
+    private static void rod(ServerLevel level, BlockPos at, Direction facing) {
+        level.setBlockAndUpdate(at, Blocks.LIGHTNING_ROD.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LightningRodBlock.FACING, facing));
     }
 
     static void generator(ServerLevel level, BlockPos pos, Direction facing) {
@@ -209,6 +256,18 @@ public final class ElectricTour {
         steps.add(new Step("jars", level -> { }, new Vec3(-3.5, 1.3, -1.3), new Vec3(-3.5, 0.5, -3.5), 20, false, null));
         steps.add(new Step("turned_jars", level -> { }, new Vec3(-3.5, 1.8, 1.8), new Vec3(-3.5, 0.5, -0.5), 20,
                 false, null));
+        steps.add(new Step("large_jars", level -> { }, new Vec3(-1, 5.5, -16.5), new Vec3(-1, 1, -26), 30, false,
+                null));
+        steps.add(new Step("large_jars_low", level -> { }, new Vec3(-5.5, 1.6, -21), new Vec3(-5.5, 1.4, -26), 20,
+                false, null));
+        steps.add(new Step("large_jar_necks", level -> { }, new Vec3(-4, 5, -22.5), new Vec3(-6, 3.2, -25.5), 20,
+                false, null));
+        steps.add(new Step("large_jar_sideways", level -> { }, new Vec3(4.5, 2.4, -21.5), new Vec3(1.5, 1, -25.5), 20,
+                false, null));
+        steps.add(new Step("large_jars_back", level -> { }, new Vec3(0, 4.5, -34.5), new Vec3(0, 1, -26), 20, false,
+                null));
+        steps.add(new Step("jade_large_jar", level -> { }, jadeCam(LARGE.offset(-6, 0, 1)),
+                Vec3.atCenterOf(LARGE.offset(-6, 0, 1)), 50, true, null));
         steps.add(new Step("bowls", level -> { }, new Vec3(2.5, 2.2, -0.2), new Vec3(2.5, 0.4, -3.5), 30, false, null));
         steps.add(new Step("jar_tip", level -> { }, new Vec3(-1.5, 1.35, -2.75), new Vec3(-1.5, 0.95, -3.5), 20,
                 false, null));

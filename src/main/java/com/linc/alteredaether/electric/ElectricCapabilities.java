@@ -26,11 +26,13 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 public final class ElectricCapabilities {
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
-        // power goes into a jar at its bottom and out at its top, whichever way it is turned; a side-less query (a
-        // probe, a tooltip) sees both
+        // power goes into a jar at its bottom and out at its top, whichever way it is turned (in a large jar, at the
+        // bottom of its bottom layer and the top of its top one); a side-less query (a probe, a tooltip) sees both
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ElectricRegistries.AETHER_JAR_BLOCK_ENTITY.get(),
-                (jar, side) -> side == null ? jar.port() : side == jar.facing() ? jar.output()
-                        : side == jar.facing().getOpposite() ? jar.input() : null);
+                (jar, side) -> side == null ? jar.port()
+                        : side == jar.facing() ? jar.getBlockState().getValue(AetherJarBlock.TOP) ? jar.output() : null
+                        : side == jar.facing().getOpposite()
+                        ? jar.getBlockState().getValue(AetherJarBlock.BOTTOM) ? jar.input() : null : null);
         // a generator takes FE on any side but its front, and fuel on any
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ElectricRegistries.SQUALL_GENERATOR_BLOCK_ENTITY.get(),
                 (entity, side) -> entity instanceof SquallGeneratorHost host

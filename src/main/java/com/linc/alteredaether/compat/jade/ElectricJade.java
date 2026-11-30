@@ -63,6 +63,7 @@ final class ElectricJade {
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
             if (accessor.getBlockEntity() instanceof AetherJarBlockEntity jar) {
                 data.putInt("aa_energy", jar.energy());
+                data.putInt("aa_max", jar.maxEnergy());
                 data.putBoolean("aa_creative", jar.creative());
                 data.putInt("aa_copper", jar.liveCopper());
             }
@@ -79,7 +80,7 @@ final class ElectricJade {
                 return;
             }
             tooltip.add(line("energy", AetherJarItem.fe(data.getInt("aa_energy")),
-                    AetherJarItem.fe(AetherJarBlockEntity.capacity())));
+                    AetherJarItem.fe(data.contains("aa_max") ? data.getInt("aa_max") : AetherJarBlockEntity.capacity())));
             if (data.getInt("aa_copper") > 0) {
                 tooltip.add(line("live_copper", data.getInt("aa_copper")));
             }

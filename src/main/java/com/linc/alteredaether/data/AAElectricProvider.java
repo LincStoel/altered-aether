@@ -17,6 +17,7 @@ package com.linc.alteredaether.data;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.electric.AetherJarBlock;
 import com.linc.alteredaether.electric.WheelPonderText;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
@@ -111,27 +112,27 @@ public final class AAElectricProvider extends JsonDataProvider {
      * inside; the tip through the stopper is a lightning rod's 2x2, so a rod set on top meets it flush.
      */
     private void jar() {
-        JsonObject variants = new JsonObject();
+        String[] singles = new String[5];
+        String[] foils = new String[5];
         for (int charge = 0; charge <= 4; charge++) {
             asset("models/block", AlteredAether.id("aether_jar_" + charge),
                     jarModel(M + "block/aether_jar_foil_" + charge, charge > 0));
-            for (Map.Entry<String, int[]> facing : FACINGS.entrySet()) {
-                variants.add("charge=" + charge + ",facing=" + facing.getKey(),
-                        modelRef("aether_jar_" + charge, facing.getValue()[0], facing.getValue()[1]));
-            }
+            singles[charge] = "aether_jar_" + charge;
+            foils[charge] = largeFoils(String.valueOf(charge), M + "block/aether_jar_foil_" + charge, charge > 0);
         }
-        blockstate("aether_jar", variants);
+        largeJarParts();
+        asset("blockstates", AlteredAether.id("aether_jar"), jarStates(singles, foils));
         itemFromBlock("aether_jar", "aether_jar_0");
         // the creative jar: the same, its band purple and always lit; it is always at charge 4
         asset("models/block", AlteredAether.id("creative_aether_jar"), jarModel(M + "block/creative_aether_jar_foil", true));
-        JsonObject creative = new JsonObject();
+        String creativeFoil = largeFoils("creative", M + "block/creative_aether_jar_foil", true);
+        String[] creativeSingles = new String[5];
+        String[] creativeFoils = new String[5];
         for (int charge = 0; charge <= 4; charge++) {
-            for (Map.Entry<String, int[]> facing : FACINGS.entrySet()) {
-                creative.add("charge=" + charge + ",facing=" + facing.getKey(),
-                        modelRef("creative_aether_jar", facing.getValue()[0], facing.getValue()[1]));
-            }
+            creativeSingles[charge] = "creative_aether_jar";
+            creativeFoils[charge] = creativeFoil;
         }
-        blockstate("creative_aether_jar", creative);
+        asset("blockstates", AlteredAether.id("creative_aether_jar"), jarStates(creativeSingles, creativeFoils));
         itemFromBlock("creative_aether_jar", "creative_aether_jar");
         // a broken jar keeps its charge
         JsonObject copy = new JsonObject();
@@ -147,6 +148,261 @@ public final class AAElectricProvider extends JsonDataProvider {
     }
 
     /** A jar's model, its foil band drawn with {@code foilTexture}, full bright if {@code lit}. */
+    // -- the large jar --
+    // Jars merged into a large jar (see JarMultiblock) are drawn in pieces, each block choosing its own from its place
+    // in the jar: walls on its outer sides, lid tiles on the top layer, base tiles on the bottom, foil round every layer
+    // but the top, and under a lightning rod a neck and stopper with the copper running down the column. All pieces are
+    // in the upright model's frame (north -z, east +x, south +z, west -x) and turned with the jar like the single model.
+
+    /** The model's sides, in the order of AetherJarBlock.WALLS, and the two sides at each one's ends (low, high). */
+    private static final String[] SIDES = {"north", "east", "south", "west"};
+    private static final String[][] ENDS = {{"west", "east"}, {"north", "south"}, {"west", "east"}, {"north", "south"}};
+    /** Lid and base tiles: the middle, four edges and four corners, with the walls that must be open for each. */
+    private static final String[][] TILES = {{}, {"north"}, {"east"}, {"south"}, {"west"},
+            {"north", "east"}, {"south", "east"}, {"south", "west"}, {"north", "west"}};
+    private static final String LARGE = "aether_jar/large/";
+
+    /** The glass, lid, base and rod pieces every large jar shares. */
+    private void largeJarParts() {
+        double in = AetherJarBlock.INSET, lid = AetherJarBlock.LID;
+        for (int side = 0; side < 4; side++) {
+            for (int ends = 0; ends < 4; ends++) {
+                for (boolean top : new boolean[]{false, true}) {
+                    JsonArray elements = new JsonArray();
+                    elements.add(wallPlane(side, (ends & 1) != 0, (ends & 2) != 0, 0, top ? lid : 16, in, "#glass", null, false));
+                    asset("models/block", AlteredAether.id(LARGE + "wall_" + SIDES[side] + "_" + ends + (top ? "_top" : "")),
+                            largeModel(elements));
+                }
+            }
+        }
+        for (int tile = 0; tile < TILES.length; tile++) {
+            for (boolean up : new boolean[]{true, false}) {
+                double[] box = tileBox(tile, in);
+                double y = up ? lid : 0;
+                JsonObject element = new JsonObject();
+                element.add("from", numbers(box[0], y, box[1]));
+                element.add("to", numbers(box[2], y, box[3]));
+                JsonObject faces = new JsonObject();
+                for (String face : new String[]{"up", "down"}) {
+                    JsonObject f = new JsonObject();
+                    f.addProperty("texture", "#glass");
+                    f.add("uv", numbers(box[0], box[1], box[2], box[3]));
+                    faces.add(face, f);
+                }
+                element.add("faces", faces);
+                JsonArray elements = new JsonArray();
+                elements.add(element);
+                asset("models/block", AlteredAether.id(LARGE + (up ? "lid_" : "base_") + tile), largeModel(elements));
+            }
+        }
+        // the copper down a column under a rod; its foot is a pixel up in the bottom layer, as in the single jar
+        for (boolean bottom : new boolean[]{false, true}) {
+            JsonArray rod = new JsonArray();
+            rod.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, 16, 8.5}, "#rod",
+                    new double[]{0, 4, 2, 16}));
+            asset("models/block", AlteredAether.id(LARGE + "rod" + (bottom ? "_bottom" : "")), largeModel(rod));
+            // the top layer under a rod: the copper up through a neck and a stopper, the tip a lightning rod's 2x2
+            JsonArray neck = new JsonArray();
+            neck.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, 13, 8.5}, "#rod",
+                    new double[]{0, 4, 2, 16}));
+            JsonObject tip = element(new double[]{7, 13, 7}, new double[]{9, 16, 9}, "#rod", new double[]{0, 4, 2, 7});
+            for (String end : new String[]{"up", "down"}) {
+                tip.getAsJsonObject("faces").getAsJsonObject(end).add("uv", numbers(0, 4, 2, 6));
+            }
+            neck.add(tip);
+            neck.add(element(new double[]{6, lid, 6}, new double[]{10, 13, 10}, "#glass", null));
+            neck.add(element(new double[]{5, 13, 5}, new double[]{11, 15, 11}, "#stopper", null));
+            asset("models/block", AlteredAether.id(LARGE + "neck" + (bottom ? "_bottom" : "")), largeModel(neck));
+        }
+    }
+
+    /**
+     * The foil pieces for one band texture: full height round every layer but the top, and the single jar's low band
+     * round a large jar only one block deep. Returns the models' name prefix.
+     */
+    private String largeFoils(String name, String texture, boolean lit) {
+        double at = AetherJarBlock.INSET - 0.25;
+        String prefix = LARGE + "foil_" + name + "_";
+        for (int side = 0; side < 4; side++) {
+            for (int ends = 0; ends < 4; ends++) {
+                for (boolean band : new boolean[]{false, true}) {
+                    JsonArray elements = new JsonArray();
+                    elements.add(wallPlane(side, (ends & 1) != 0, (ends & 2) != 0, band ? 0.25 : 0, band ? 6 : 16, at,
+                            "#foil", band ? new double[]{10, 15.75} : new double[]{1, 15}, lit));
+                    JsonObject model = largeModel(elements);
+                    model.getAsJsonObject("textures").addProperty("foil", texture);
+                    asset("models/block", AlteredAether.id(prefix + SIDES[side] + "_" + ends + (band ? "_band" : "")), model);
+                }
+            }
+        }
+        return prefix;
+    }
+
+    /**
+     * One side's wall: a plane {@code at} pixels in from the block's edge, from y {@code y0} to {@code y1}, drawn both
+     * ways so the far walls show through the near ones. An end on the jar's outside stops at the corner; one inside
+     * runs on to the block's edge. {@code rows} squeezes the texture into those rows and its middle columns (for the
+     * foil, so its shaded edges don't stripe a long wall), else the face's own extent is used.
+     */
+    private static JsonObject wallPlane(int side, boolean lowOut, boolean highOut, double y0, double y1, double at,
+                                        String texture, double[] rows, boolean lit) {
+        double lo = lowOut ? at : 0, hi = highOut ? 16 - at : 16;
+        double plane = side == 0 || side == 3 ? at : 16 - at;
+        boolean alongX = side == 0 || side == 2;
+        double[] from = alongX ? new double[]{lo, y0, plane} : new double[]{plane, y0, lo};
+        double[] to = alongX ? new double[]{hi, y1, plane} : new double[]{plane, y1, hi};
+        double[] uv = rows == null ? new double[]{lo, 16 - y1, hi, 16 - y0}
+                : new double[]{2 + lo * 12 / 16, rows[0], 2 + hi * 12 / 16, rows[1]};
+        JsonObject element = new JsonObject();
+        element.add("from", numbers(from));
+        element.add("to", numbers(to));
+        JsonObject faces = new JsonObject();
+        String[] both = alongX ? new String[]{"north", "south"} : new String[]{"west", "east"};
+        for (String face : both) {
+            JsonObject f = new JsonObject();
+            f.addProperty("texture", texture);
+            f.add("uv", numbers(uv));
+            faces.add(face, f);
+        }
+        element.add("faces", faces);
+        if (lit) {
+            JsonObject bright = new JsonObject();
+            bright.addProperty("block_light", 15);
+            bright.addProperty("sky_light", 15);
+            element.add("neoforge_data", bright);
+        }
+        return element;
+    }
+
+    /** A lid or base tile's x0, z0, x1, z1: the middle, or the strip or corner out to an open side. */
+    private static double[] tileBox(int tile, double in) {
+        double x0 = in, z0 = in, x1 = 16 - in, z1 = 16 - in;
+        for (String side : TILES[tile]) {
+            switch (side) {
+                case "north" -> {
+                    z0 = 0;
+                    z1 = in;
+                }
+                case "south" -> {
+                    z0 = 16 - in;
+                    z1 = 16;
+                }
+                case "west" -> {
+                    x0 = 0;
+                    x1 = in;
+                }
+                default -> {
+                    x0 = 16 - in;
+                    x1 = 16;
+                }
+            }
+        }
+        return new double[]{x0, z0, x1, z1};
+    }
+
+    private static JsonObject largeModel(JsonArray elements) {
+        Map<String, String> textures = new LinkedHashMap<>();
+        textures.put("glass", AEROGEL);
+        textures.put("stopper", PLANKS);
+        textures.put("rod", ROD);
+        textures.put("particle", AEROGEL);
+        JsonObject model = elementModel(elements, textures, true);
+        model.addProperty("ambientocclusion", false);
+        return model;
+    }
+
+    /**
+     * A jar's blockstate: the single model when the block is a jar on its own, else the large jar's pieces, for each
+     * facing turned like the single one. {@code singles} and {@code foils} are by charge.
+     */
+    private static JsonObject jarStates(String[] singles, String[] foils) {
+        JsonArray parts = new JsonArray();
+        for (Map.Entry<String, int[]> facing : FACINGS.entrySet()) {
+            int x = facing.getValue()[0], y = facing.getValue()[1];
+            for (int charge = 0; charge <= 4; charge++) {
+                JsonObject when = when(facing.getKey(), "top", "true", "bottom", "true", "charge", String.valueOf(charge));
+                for (String side : SIDES) {
+                    when.addProperty("wall_" + side, "true");
+                }
+                parts.add(part(when, singles[charge], x, y));
+            }
+            // a large jar's block: not a jar on its own
+            JsonObject large = new JsonObject();
+            JsonArray any = new JsonArray();
+            for (String key : new String[]{"top", "bottom", "wall_north", "wall_east", "wall_south", "wall_west"}) {
+                JsonObject open = new JsonObject();
+                open.addProperty(key, "false");
+                any.add(open);
+            }
+            large.add("OR", any);
+            for (int side = 0; side < 4; side++) {
+                for (int ends = 0; ends < 4; ends++) {
+                    String lowWall = "wall_" + ENDS[side][0], highWall = "wall_" + ENDS[side][1];
+                    String low = String.valueOf((ends & 1) != 0), high = String.valueOf((ends & 2) != 0);
+                    String piece = SIDES[side] + "_" + ends;
+                    parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
+                            highWall, high, "top", "false")), LARGE + "wall_" + piece, x, y));
+                    parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
+                            highWall, high, "top", "true")), LARGE + "wall_" + piece + "_top", x, y));
+                    for (int charge = 0; charge <= 4; charge++) {
+                        parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
+                                highWall, high, "top", "false", "charge", String.valueOf(charge))),
+                                foils[charge] + piece, x, y));
+                        parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
+                                highWall, high, "top", "true", "bottom", "true", "charge", String.valueOf(charge))),
+                                foils[charge] + piece + "_band", x, y));
+                    }
+                }
+            }
+            for (int tile = 0; tile < TILES.length; tile++) {
+                for (String layer : new String[]{"top", "bottom"}) {
+                    JsonObject when = when(facing.getKey(), layer, "true");
+                    for (String side : TILES[tile]) {
+                        when.addProperty("wall_" + side, "false");
+                    }
+                    parts.add(part(and(large, when), LARGE + (layer.equals("top") ? "lid_" : "base_") + tile, x, y));
+                }
+            }
+            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "false", "bottom", "false")),
+                    LARGE + "rod", x, y));
+            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "false", "bottom", "true")),
+                    LARGE + "rod_bottom", x, y));
+            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "true", "bottom", "false")),
+                    LARGE + "neck", x, y));
+            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "true", "bottom", "true")),
+                    LARGE + "neck_bottom", x, y));
+        }
+        JsonObject json = new JsonObject();
+        json.add("multipart", parts);
+        return json;
+    }
+
+    private static JsonObject when(String facing, String... pairs) {
+        JsonObject when = new JsonObject();
+        when.addProperty("facing", facing);
+        for (int i = 0; i < pairs.length; i += 2) {
+            when.addProperty(pairs[i], pairs[i + 1]);
+        }
+        return when;
+    }
+
+    private static JsonObject and(JsonObject... conditions) {
+        JsonArray all = new JsonArray();
+        for (JsonObject condition : conditions) {
+            all.add(condition);
+        }
+        JsonObject and = new JsonObject();
+        and.add("AND", all);
+        return and;
+    }
+
+    private static JsonObject part(JsonObject when, String model, int x, int y) {
+        JsonObject part = new JsonObject();
+        part.add("when", when);
+        part.add("apply", modelRef(model, x, y));
+        return part;
+    }
+
     private static JsonObject jarModel(String foilTexture, boolean lit) {
         JsonArray elements = new JsonArray();
         elements.add(element(new double[]{7.5, 1, 7.5}, new double[]{8.5, 13, 8.5}, "#rod", new double[]{0, 4, 2, 16}));

@@ -157,6 +157,8 @@ public final class AACommonConfig {
     public static final IntValue JAR_STRIKE_CHARGE;
     public static final IntValue JAR_OUTPUT;
     public static final IntValue JAR_INPUT;
+    public static final IntValue JAR_MAX_WIDTH;
+    public static final IntValue JAR_MAX_LENGTH;
     public static final IntValue COPPER_MAX_BLOCKS;
     public static final DoubleValue COPPER_DRAIN;
     public static final DoubleValue ZAP_DAMAGE;
@@ -541,10 +543,15 @@ public final class AACommonConfig {
                 .defineInRange("jar_capacity", 720_000, 1_000, Integer.MAX_VALUE);
         JAR_STRIKE_CHARGE = b.comment("FE one lightning strike puts into a jar, on it or on a lightning rod on top of it.")
                 .defineInRange("jar_strike_charge", 180_000, 0, Integer.MAX_VALUE);
-        JAR_OUTPUT = b.comment("Most FE per tick a jar gives out through its bottom face.")
+        JAR_OUTPUT = b.comment("Most FE per tick a jar gives out through its top face.")
                 .defineInRange("jar_output", 30, 0, 1_000_000);
         JAR_INPUT = b.comment("Most FE per tick a jar takes in through its bottom face.")
                 .defineInRange("jar_input", 1_000, 0, 1_000_000);
+        JAR_MAX_WIDTH = b.comment("Widest square of jars, facing the same way, that merges into one large jar (as Create's",
+                        "fluid tanks do). Its charge and its in and out limits are one jar's times the jars in it.")
+                .defineInRange("jar_max_width", 3, 1, 5);
+        JAR_MAX_LENGTH = b.comment("Most jars, one on another along the way they face, in one large jar.")
+                .defineInRange("jar_max_length", 32, 1, 64);
         COPPER_MAX_BLOCKS = b.comment("Most connected copper blocks a charged jar standing on copper electrifies.")
                 .defineInRange("copper_max_blocks", 64, 1, 1024);
         COPPER_DRAIN = b.comment("FE per tick each electrified copper block drains from the jar.")

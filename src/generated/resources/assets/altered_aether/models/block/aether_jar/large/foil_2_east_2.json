@@ -1,0 +1,50 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#foil",
+          "uv": [
+            2.0,
+            1.0,
+            12.6875,
+            15.0
+          ]
+        },
+        "west": {
+          "texture": "#foil",
+          "uv": [
+            2.0,
+            1.0,
+            12.6875,
+            15.0
+          ]
+        }
+      },
+      "from": [
+        14.25,
+        0.0,
+        0.0
+      ],
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "to": [
+        14.25,
+        16.0,
+        14.25
+      ]
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "foil": "altered_aether:block/aether_jar_foil_2",
+    "glass": "aether:block/construction/aerogel",
+    "particle": "aether:block/construction/aerogel",
+    "rod": "minecraft:block/lightning_rod",
+    "stopper": "aether:block/construction/skyroot_planks"
+  }
+}

@@ -123,6 +123,10 @@ Energy under another name: other mods' cables and machines connect to these bloc
   lightning rod; power always goes in at its bottom (up to 1,000 Æ a tick) and out at its top (30 Æ a tick, so a
   full jar lasts 20 minutes). A broken jar keeps its charge. A lightning rod on a charged jar's top is live: whatever
   touches it is shocked, as in a storm aercloud. The **Creative Aether Jar**, purple-banded, gives out endless Æ.
+- **Large jars.** Jars facing the same way merge into one large jar the way Create's fluid tanks do: a square up to
+  3 wide, stacked up to 32 long along the way they face. It holds, takes in and gives out as much as all its jars
+  together, through every bottom and top face. A neck and stopper show wherever a lightning rod stands on its top, and
+  each rod works as it does on a single jar. A jar broken out of it takes its share of the charge.
 - **Live copper.** Stand a charged jar on copper and up to 64 joined copper blocks come alive: whatever stands on
   them takes a heart of damage and is thrown back the way it came. Leather and gem boots insulate, as they do against
   the storms. A full 64-block floor drains a jar in about 20 minutes, a single block in about 20 hours.
