@@ -1,7 +1,7 @@
-// 1.21.1	2026-11-29T21:09:29.5258064	Altered Aether electricity
+// 1.21.1	2026-11-30T15:51:19.9721534	Altered Aether electricity
 c13b6d28006d3855dedda267c9aeaded6cc18d69 assets/altered_aether/blockstates/aerogel_wheel.json
-da9dc89665c82782f2ca1adbbb9f0f82a9330c56 assets/altered_aether/blockstates/aether_jar.json
-01f0badad8e2b692a94bed6aa8a79c2084dd2755 assets/altered_aether/blockstates/creative_aether_jar.json
+9899230260d7a9057f43ed9826a8af2f1450fff3 assets/altered_aether/blockstates/aether_jar.json
+f5eca2c2795945eeeb424b5042831822f0c933a0 assets/altered_aether/blockstates/creative_aether_jar.json
 98a6aebe3416aed3b9362a77fde5f19323024fc6 assets/altered_aether/blockstates/squall_generator.json
 177cb4e5908bd8a346f503dba6e89ebd27f8cea0 assets/altered_aether/blockstates/squall_insulator.json
 9c260af2aaf36c6a90a2067508ca6cdbf61e1c4b assets/altered_aether/blockstates/storm_aercloud.json
@@ -15,12 +15,6 @@ f582dc1ecf23c8eb73b9b6fdf8675260b2def48a assets/altered_aether/models/block/aeth
 9464f837ca7bd3661eac5b0dfa25e03b5103e907 assets/altered_aether/models/block/aether_jar/large/base_6.json
 912520f340682f8ffe1177d27e8274ecc76698ef assets/altered_aether/models/block/aether_jar/large/base_7.json
 2842ff179a2ed521e44dffeea55d4f5b249376b8 assets/altered_aether/models/block/aether_jar/large/base_8.json
-82e6f883ec211e86fe9f307d90fd42f1bf7bc572 assets/altered_aether/models/block/aether_jar/large/block_---0000_0.json
-82e6f883ec211e86fe9f307d90fd42f1bf7bc572 assets/altered_aether/models/block/aether_jar/large/block_---0000_1.json
-82e6f883ec211e86fe9f307d90fd42f1bf7bc572 assets/altered_aether/models/block/aether_jar/large/block_---0000_2.json
-82e6f883ec211e86fe9f307d90fd42f1bf7bc572 assets/altered_aether/models/block/aether_jar/large/block_---0000_3.json
-82e6f883ec211e86fe9f307d90fd42f1bf7bc572 assets/altered_aether/models/block/aether_jar/large/block_---0000_4.json
-82e6f883ec211e86fe9f307d90fd42f1bf7bc572 assets/altered_aether/models/block/aether_jar/large/block_---0000_creative.json
 262765d5560d94321774b738cfd194bd50e0bd99 assets/altered_aether/models/block/aether_jar/large/block_---0001_0.json
 10945933f5a3a83660a58948198783b1bb55d364 assets/altered_aether/models/block/aether_jar/large/block_---0001_1.json
 80d0549d618523eac0b7e8975e5fb6af2314daf6 assets/altered_aether/models/block/aether_jar/large/block_---0001_2.json
@@ -399,6 +393,7 @@ ccff391f7ab2c18efab67c53f448633e97adb670 assets/altered_aether/models/block/aeth
 b4a3912a85833c55fd36e2643cef7a7e07eaf51c assets/altered_aether/models/block/aether_jar/large/block_-br1111_3.json
 c88c87a1ee63d348f4d9160754665f32dc731f5c assets/altered_aether/models/block/aether_jar/large/block_-br1111_4.json
 59212d6bfc5129d25db91f88a95cff57dfc50cf7 assets/altered_aether/models/block/aether_jar/large/block_-br1111_creative.json
+1bd73690dbc1f4aee0fde6a4e04b5489143f8c46 assets/altered_aether/models/block/aether_jar/large/block_empty.json
 3c8028016f38788e181607a3a319f05a1c150b07 assets/altered_aether/models/block/aether_jar/large/block_t--0000.json
 35fab2e110f573e8949089c43d997d7e94132111 assets/altered_aether/models/block/aether_jar/large/block_t--0001.json
 209c05447251e7dec40b960f1f11b7669ae1454a assets/altered_aether/models/block/aether_jar/large/block_t--0010.json
