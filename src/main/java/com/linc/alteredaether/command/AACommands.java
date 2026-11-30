@@ -15,6 +15,9 @@
 package com.linc.alteredaether.command;
 
 import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.essence.EssenceKind;
+import com.linc.alteredaether.essence.EssenceOrbBlockEntity;
+import com.linc.alteredaether.essence.EssenceRegistries;
 import com.linc.alteredaether.loot.RumourMapFunction;
 import com.linc.alteredaether.worldgen.grove.BreakField;
 import com.linc.alteredaether.worldgen.grove.Giant;
@@ -26,13 +29,17 @@ import com.linc.alteredaether.worldgen.landmark.LandmarkField;
 import com.linc.alteredaether.worldgen.landmark.LandmarkType;
 import com.linc.alteredaether.worldgen.ruin.RuinPlan;
 import com.linc.alteredaether.worldgen.ruin.Ruins;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
@@ -53,8 +60,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * {@code /altered_aether}, for operators: find the nearest landmark or grove giant, roll a rumour map, or
- * build a grove ruin to look at. Dev runs add more under the same command (the dev source set's {@code DebugCommands}).
+ * {@code /altered_aether}, for operators: find the nearest landmark or grove giant, roll a rumour map, build a
+ * grove ruin to look at, or hang an essence channel or wellspring. Dev runs add more under the same command (the dev
+ * source set's {@code DebugCommands}).
  */
 @EventBusSubscriber(modid = AlteredAether.MOD_ID)
 public final class AACommands {
@@ -68,6 +76,8 @@ public final class AACommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal(AlteredAether.MOD_ID)
                 .requires(source -> source.hasPermission(2))
+                .then(orb(EssenceKind.WELLSPRING))
+                .then(orb(EssenceKind.CHANNEL))
                 .then(Commands.literal("landmark")
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
@@ -88,6 +98,37 @@ public final class AACommands {
                                                         && t != GiantType.YOUNG)
                                                 .map(GiantType::id), Stream.of(MIRE, "break_edge", "break_chasm")), builder))
                                 .executes(AACommands::giant))));
+    }
+
+    /**
+     * {@code /altered_aether <wellspring|channel> <flow> <pos>}: hangs an essence orb at a block, giving a full circle
+     * {@code flow} Æ per tick before breathing (clamped to the kind's configured range).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> orb(EssenceKind kind) {
+        return Commands.literal(kind.getSerializedName())
+                .then(Commands.argument("flow", DoubleArgumentType.doubleArg(0))
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .executes(ctx -> placeOrb(ctx, kind))));
+    }
+
+    private static int placeOrb(CommandContext<CommandSourceStack> ctx, EssenceKind kind) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+        double asked = DoubleArgumentType.getDouble(ctx, "flow");
+        var block = kind == EssenceKind.CHANNEL ? EssenceRegistries.ESSENCE_CHANNEL : EssenceRegistries.ESSENCE_WELLSPRING;
+        level.setBlockAndUpdate(pos, block.get().defaultBlockState());
+        if (!(level.getBlockEntity(pos) instanceof EssenceOrbBlockEntity orb)) {
+            source.sendFailure(Component.literal("Could not place an essence " + kind.getSerializedName() + " there."));
+            return 0;
+        }
+        orb.setGrade(kind.grade(asked));
+        double flow = kind.flow(orb.grade());
+        String clamped = Math.abs(flow - asked) > 0.5
+                ? String.format(" (the range is %d-%d)", kind.minFlow(), kind.maxFlow()) : "";
+        source.sendSuccess(() -> Component.literal(String.format("Placed an essence %s of %.0f Æ/t at %d %d %d%s.",
+                kind.getSerializedName(), flow, pos.getX(), pos.getY(), pos.getZ(), clamped)), true);
+        return 1;
     }
 
     /**

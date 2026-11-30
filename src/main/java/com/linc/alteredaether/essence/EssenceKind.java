@@ -44,9 +44,26 @@ public enum EssenceKind implements StringRepresentable {
 
     /** FE per tick a full circle draws from a source of this kind and {@code grade}, before breathing. */
     public double flow(double grade) {
-        int min = this == CHANNEL ? AACommonConfig.CHANNEL_MIN_FLOW.get() : AACommonConfig.WELLSPRING_MIN_FLOW.get();
-        int max = this == CHANNEL ? AACommonConfig.CHANNEL_MAX_FLOW.get() : AACommonConfig.WELLSPRING_MAX_FLOW.get();
-        return min + Math.max(0, max - min) * Math.pow(Math.clamp(grade, 0.0, 1.0), skew);
+        int min = minFlow();
+        return min + (maxFlow() - min) * Math.pow(Math.clamp(grade, 0.0, 1.0), skew);
+    }
+
+    public int minFlow() {
+        return this == CHANNEL ? AACommonConfig.CHANNEL_MIN_FLOW.get() : AACommonConfig.WELLSPRING_MIN_FLOW.get();
+    }
+
+    public int maxFlow() {
+        return Math.max(minFlow(), this == CHANNEL ? AACommonConfig.CHANNEL_MAX_FLOW.get()
+                : AACommonConfig.WELLSPRING_MAX_FLOW.get());
+    }
+
+    /** The grade whose {@link #flow} is {@code flow}, clamped to this kind's range. */
+    public double grade(double flow) {
+        int min = minFlow(), max = maxFlow();
+        if (max <= min) {
+            return 0;
+        }
+        return Math.pow(Math.clamp((flow - min) / (max - min), 0.0, 1.0), 1 / skew);
     }
 
     public int regenTicks() {
