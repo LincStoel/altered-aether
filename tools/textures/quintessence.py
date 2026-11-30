@@ -16,8 +16,9 @@ PLACEHOLDER textures for Liquid Quintessence, to be redrawn by hand: vanilla wat
 textures (and their animations) recoloured silvery white, a little more opaque than water.
 
 - block/quintessence_still (+ .mcmeta), block/quintessence_flow (+ .mcmeta), block/quintessence_overlay
+- item/skyroot_quintessence_bucket: the Aether's Skyroot water bucket with its water silvered.
 
-The bucket needs no texture: NeoForge's fluid container model fills it from the still texture.
+The iron bucket needs no texture: NeoForge's fluid container model fills it from the still texture.
 
 Usage:  python tools/textures/quintessence.py   (overwrites all of them)
 """
@@ -30,6 +31,8 @@ from PIL import Image
 REPO = pathlib.Path(__file__).resolve().parents[2]
 ROOT = REPO / "src/main/resources/assets/altered_aether/textures/block"
 VANILLA = REPO / "build/moddev/artifacts/neoforge-21.1.264-client-extra-aka-minecraft-resources.jar"
+AETHER = REPO / "libs/aether-1.21.1-1.5.10-neoforge.jar"
+ITEM = REPO / "src/main/resources/assets/altered_aether/textures/item"
 
 # water's grey runs from about 157 to 255; these are the silver it maps onto, darkest to brightest
 LOW = (176, 181, 196)
@@ -58,6 +61,24 @@ def recolour(img):
     return out
 
 
+def skyroot_bucket():
+    """The Skyroot water bucket, its water (every pixel the empty bucket lacks) silvered by brightness."""
+    base = "assets/aether/textures/item/miscellaneous/"
+    with zipfile.ZipFile(AETHER) as jar:
+        full = Image.open(io.BytesIO(jar.read(base + "skyroot_water_bucket.png"))).convert("RGBA")
+        empty = Image.open(io.BytesIO(jar.read(base + "skyroot_bucket.png"))).convert("RGBA")
+    src, bare = full.load(), empty.load()
+    water = [(x, y) for y in range(full.height) for x in range(full.width) if src[x, y] != bare[x, y] and src[x, y][3]]
+    lum = {p: sum(src[p][:3]) / 3 for p in water}
+    lo, hi = min(lum.values()), max(lum.values())
+    out = full.copy()
+    dst = out.load()
+    for p in water:
+        t = (lum[p] - lo) / (hi - lo) if hi > lo else 0.5
+        dst[p] = silver(157 + t * (255 - 157)) + (255,)
+    return out
+
+
 def main():
     ROOT.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(VANILLA) as jar:
@@ -69,6 +90,8 @@ def main():
                 (ROOT / (ours + ".png.mcmeta")).write_bytes(jar.read(base + ".mcmeta"))
             except KeyError:
                 pass
+    ITEM.mkdir(parents=True, exist_ok=True)
+    skyroot_bucket().save(ITEM / "skyroot_quintessence_bucket.png")
 
 
 if __name__ == "__main__":

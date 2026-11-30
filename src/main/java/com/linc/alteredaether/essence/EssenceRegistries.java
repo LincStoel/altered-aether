@@ -152,6 +152,11 @@ public final class EssenceRegistries {
             () -> new TooltipBucketItem(QUINTESSENCE_FLUID.get(), new Item.Properties().craftRemainder(Items.BUCKET)
                     .stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    /** The Aether's wooden bucket of it: the Skyroot bucket picks it up (aether:allowed_bucket_pickup). */
+    public static final DeferredItem<SkyrootQuintessenceBucketItem> SKYROOT_QUINTESSENCE_BUCKET =
+            ITEMS.register("skyroot_quintessence_bucket", () -> new SkyrootQuintessenceBucketItem(
+                    QUINTESSENCE_FLUID.get(), new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     /** Spreads like water: four blocks out on the flat, a tick rate of five. */
     private static BaseFlowingFluid.Properties quintessence() {
         return new BaseFlowingFluid.Properties(QUINTESSENCE_TYPE, QUINTESSENCE_FLUID, FLOWING_QUINTESSENCE)
@@ -244,6 +249,7 @@ public final class EssenceRegistries {
         output.accept(DOWSING_ROD.get());
         output.accept(QUINTESSENCE_PHIAL.get());
         output.accept(QUINTESSENCE_BUCKET.get());
+        output.accept(SKYROOT_QUINTESSENCE_BUCKET.get());
     }
 
     public static void register(IEventBus modBus) {

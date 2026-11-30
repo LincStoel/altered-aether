@@ -14,7 +14,10 @@
  */
 package com.linc.alteredaether.gametest;
 
+import com.aetherteam.aether.AetherTags;
 import com.aetherteam.aether.block.AetherBlocks;
+import com.aetherteam.aether.item.AetherItems;
+import com.aetherteam.aether.item.miscellaneous.bucket.SkyrootBucketItem;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.essence.EssenceKind;
 import com.linc.alteredaether.essence.EssencePlinthBlockEntity;
@@ -39,7 +42,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.BucketPickup;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -49,7 +57,8 @@ import java.util.Optional;
 
 /**
  * Liquid Quintessence: the stone it sets into against water (by what lies beneath, and nadirite from a source), falling
- * into water, its blessing on whatever is in it, boiling away outside the Aether, and the two ways to fill a bucket.
+ * into water, its blessing on whatever is in it, boiling away outside the Aether, the two ways to fill a bucket, and
+ * the Aether's Skyroot bucket of it.
  */
 @GameTestHolder(AlteredAether.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -144,6 +153,62 @@ public final class QuintessenceTests {
         helper.assertTrue(plinth.output().isEmpty(), "the bucket filled short of its cost");
         plinth.feed(1, EssenceKind.CHANNEL);
         helper.assertTrue(plinth.output().is(EssenceRegistries.QUINTESSENCE_BUCKET.get()),
+                "the plinth's output: " + plinth.output());
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 20)
+    public static void theSkyrootBucketHoldsQuintessenceToo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // picked up from the world, the Aether swaps the iron bucket for ours, as it does for water
+        BlockPos pool = new BlockPos(10, 3, 30);
+        helper.setBlock(pool.below(), Blocks.STONE);
+        helper.setBlock(pool, EssenceRegistries.LIQUID_QUINTESSENCE.get());
+        BlockPos at = helper.absolutePos(pool);
+        ItemStack picked = ((BucketPickup) EssenceRegistries.LIQUID_QUINTESSENCE.get())
+                .pickupBlock(null, level, at, level.getBlockState(at));
+        helper.assertTrue(picked.is(EssenceRegistries.QUINTESSENCE_BUCKET.get()), "picked up " + picked);
+        ItemStack swapped = SkyrootBucketItem.swapBucketType(picked);
+        helper.assertTrue(swapped.is(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()), "swapped to " + swapped);
+        helper.assertTrue(EssenceRegistries.QUINTESSENCE_FLUID.get().defaultFluidState()
+                .is(AetherTags.Fluids.ALLOWED_BUCKET_PICKUP) && EssenceRegistries.FLOWING_QUINTESSENCE.get()
+                .defaultFluidState().is(AetherTags.Fluids.ALLOWED_BUCKET_PICKUP),
+                "a Skyroot bucket may not pick quintessence up");
+        // its fluid handler reads it, and fills an empty Skyroot bucket into it
+        FluidStack held = FluidUtil.getFluidContained(new ItemStack(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()))
+                .orElse(FluidStack.EMPTY);
+        helper.assertTrue(held.is(EssenceRegistries.QUINTESSENCE_FLUID.get()) && held.getAmount() == 1000,
+                "the Skyroot bucket holds " + held.getAmount() + " mB of " + held.getHoverName().getString());
+        IFluidHandlerItem empty = new ItemStack(AetherItems.SKYROOT_BUCKET.get())
+                .getCapability(Capabilities.FluidHandler.ITEM);
+        helper.assertTrue(empty != null, "the empty Skyroot bucket has no fluid handler");
+        helper.assertValueEqual(empty.fill(new FluidStack(EssenceRegistries.QUINTESSENCE_FLUID.get(), 1000),
+                IFluidHandler.FluidAction.EXECUTE), 1000, "the Skyroot bucket filled");
+        helper.assertTrue(empty.getContainer().is(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()),
+                "filled into " + empty.getContainer());
+        // it boils away outside the Aether as well
+        BlockPos dry = helper.absolutePos(new BlockPos(14, 3, 30));
+        ItemStack bucket = new ItemStack(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get());
+        helper.assertTrue(((BucketItem) bucket.getItem()).emptyContents(null, level, dry, null, bucket),
+                "the Skyroot bucket didn't empty");
+        helper.assertBlockNotPresent(EssenceRegistries.LIQUID_QUINTESSENCE.get(), new BlockPos(14, 3, 30));
+        // four phials fill a Skyroot bucket too, giving back the bottles; crafting with it gives the bucket back
+        List<ItemStack> grid = new ArrayList<>(List.of(new ItemStack(AetherItems.SKYROOT_BUCKET.get()),
+                phial(), phial(), phial(), phial(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+        CraftingInput input = CraftingInput.of(3, 3, grid);
+        Optional<RecipeHolder<CraftingRecipe>> recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING,
+                input, level);
+        helper.assertTrue(recipe.isPresent() && recipe.get().value().assemble(input, level.registryAccess())
+                .is(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()), "no Skyroot bucket from four phials");
+        helper.assertTrue(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()
+                .getCraftingRemainingItem(new ItemStack(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()))
+                .is(AetherItems.SKYROOT_BUCKET.get()), "crafting doesn't give the Skyroot bucket back");
+        // and the plinth fills one
+        helper.setBlock(new BlockPos(20, 2, 30), EssenceRegistries.ESSENCE_PLINTH.get());
+        EssencePlinthBlockEntity plinth = (EssencePlinthBlockEntity) helper.getBlockEntity(new BlockPos(20, 2, 30));
+        plinth.insert(new ItemStack(AetherItems.SKYROOT_BUCKET.get()), false);
+        plinth.feed(400_000, EssenceKind.CHANNEL);
+        helper.assertTrue(plinth.output().is(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()),
                 "the plinth's output: " + plinth.output());
         helper.succeed();
     }

@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.gametest;
 
+import com.aetherteam.aether.item.AetherItems;
 import com.linc.alteredaether.essence.EssenceRegistries;
 import com.simibubi.create.content.fluids.spout.FillingBySpout;
 import com.simibubi.create.content.fluids.transfer.GenericItemEmptying;
@@ -33,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Create's spouts and item drains with Liquid Quintessence, as {@link CreateQuintessenceTests} runs it: buckets fill and
- * drain a full bucket, glass bottles fill into phials and phials pour out a quarter bucket each (the
+ * drain a full bucket (iron or Skyroot), glass bottles fill into phials and phials pour out a quarter bucket each (the
  * filling and emptying recipes, so four phials still make a bucket), and an open pipe end outside the Aether boils
  * it away. Names Create's types,
  * so it is only loaded when Create is.
@@ -54,6 +55,14 @@ final class CreateQuintessenceCheck {
         }
         if (failure == null) {
             failure = drain(level, new ItemStack(EssenceRegistries.QUINTESSENCE_PHIAL.get()), 250, Items.GLASS_BOTTLE);
+        }
+        if (failure == null) {
+            failure = fill(level, new ItemStack(AetherItems.SKYROOT_BUCKET.get()), 1000,
+                    new ItemStack(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()));
+        }
+        if (failure == null) {
+            failure = drain(level, new ItemStack(EssenceRegistries.SKYROOT_QUINTESSENCE_BUCKET.get()), 1000,
+                    AetherItems.SKYROOT_BUCKET.get());
         }
         if (failure == null) {
             failure = pipe(helper);

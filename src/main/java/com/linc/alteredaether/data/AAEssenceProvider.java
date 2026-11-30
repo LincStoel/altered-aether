@@ -66,6 +66,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         lang.put(item + "dowsing_rod", "Dowsing Rod");
         lang.put(block + "quintessence", "Liquid Quintessence");
         lang.put(item + "quintessence_bucket", "Quintessence Bucket");
+        lang.put(item + "skyroot_quintessence_bucket", "Skyroot Quintessence Bucket");
         lang.put(tip + "quintessence_bucket", "Pours out only in the Aether; anywhere else it boils away");
         lang.put("effect." + AlteredAether.MOD_ID + ".quintessence", "Quintessence");
         lang.put(tip + "phial.channel", "Drawn from an Essence Channel");
@@ -229,6 +230,8 @@ public final class AAEssenceProvider extends JsonDataProvider {
         infusion("quintessence_phial", "minecraft:glass_bottle", M + "quintessence_phial", 100_000, true);
         // four phials' worth
         infusion("quintessence_bucket", "minecraft:bucket", M + "quintessence_bucket", 400_000, false);
+        infusion("skyroot_quintessence_bucket", "aether:skyroot_bucket", M + "skyroot_quintessence_bucket", 400_000,
+                false);
     }
 
     private void infusion(String name, String input, String output, int cost, boolean keepSource) {
@@ -266,20 +269,12 @@ public final class AAEssenceProvider extends JsonDataProvider {
         bucket.addProperty("fluid", M + "quintessence");
         asset("models/item", AlteredAether.id("quintessence_bucket"), bucket);
 
-        JsonObject json = new JsonObject();
-        json.addProperty("type", "minecraft:crafting_shapeless");
-        json.addProperty("category", "misc");
-        JsonArray ingredients = new JsonArray();
-        ingredients.add(item("minecraft:bucket"));
-        for (int i = 0; i < 4; i++) {
-            ingredients.add(item(M + "quintessence_phial"));
-        }
-        json.add("ingredients", ingredients);
-        JsonObject result = new JsonObject();
-        result.addProperty("id", M + "quintessence_bucket");
-        result.addProperty("count", 1);
-        json.add("result", result);
-        data("recipe", AlteredAether.id("quintessence_bucket"), json);
+        asset("models/item", AlteredAether.id("skyroot_quintessence_bucket"), generated("skyroot_quintessence_bucket"));
+        phialsIntoBucket("minecraft:bucket", "quintessence_bucket");
+        phialsIntoBucket("aether:skyroot_bucket", "skyroot_quintessence_bucket");
+        // the Skyroot bucket picks the fluid up (and the Aether swaps in our Skyroot bucket of it)
+        tag("fluid", ResourceLocation.fromNamespaceAndPath("aether", "allowed_bucket_pickup"), M + "quintessence",
+                M + "flowing_quintessence");
 
         // with Create, a spout fills a bottle with a quarter bucket and an item drain pours a phial back out; buckets
         // fill and drain through the fluid itself (its bucket, and the bucket's fluid handler in EssenceCapabilities)
@@ -315,6 +310,24 @@ public final class AAEssenceProvider extends JsonDataProvider {
         emptyResults.add(poured);
         emptying.add("results", emptyResults);
         data("recipe", AlteredAether.id("create/emptying/quintessence_phial"), emptying, "create");
+    }
+
+    /** An empty {@code bucket} and four phials make {@code filled}; the bottles come back (the phial's remainder). */
+    private void phialsIntoBucket(String bucket, String filled) {
+        JsonObject json = new JsonObject();
+        json.addProperty("type", "minecraft:crafting_shapeless");
+        json.addProperty("category", "misc");
+        JsonArray ingredients = new JsonArray();
+        ingredients.add(item(bucket));
+        for (int i = 0; i < 4; i++) {
+            ingredients.add(item(M + "quintessence_phial"));
+        }
+        json.add("ingredients", ingredients);
+        JsonObject result = new JsonObject();
+        result.addProperty("id", M + filled);
+        result.addProperty("count", 1);
+        json.add("result", result);
+        data("recipe", AlteredAether.id(filled), json);
     }
 
     private void tags() {
