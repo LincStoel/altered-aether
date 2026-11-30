@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Every river in one world, as a pure function of the seed, like {@link BasinField}: at most one to a cell of
- * {@link #CELL}, its spring in the Aether Plateau or a Flower Bowl, planned against the terrain as it is before any
+ * {@link #CELL}, its spring in the Aether Plateau, a Flower Bowl or a Skyroot Meadow, planned against the terrain as it is before any
  * basin or river is cut. The tall Aether's alone.
  *
  * <p>A spring looks round for the two directions nearest an edge or a lake, far enough apart, and sends an arm down
@@ -71,7 +71,7 @@ public final class RiverField {
     private static final double[] STEER_TURNS = {30, -30, 60, -60};
     private static final double STEER_DECAY = 0.92;
     private static final double MAX_BIAS = Math.toRadians(70);
-    private static final int ATTEMPTS = 8, PAIRS = 3, BEARINGS = 16, SCAN = 16, SPRING_GRID = 48;
+    private static final int ATTEMPTS = 10, PAIRS = 3, BEARINGS = 16, SCAN = 16, SPRING_GRID = 48;
     private static final int SCAN_REACH = 220;
     /** Set in a scan's result when the bearing ends at an edge. */
     private static final int EDGE_FLAG = 1 << 20;
@@ -86,7 +86,8 @@ public final class RiverField {
     private static final int GROVE_LOOK = 48;
     private static final long SALT = 0x5DEECE66DL * 0x2545F4914F6CDD1DL;
 
-    static final Set<String> SPRING_BIOMES = Set.of("altered_aether:aether_plateau", "altered_aether:flower_bowl");
+    static final Set<String> SPRING_BIOMES = Set.of("altered_aether:aether_plateau", "altered_aether:flower_bowl",
+            "aether:skyroot_meadow");
     private static final Set<String> GROVE_BIOMES = Set.of("altered_aether:skyroot_cathedral",
             "altered_aether:nurselog_hollow", "altered_aether:shrouded_forest");
 
@@ -270,7 +271,7 @@ public final class RiverField {
             return null;
         }
         // The spring keeps far enough inside its cell that no part of it reaches a neighbouring cell's river. The
-        // plateau and the bowls are a small share of the land, so the cell is looked over on a coarse grid for them
+        // plateau, bowls and meadows are a small share of the land, so the cell is looked over on a coarse grid for them
         // (biomes are cached per quart, and cheap beside any terrain probe) and the spring picked among those spots.
         int jitter = CELL / 2 - REACH;
         List<int[]> spots = new ArrayList<>();
@@ -285,7 +286,9 @@ public final class RiverField {
         if (spots.isEmpty()) {
             return reject("spring_biome");
         }
-        for (int attempt = 0; attempt < ATTEMPTS && !spots.isEmpty(); attempt++) {
+        // Only a spring that gets as far as planning counts against the attempts: the meadows are wide, and many of
+        // their spots are open sky or off the region, cheap to turn down.
+        for (int attempt = 0; attempt < ATTEMPTS && !spots.isEmpty(); ) {
             int[] spot = spots.remove(random.nextInt(spots.size()));
             int x = spot[0] + random.nextInt(SPRING_GRID) - SPRING_GRID / 2;
             int z = spot[1] + random.nextInt(SPRING_GRID) - SPRING_GRID / 2;
@@ -302,8 +305,9 @@ public final class RiverField {
                 reject("spring_no_ground");
                 continue;
             }
-            SPRING.set(probe.biomeAt(x, z).endsWith("plateau") ? "plateau:" : "bowl:");
-            RiverSite site = plan(x, z, ground, BasinField.mix(salt + attempt));
+            String biome = probe.biomeAt(x, z);
+            SPRING.set(biome.endsWith("plateau") ? "plateau:" : biome.endsWith("meadow") ? "meadow:" : "bowl:");
+            RiverSite site = plan(x, z, ground, BasinField.mix(salt + attempt++));
             SPRING.set("");
             if (site != null) {
                 return site;
