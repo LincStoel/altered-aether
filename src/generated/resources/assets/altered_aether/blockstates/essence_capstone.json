@@ -1,22 +1,22 @@
 {
   "variants": {
     "gem=ambrosium": {
-      "model": "altered_aether:block/essence_capstone_ambrosium"
+      "model": "altered_aether:block/essence_capstone_gem"
     },
     "gem=gravitite": {
-      "model": "altered_aether:block/essence_capstone_gravitite"
+      "model": "altered_aether:block/essence_capstone_gem"
     },
     "gem=none": {
-      "model": "altered_aether:block/essence_capstone_none"
+      "model": "altered_aether:block/essence_capstone"
     },
     "gem=other": {
-      "model": "altered_aether:block/essence_capstone_other"
+      "model": "altered_aether:block/essence_capstone_gem"
     },
     "gem=skyjade": {
-      "model": "altered_aether:block/essence_capstone_skyjade"
+      "model": "altered_aether:block/essence_capstone_gem"
     },
     "gem=zanite": {
-      "model": "altered_aether:block/essence_capstone_zanite"
+      "model": "altered_aether:block/essence_capstone_gem"
     }
   }
 }

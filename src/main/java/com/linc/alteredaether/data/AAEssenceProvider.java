@@ -94,24 +94,41 @@ public final class AAEssenceProvider extends JsonDataProvider {
     }
 
     /**
-     * The capstone: smooth celezite with two rings round a gem spot on each side and a frame top and bottom, the top
-     * and bottom faces framed too; each gem has its own side texture.
+     * The capstone: smooth celezite with two rings round a gem socket on each face and a frame top and bottom. An empty
+     * capstone is the plain column; a gemmed one lays {@code essence_capstone_overlay} over every face, tinted by the
+     * block colour handler from {@link CapstoneGem#tint()}.
      */
     private void capstone() {
+        JsonObject plain = new JsonObject();
+        plain.addProperty("parent", "minecraft:block/cube_column");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("side", M + "block/essence_capstone");
+        textures.addProperty("end", M + "block/essence_capstone_end");
+        plain.add("textures", textures);
+        asset("models/block", AlteredAether.id("essence_capstone"), plain);
+
+        JsonObject gemmed = new JsonObject();
+        gemmed.addProperty("parent", "minecraft:block/block");
+        gemmed.addProperty("render_type", "minecraft:cutout");
+        JsonObject gemTextures = new JsonObject();
+        gemTextures.addProperty("particle", M + "block/essence_capstone");
+        gemTextures.addProperty("side", M + "block/essence_capstone");
+        gemTextures.addProperty("end", M + "block/essence_capstone_end");
+        gemTextures.addProperty("overlay", M + "block/essence_capstone_overlay");
+        gemmed.add("textures", gemTextures);
+        JsonArray elements = new JsonArray();
+        elements.add(cube("#side", "#end", false));
+        elements.add(cube("#overlay", "#overlay", true));
+        gemmed.add("elements", elements);
+        asset("models/block", AlteredAether.id("essence_capstone_gem"), gemmed);
+
         JsonObject variants = new JsonObject();
         for (CapstoneGem gem : CapstoneGem.values()) {
-            String name = "essence_capstone_" + gem.getSerializedName();
-            JsonObject model = new JsonObject();
-            model.addProperty("parent", "minecraft:block/cube_column");
-            JsonObject textures = new JsonObject();
-            textures.addProperty("side", M + "block/" + name);
-            textures.addProperty("end", M + "block/essence_capstone_end");
-            model.add("textures", textures);
-            asset("models/block", AlteredAether.id(name), model);
-            variants.add("gem=" + gem.getSerializedName(), modelRef(name));
+            variants.add("gem=" + gem.getSerializedName(),
+                    modelRef(gem == CapstoneGem.NONE ? "essence_capstone" : "essence_capstone_gem"));
         }
         blockstate("essence_capstone", variants);
-        itemFromBlock("essence_capstone", "essence_capstone_none");
+        itemFromBlock("essence_capstone", "essence_capstone");
         blockLoot("essence_capstone");
         JsonObject key = new JsonObject();
         key.add("P", item(M + "polished_celezite"));
@@ -359,6 +376,25 @@ public final class AAEssenceProvider extends JsonDataProvider {
         JsonObject json = new JsonObject();
         json.addProperty("item", id);
         return json;
+    }
+
+    /** A full cube, {@code side} round and {@code end} top and bottom, culled per face; {@code tinted} takes tint 0. */
+    private static JsonObject cube(String side, String end, boolean tinted) {
+        JsonObject element = new JsonObject();
+        element.add("from", numbers(0, 0, 0));
+        element.add("to", numbers(16, 16, 16));
+        JsonObject faces = new JsonObject();
+        for (String face : new String[] {"down", "up", "north", "south", "west", "east"}) {
+            JsonObject f = new JsonObject();
+            f.addProperty("texture", face.equals("up") || face.equals("down") ? end : side);
+            f.addProperty("cullface", face);
+            if (tinted) {
+                f.addProperty("tintindex", 0);
+            }
+            faces.add(face, f);
+        }
+        element.add("faces", faces);
+        return element;
     }
 
     private static JsonObject modelRef(String model) {

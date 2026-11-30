@@ -15,7 +15,9 @@
 package com.linc.alteredaether.client.essence;
 
 import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.essence.CapstoneGem;
 import com.linc.alteredaether.essence.DowsingRodItem;
+import com.linc.alteredaether.essence.EssenceCapstoneBlock;
 import com.linc.alteredaether.essence.EssenceRegistries;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
@@ -23,6 +25,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
 /** The essence sources' renderers, their motes of light, and the Dowsing Rod's glow. */
@@ -32,6 +35,13 @@ public final class EssenceClient {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(EssenceRegistries.ORB_BLOCK_ENTITY.get(), EssenceOrbRenderer::new);
         event.registerBlockEntityRenderer(EssenceRegistries.PLINTH_BLOCK_ENTITY.get(), EssencePlinthRenderer::new);
+    }
+
+    /** A gemmed capstone's overlay takes its gem's colour. */
+    @SubscribeEvent
+    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tintIndex) -> tintIndex == 0
+                ? state.getValue(EssenceCapstoneBlock.GEM).tint() : -1, EssenceRegistries.ESSENCE_CAPSTONE.get());
     }
 
     @SubscribeEvent

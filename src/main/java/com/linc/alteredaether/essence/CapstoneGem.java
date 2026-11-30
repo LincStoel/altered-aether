@@ -19,23 +19,30 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Which gem a capstone holds, for its model: the gem spot on each side takes the gem's colour. Every gem works the
+ * Which gem a capstone holds, for its model: the gem spot on each face is a grey overlay tinted with {@link #tint()}. Every gem works the
  * same; a gem a pack adds to {@code #altered_aether:capstone_gems} shows as {@link #OTHER}.
  */
 public enum CapstoneGem implements StringRepresentable {
-    NONE("none", ""),
-    ZANITE("zanite", "aether:zanite_gemstone"),
-    SKYJADE("skyjade", "deep_aether:skyjade"),
-    GRAVITITE("gravitite", "altered_aether:enchanted_gravitite_ingot"),
-    AMBROSIUM("ambrosium", "aether:ambrosium_shard"),
-    OTHER("other", "");
+    NONE("none", "", 0xFFFFFF),
+    ZANITE("zanite", "aether:zanite_gemstone", 0x7D43D4),
+    SKYJADE("skyjade", "deep_aether:skyjade", 0x45B879),
+    GRAVITITE("gravitite", "altered_aether:enchanted_gravitite_ingot", 0xCB52C9),
+    AMBROSIUM("ambrosium", "aether:ambrosium_shard", 0xFFD445),
+    OTHER("other", "", 0xB8CEF9);
 
     private final String name;
     private final String item;
+    private final int tint;
 
-    CapstoneGem(String name, String item) {
+    CapstoneGem(String name, String item, int tint) {
         this.name = name;
         this.item = item;
+        this.tint = tint;
+    }
+
+    /** The RGB the overlay is multiplied by: the old gem textures' main colour, lifted so the overlay's grey lands on it. */
+    public int tint() {
+        return tint;
     }
 
     /** The model's gem for {@code stack}, already known to be in the gem tag. */
