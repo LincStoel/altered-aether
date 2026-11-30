@@ -279,7 +279,7 @@
   "jade.altered_aether.essence.capstone.partner_empty": "The capstone opposite has no gem",
   "jade.altered_aether.essence.capture": "Circle: %s of 8 capstones",
   "jade.altered_aether.essence.charging": "Charging %s jars",
-  "jade.altered_aether.essence.flow": "Flow: %s Æ/t",
+  "jade.altered_aether.essence.flow": "Flow: %s/%s Æ/t",
   "jade.altered_aether.essence.plinth": "Infusing: %s%%",
   "jade.altered_aether.essence.plinth_jar": "Charging: %s / %s Æ",
   "jade.altered_aether.essence.plinth_working": "Plinth at work",

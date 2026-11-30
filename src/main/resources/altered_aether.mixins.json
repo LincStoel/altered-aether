@@ -39,7 +39,8 @@
     "WorldGenerationContextMixin"
   ],
   "client": [
-    "AetherCloudHeightMixin"
+    "AetherCloudHeightMixin",
+    "GuiOverlayAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

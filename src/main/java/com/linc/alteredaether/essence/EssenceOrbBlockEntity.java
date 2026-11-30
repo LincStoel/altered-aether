@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.essence;
 
+import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.advancement.AAAdvancements;
 import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.electric.AetherJarBlock;
@@ -22,6 +23,7 @@ import com.linc.alteredaether.electric.AetherJarItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -49,6 +51,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * An essence source at work. Every second it looks for its circle: a capstone at each of the eight compass points,
@@ -170,7 +173,27 @@ public class EssenceOrbBlockEntity extends BlockEntity {
 
     /** FE per tick a full circle draws at {@code time}. */
     public double flow(long time) {
-        return (Double.isNaN(fixedFlow) ? kind().flow(grade()) : fixedFlow) * (1 + AACommonConfig.ESSENCE_BREATH.get() * breath(time));
+        return baseFlow() * (1 + AACommonConfig.ESSENCE_BREATH.get() * breath(time));
+    }
+
+    /** FE per tick the circle draws now: the flow at {@code time} times the share its capstones catch. */
+    public double drawn(long time) {
+        return flow(time) * capture();
+    }
+
+    /** The most FE per tick this source can give: a full circle at the top of its breath. */
+    public double peakFlow() {
+        return baseFlow() * (1 + AACommonConfig.ESSENCE_BREATH.get());
+    }
+
+    private double baseFlow() {
+        return Double.isNaN(fixedFlow) ? kind().flow(grade()) : fixedFlow;
+    }
+
+    /** "Flow: now/most Æ/t", for Jade and the dowsing rod. */
+    public static Component flowReadout(double now, double most) {
+        return Component.translatable("jade." + AlteredAether.MOD_ID + ".essence.flow",
+                String.format(Locale.ROOT, "%.1f", now), String.format(Locale.ROOT, "%.1f", most));
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, EssenceOrbBlockEntity orb) {

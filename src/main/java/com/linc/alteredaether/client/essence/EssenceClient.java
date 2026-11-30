@@ -19,6 +19,8 @@ import com.linc.alteredaether.essence.CapstoneGem;
 import com.linc.alteredaether.essence.DowsingRodItem;
 import com.linc.alteredaether.essence.EssenceCapstoneBlock;
 import com.linc.alteredaether.essence.EssenceRegistries;
+import com.linc.alteredaether.mixin.GuiOverlayAccessor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -54,6 +56,11 @@ public final class EssenceClient {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        DowsingRodItem.readout = line -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.gui.setOverlayMessage(line, false);
+            ((GuiOverlayAccessor) mc.gui).altered_aether$setOverlayMessageTime(20);
+        };
         event.enqueueWork(() -> ItemProperties.register(EssenceRegistries.DOWSING_ROD.get(), AlteredAether.id("glow"),
                 (stack, level, entity, seed) -> DowsingRodItem.glow(stack, entity,
                         level != null ? level.getGameTime() : entity != null ? entity.level().getGameTime() : 0)));

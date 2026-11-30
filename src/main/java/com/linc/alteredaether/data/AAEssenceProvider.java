@@ -76,7 +76,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         lang.put(tip + "essence_capstone", "Set level with an essence source, 3 to 6 blocks out; needs a gem, and a partner opposite with the same gem at the same distance");
         lang.put(tip + "essence_plinth", "Set below an essence source: charges Aether Jars and infuses items");
         lang.put(tip + "dowsing_rod", "Glows icy blue when pointed at the nearest essence source");
-        lang.put(jade + "essence.flow", "Flow: %s Æ/t");
+        lang.put(jade + "essence.flow", "Flow: %s/%s Æ/t");
         lang.put(jade + "essence.capture", "Circle: %s of 8 capstones");
         lang.put(jade + "essence.charging", "Charging %s jars");
         lang.put(jade + "essence.plinth_working", "Plinth at work");

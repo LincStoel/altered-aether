@@ -68,7 +68,8 @@ final class EssenceJade {
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
             if (accessor.getBlockEntity() instanceof EssenceOrbBlockEntity orb && orb.getLevel() != null) {
-                data.putDouble("aa_flow", orb.flow(orb.getLevel().getGameTime()) * orb.capture());
+                data.putDouble("aa_flow", orb.drawn(orb.getLevel().getGameTime()));
+                data.putDouble("aa_peak", orb.peakFlow());
                 data.putInt("aa_gems", Integer.bitCount(orb.pairedGems()));
                 data.putInt("aa_charging", orb.charging().size());
                 data.putBoolean("aa_plinth", orb.plinthActive());
@@ -81,8 +82,7 @@ final class EssenceJade {
             if (!data.contains("aa_flow")) {
                 return;
             }
-            tooltip.add(Component.translatable(KEY + "flow", String.format(java.util.Locale.ROOT, "%.1f",
-                    data.getDouble("aa_flow"))));
+            tooltip.add(EssenceOrbBlockEntity.flowReadout(data.getDouble("aa_flow"), data.getDouble("aa_peak")));
             tooltip.add(Component.translatable(KEY + "capture", data.getInt("aa_gems")));
             if (data.getInt("aa_charging") > 0) {
                 tooltip.add(Component.translatable(KEY + "charging", data.getInt("aa_charging")));
