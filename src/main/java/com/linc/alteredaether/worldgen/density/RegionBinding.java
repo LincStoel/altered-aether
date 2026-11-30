@@ -142,6 +142,16 @@ public final class RegionBinding {
                 HighlandsMarker marker = (HighlandsMarker) TerrainProbe.columnMemo(highlands.getFirst());
                 EssenceField.put(level.dimension(), new EssenceField(level.getSeed(), marker.footprint(),
                         marker.presence(), marker.top(), BasinField.get(level.dimension())));
+                // The creeks: their islets grown by the atoll function over the Highlands, their water carved with
+                // the basins.
+                if (!atolls.isEmpty() && !carves.isEmpty()) {
+                    com.linc.alteredaether.worldgen.basin.CreekField creeks =
+                            new com.linc.alteredaether.worldgen.basin.CreekField(level.getSeed(), marker.footprint(),
+                                    marker.presence(), marker.top(), BasinField.get(level.dimension()));
+                    atolls.forEach(a -> a.binding().bindCreeks(creeks));
+                    carves.forEach(c -> c.binding().bindCreeks(creeks));
+                    com.linc.alteredaether.worldgen.basin.CreekField.put(level.dimension(), creeks);
+                }
             }
         } else {
             AlteredAether.LOGGER.warn("{} uses Altered Aether's region mask but its biome source has no TerraBlender "
@@ -258,6 +268,7 @@ public final class RegionBinding {
             com.linc.alteredaether.worldgen.landmark.StackField.put(level.dimension(), null);
             BasinField.put(level.dimension(), null);
             RiverField.put(level.dimension(), null);
+            com.linc.alteredaether.worldgen.basin.CreekField.put(level.dimension(), null);
             LandmarkField.put(level.dimension(), null);
             GroveField.put(level.dimension(), null);
             SkirtField.put(level.dimension(), null);

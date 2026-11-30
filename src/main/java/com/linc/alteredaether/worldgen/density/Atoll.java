@@ -72,7 +72,10 @@ public final class Atoll implements DensityFunction {
         if (field == null) {
             return density;
         }
-        return field.atollDensity(context.blockX(), context.blockY(), context.blockZ(), density);
+        density = field.atollDensity(context.blockX(), context.blockY(), context.blockZ(), density);
+        // The Highlands' creeks grow their islets here too.
+        var creeks = binding.creeks();
+        return creeks == null ? density : creeks.density(context.blockX(), context.blockY(), context.blockZ(), density);
     }
 
     @Override

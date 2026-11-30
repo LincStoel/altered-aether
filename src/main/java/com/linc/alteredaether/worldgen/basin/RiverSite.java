@@ -34,12 +34,25 @@ import java.util.List;
 public final class RiverSite {
     /** Blocks the cut bank recedes per block of height. */
     public static final double BANK_SLOPE = 1.2;
-    /** How high over the water the carve reaches: past the deepest gorge the plan allows. */
+    /** How high over the water a river's carve reaches: past the deepest gorge the plan allows. */
     public static final int CUT_ABOVE = RiverProfile.MAX_GORGE + 4;
-    /** The furthest outside its water a river's carve reaches. */
-    public static final int CONE = (int) Math.ceil(BANK_SLOPE * CUT_ABOVE) + 1;
-    /** No carve reaches past this height: the floor of the Highlands. */
+    /** No river's carve reaches past this height: the floor of the Highlands. */
     private static final int CEILING = 139;
+
+    /**
+     * How a site is cut and dressed: how high over its water the carve reaches and the height it never passes; a plain
+     * site (a Highlands creek) has grass to the water and only seagrass; {@code fountain}, if over 0, is how high over
+     * the spring pool's middle a source hangs, pouring a thin column of water back into it.
+     */
+    public record Style(int cutAbove, int ceiling, boolean plain, int fountain) {
+        /** The furthest outside its water the carve reaches. */
+        public int cone() {
+            return (int) Math.ceil(BANK_SLOPE * cutAbove) + 1;
+        }
+    }
+
+    /** A river's style: a deep cut, under the Highlands, dressed in full. */
+    public static final Style RIVER = new Style(CUT_ABOVE, CEILING, false, 0);
 
     public enum End {
         /** Runs out over an island's edge and falls free. */
@@ -178,8 +191,16 @@ public final class RiverSite {
     /** Per chunk, the pieces of river that can reach into it: {@code arm << 16 | segment}, or {@code -1 - pool}. */
     private final Long2ObjectOpenHashMap<int[]> buckets = new Long2ObjectOpenHashMap<>();
     private final Pool[] pools;
+    private final Style style;
+    private final int cone;
 
     RiverSite(int x, int z, long salt, Arm[] arms, Pool spring) {
+        this(x, z, salt, arms, spring, RIVER);
+    }
+
+    RiverSite(int x, int z, long salt, Arm[] arms, Pool spring, Style style) {
+        this.style = style;
+        this.cone = style.cone();
         this.x = x;
         this.z = z;
         this.salt = salt;
@@ -198,7 +219,7 @@ public final class RiverSite {
         for (int a = 0; a < arms.length; a++) {
             Arm arm = arms[a];
             for (int j = 0; j + 1 < arm.x.length; j++) {
-                double reach = Math.max(arm.half[j], arm.half[j + 1]) + CONE + 1;
+                double reach = Math.max(arm.half[j], arm.half[j + 1]) + cone + 1;
                 double minX = Math.min(arm.x[j], arm.x[j + 1]) - reach, maxX = Math.max(arm.x[j], arm.x[j + 1]) + reach;
                 double minZ = Math.min(arm.z[j], arm.z[j + 1]) - reach, maxZ = Math.max(arm.z[j], arm.z[j + 1]) + reach;
                 add(lists, minX, minZ, maxX, maxZ, a << 16 | j);
@@ -207,7 +228,7 @@ public final class RiverSite {
         }
         for (int p = 0; p < pools.length; p++) {
             Pool pool = pools[p];
-            double reach = pool.radius * BasinSite.MAX_WOBBLE + CONE + 1;
+            double reach = pool.radius * BasinSite.MAX_WOBBLE + cone + 1;
             add(lists, pool.x - reach, pool.z - reach, pool.x + reach, pool.z + reach, -1 - p);
             far = Math.max(far, Math.hypot(pool.x - x, pool.z - z) + reach);
         }
@@ -238,6 +259,10 @@ public final class RiverSite {
 
     public long salt() {
         return salt;
+    }
+
+    public Style style() {
+        return style;
     }
 
     /** The spring's water level: the highest the river's water stands. */
@@ -310,7 +335,7 @@ public final class RiverSite {
                 bestT = t;
             }
         }
-        if (best >= CONE) {
+        if (best >= cone) {
             return false;
         }
         out.edge = best;
@@ -337,7 +362,7 @@ public final class RiverSite {
             out.pool = false;
             out.levee = arm.levee[k];
         }
-        out.hi = Math.min(CEILING, out.level + CUT_ABOVE);
+        out.hi = Math.min(style.ceiling(), out.level + style.cutAbove());
         if (best < 0) {
             out.wet = true;
             double a = Math.max(0, Math.min(1, out.across));

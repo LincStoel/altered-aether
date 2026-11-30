@@ -17,7 +17,6 @@ package com.linc.alteredaether.worldgen.feature;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.basin.BasinSite;
 import com.linc.alteredaether.worldgen.basin.BasinType;
-import com.linc.alteredaether.worldgen.basin.RiverField;
 import com.linc.alteredaether.worldgen.basin.RiverSite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -84,11 +83,7 @@ public final class BasinSealFeature extends Feature<NoneFeatureConfiguration> {
      * to its level is, which also closes the odd low bank the water would have run over.
      */
     private static boolean rivers(WorldGenLevel level, ChunkPos chunk, BlockPos.MutableBlockPos pos) {
-        RiverField field = RiverField.get(level.getLevel().dimension());
-        if (field == null) {
-            return false;
-        }
-        List<RiverSite> rivers = field.riversInChunk(chunk.x, chunk.z);
+        List<RiverSite> rivers = RiverFillFeature.riversInChunk(level, chunk);
         if (rivers.isEmpty()) {
             return false;
         }

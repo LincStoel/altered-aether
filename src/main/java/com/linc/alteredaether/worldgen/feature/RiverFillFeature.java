@@ -81,12 +81,8 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
-        RiverField field = RiverField.get(level.getLevel().dimension());
-        if (field == null) {
-            return false;
-        }
         ChunkPos chunk = new ChunkPos(context.origin());
-        List<RiverSite> rivers = field.riversInChunk(chunk.x, chunk.z);
+        List<RiverSite> rivers = riversInChunk(level, chunk);
         if (rivers.isEmpty()) {
             return false;
         }
@@ -113,9 +109,28 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
             placed |= boulders(level, chunk, rivers, palette);
+            placed |= fountains(level, chunk, rivers);
         }
         FeatureStats.timed("river_fill", System.nanoTime() - start);
         return placed;
+    }
+
+    /** The rivers and the Highlands' creeks reaching into a chunk. */
+    public static List<RiverSite> riversInChunk(WorldGenLevel level, ChunkPos chunk) {
+        RiverField rivers = RiverField.get(level.getLevel().dimension());
+        com.linc.alteredaether.worldgen.basin.CreekField creeks =
+                com.linc.alteredaether.worldgen.basin.CreekField.get(level.getLevel().dimension());
+        if (rivers == null && creeks == null) {
+            return List.of();
+        }
+        List<RiverSite> found = new java.util.ArrayList<>(1);
+        if (rivers != null) {
+            found.addAll(rivers.riversInChunk(chunk.x, chunk.z));
+        }
+        if (creeks != null) {
+            found.addAll(creeks.riversInChunk(chunk.x, chunk.z));
+        }
+        return found;
     }
 
     // ------------------------------------------------------------------------------------------------ plan --
@@ -124,7 +139,8 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
     private static final class Plan {
         static final int SIZE = 18;
         final boolean[] touched = new boolean[SIZE * SIZE], wet = new boolean[SIZE * SIZE],
-                holds = new boolean[SIZE * SIZE], still = new boolean[SIZE * SIZE], levee = new boolean[SIZE * SIZE];
+                holds = new boolean[SIZE * SIZE], still = new boolean[SIZE * SIZE], levee = new boolean[SIZE * SIZE],
+                plain = new boolean[SIZE * SIZE];
         final int[] level = new int[SIZE * SIZE], bed = new int[SIZE * SIZE];
         final double[] edge = new double[SIZE * SIZE], depth = new double[SIZE * SIZE], across = new double[SIZE * SIZE],
                 half = new double[SIZE * SIZE];
@@ -149,6 +165,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
                             half[i] = column.half;
                             still[i] = column.still;
                             levee[i] = column.levee;
+                            plain[i] = river.style().plain();
                             break;
                         }
                     }
@@ -191,10 +208,12 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
         }
         // The bed: mud over the soil and stone it was cut into.
         BlockState ground = level.getBlockState(pos.set(x, bed, z));
+        // A creek's is plain earth.
+        BlockState bedding = plan.plain[i] ? palette.dirt : palette.mud;
         if (soil(ground) || stone(ground)) {
-            level.setBlock(pos, palette.mud, Block.UPDATE_CLIENTS);
+            level.setBlock(pos, bedding, Block.UPDATE_CLIENTS);
             if (soil(level.getBlockState(pos.set(x, bed - 1, z)))) {
-                level.setBlock(pos, palette.mud, Block.UPDATE_CLIENTS);
+                level.setBlock(pos, bedding, Block.UPDATE_CLIENTS);
             }
         }
         // Wake the water wherever it stands beside open air that nothing will fill: over a fall, past the edge, or
@@ -228,7 +247,8 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
         }
         double meadow = basins == null ? 0 : basins.noise(MEADOW_SALT, x, z, 7);
         float roll = random.nextFloat();
-        if (depth >= 7 && plan.half[i] >= 6 && plan.across[i] < 0.34 && roll < 0.08f) {
+        boolean plain = plan.plain[i];
+        if (!plain && depth >= 7 && plan.half[i] >= 6 && plan.across[i] < 0.34 && roll < 0.08f) {
             int height = 2 + random.nextInt(depth - 3);
             for (int k = 1; k < height; k++) {
                 level.setBlock(pos.set(x, floor + k, z), Blocks.KELP_PLANT.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -245,7 +265,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(pos.set(x, floor + 1, z), Blocks.SEAGRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         // Lily pads float in patches on still, open water, never over ice or a fall.
-        if (!frozen && plan.still[i] && plan.across[i] < 0.85
+        if (!plain && !frozen && plan.still[i] && plan.across[i] < 0.85
                 && (basins == null ? 1 : basins.noise(LILY_SALT, x, z, 9)) > 0.35 && random.nextFloat() < 0.18f
                 && level.getBlockState(pos.set(x, surface + 1, z)).isAir()) {
             level.setBlock(pos, Blocks.LILY_PAD.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -294,7 +314,8 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
             return placed;
         }
         double patch = basins == null ? 0 : basins.noise(SHORE_SALT + 1, x, z, 4);
-        boolean mud = edge < 1.2 ? patch > -0.6 : patch > 0.1 + 0.25 * (edge - 1.2);
+        // A creek's grass runs right down to the water.
+        boolean mud = !plan.plain[i] && (edge < 1.2 ? patch > -0.6 : patch > 0.1 + 0.25 * (edge - 1.2));
         // In the cold the snow keeps the shore, but for the mud at the water's edge.
         if (!mud && cold(level.getBiome(pos.set(x, top, z)))) {
             return placed;
@@ -322,6 +343,9 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
         double minX = chunk.getMinBlockX() - 12, maxX = chunk.getMaxBlockX() + 12;
         double minZ = chunk.getMinBlockZ() - 12, maxZ = chunk.getMaxBlockZ() + 12;
         for (RiverSite river : rivers) {
+            if (river.style().plain()) {
+                continue;
+            }
             List<RiverSite.Arm> arms = river.arms();
             for (int a = 0; a < arms.size(); a++) {
                 RiverSite.Arm arm = arms.get(a);
@@ -350,6 +374,38 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
                             sylicite ? "river_sylicite" : "river_boulder");
                 }
             }
+        }
+        return placed;
+    }
+
+    /**
+     * A creek pond's fountain: a single source hanging over the pond's middle, pouring a thin column of water straight
+     * down into it. A source with open air under it only flows down, so the column stays one block across.
+     */
+    private static boolean fountains(WorldGenLevel level, ChunkPos chunk, List<RiverSite> rivers) {
+        boolean placed = false;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (RiverSite river : rivers) {
+            int height = river.style().fountain();
+            RiverSite.Pool pond = river.spring();
+            if (height <= 0 || pond.x() >> 4 != chunk.x || pond.z() >> 4 != chunk.z) {
+                continue;
+            }
+            if (!level.getBlockState(pos.set(pond.x(), pond.level(), pond.z())).is(Blocks.WATER)) {
+                continue;
+            }
+            boolean clear = true;
+            for (int y = pond.level() + 1; y <= pond.level() + height; y++) {
+                clear &= level.getBlockState(pos.set(pond.x(), y, pond.z())).isAir();
+            }
+            if (!clear) {
+                continue;
+            }
+            level.setBlock(pos.set(pond.x(), pond.level() + height, pond.z()), Blocks.WATER.defaultBlockState(),
+                    Block.UPDATE_CLIENTS);
+            level.scheduleTick(pos, Fluids.WATER, 0);
+            FeatureStats.placed("creek_fountain");
+            placed = true;
         }
         return placed;
     }

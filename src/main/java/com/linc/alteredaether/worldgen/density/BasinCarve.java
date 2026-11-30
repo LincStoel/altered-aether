@@ -47,6 +47,7 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
     public static final class Binding {
         private volatile BasinField field;
         private volatile RiverField rivers;
+        private volatile com.linc.alteredaether.worldgen.basin.CreekField creeks;
 
         public void bind(BasinField field) {
             this.field = field;
@@ -57,8 +58,18 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
             this.rivers = rivers;
         }
 
+        /** The Highlands' creeks: their land is grown by the atoll function, their water carved here. */
+        public void bindCreeks(com.linc.alteredaether.worldgen.basin.CreekField creeks) {
+            this.creeks = creeks;
+        }
+
         BasinField field() {
             return field;
+        }
+
+        @org.jetbrains.annotations.Nullable
+        com.linc.alteredaether.worldgen.basin.CreekField creeks() {
+            return creeks;
         }
     }
 
@@ -108,7 +119,7 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
                 return Double.MAX_VALUE;
             }
             int x = context.blockX(), y = context.blockY(), z = context.blockZ();
-            return carved(field, binding.rivers, x, y, z) ? -1 : Double.MAX_VALUE;
+            return carved(field, binding.rivers, binding.creeks, x, y, z) ? -1 : Double.MAX_VALUE;
         }
 
         @Override
@@ -189,11 +200,12 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
             return density;
         }
         int x = context.blockX(), y = context.blockY(), z = context.blockZ();
-        return carved(field, binding.rivers, x, y, z) ? -1 : density;
+        return carved(field, binding.rivers, binding.creeks, x, y, z) ? -1 : density;
     }
 
-    private static boolean carved(BasinField field, RiverField rivers, int x, int y, int z) {
-        Column column = columnAt(field, rivers, x, z);
+    private static boolean carved(BasinField field, RiverField rivers,
+                                  com.linc.alteredaether.worldgen.basin.CreekField creeks, int x, int y, int z) {
+        Column column = columnAt(field, rivers, creeks, x, z);
         if (column.lake || column.river) {
             int i = (x & 15) << 4 | (z & 15);
             if (column.lake && y > column.lo[i] && y <= column.hi[i]) {
@@ -211,7 +223,8 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
         return false;
     }
 
-    private static Column columnAt(BasinField field, RiverField rivers, int x, int z) {
+    private static Column columnAt(BasinField field, RiverField rivers,
+                                   com.linc.alteredaether.worldgen.basin.CreekField creeks, int x, int z) {
         Column column = COLUMN.get();
         int chunkX = x >> 4, chunkZ = z >> 4;
         if (column.field.get() != field || column.x != chunkX || column.z != chunkZ) {
@@ -230,8 +243,14 @@ public final class BasinCarve implements DensityFunctions.TwoArgumentSimpleFunct
             column.sites = sites.isEmpty() ? NONE : sites.toArray(BasinSite[]::new);
             column.lake = lake != null;
             column.river = false;
-            if (rivers != null) {
-                List<RiverSite> found = rivers.riversInChunk(chunkX, chunkZ);
+            if (rivers != null || creeks != null) {
+                List<RiverSite> found = new java.util.ArrayList<>(1);
+                if (rivers != null) {
+                    found.addAll(rivers.riversInChunk(chunkX, chunkZ));
+                }
+                if (creeks != null) {
+                    found.addAll(creeks.riversInChunk(chunkX, chunkZ));
+                }
                 if (!found.isEmpty()) {
                     column.river = true;
                     RiverSite.Column sample = new RiverSite.Column();

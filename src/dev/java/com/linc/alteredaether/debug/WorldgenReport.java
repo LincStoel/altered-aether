@@ -316,6 +316,29 @@ public final class WorldgenReport {
                             .unwrapKey().map(k -> k.location().toString()).orElse("?"), arms));
         }
         lines.add("  ends: " + ends);
+        com.linc.alteredaether.worldgen.basin.CreekField creeks =
+                com.linc.alteredaether.worldgen.basin.CreekField.get(level.dimension());
+        if (creeks == null) {
+            lines.add("Creeks: no creek field in this world");
+            return;
+        }
+        int creekCells = 0, fountains = 0;
+        List<com.linc.alteredaether.worldgen.basin.CreekSite> sites = new ArrayList<>();
+        int cc = creeks.cell();
+        for (int cx = Math.floorDiv(originX - radius, cc); cx <= Math.floorDiv(originX + radius, cc); cx++) {
+            for (int cz = Math.floorDiv(originZ - radius, cc); cz <= Math.floorDiv(originZ + radius, cc); cz++) {
+                creekCells++;
+                creeks.creekInCell(cx, cz).ifPresent(sites::add);
+            }
+        }
+        for (var creek : sites) {
+            fountains += creek.fountain() > 0 ? 1 : 0;
+        }
+        lines.add(String.format("Creeks: %d in %d cells, %d with fountains; stream length avg %.0f; rejected %s",
+                sites.size(), creekCells, fountains,
+                sites.stream().mapToDouble(c -> c.streamLength()).average().orElse(0), creeks.rejections()));
+        sites.stream().limit(5).forEach(c -> lines.add(String.format("  pond %d,%d level %d radius %.1f stream %.0f",
+                c.x(), c.z(), c.level(), c.pondRadius(), c.streamLength())));
     }
 
     /**

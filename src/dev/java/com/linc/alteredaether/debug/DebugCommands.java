@@ -698,6 +698,32 @@ public final class DebugCommands {
                 }
                 AlteredAether.LOGGER.info("Worldgen benchmark: centred on a river's spring at {}, level {}:{}",
                         origin.toShortString(), found.springLevel(), arms);
+            } else if (biome != null && (biome.equals("creek") || biome.equals("creek:fountain"))) {
+                // The nearest Highlands creek's pond, searched outward ring by ring over the creek grid.
+                com.linc.alteredaether.worldgen.basin.CreekField field =
+                        com.linc.alteredaether.worldgen.basin.CreekField.get(THE_AETHER);
+                int cell = field == null ? 1 : field.cell();
+                int ox = Math.floorDiv(origin.getX(), cell), oz = Math.floorDiv(origin.getZ(), cell);
+                com.linc.alteredaether.worldgen.basin.CreekSite found = null;
+                for (int r = 0; r < 20 && field != null && found == null; r++) {
+                    for (int cx = ox - r; cx <= ox + r && found == null; cx++) {
+                        for (int cz = oz - r; cz <= oz + r && found == null; cz++) {
+                            if (Math.max(Math.abs(cx - ox), Math.abs(cz - oz)) == r) {
+                                found = field.creekInCell(cx, cz)
+                                        .filter(c -> !biome.endsWith(":fountain") || c.fountain() > 0).orElse(null);
+                            }
+                        }
+                    }
+                }
+                if (found == null) {
+                    AlteredAether.LOGGER.error("Worldgen benchmark: no creek found");
+                    return;
+                }
+                origin = new BlockPos(found.x(), 64, found.z());
+                AlteredAether.LOGGER.info("Worldgen benchmark: centred on a creek's pond at {}, level {}, pond radius "
+                                + "{}, stream {} long, fountain {}", origin.toShortString(), found.level(),
+                        String.format("%.1f", found.pondRadius()), String.format("%.0f", found.streamLength()),
+                        found.fountain());
             } else if (biome != null && biome.equals("skirt")) {
                 // The nearest rim of a skirted islet.
                 SkirtField field = SkirtField.get(THE_AETHER);
@@ -1092,17 +1118,12 @@ public final class DebugCommands {
      * water beside a river column, over a fall or a spill, or a leak over a low bank), ice, lily pads and kelp.
      */
     private static void riverTally(ServerLevel level, List<ChunkPos> positions) {
-        com.linc.alteredaether.worldgen.basin.RiverField field =
-                com.linc.alteredaether.worldgen.basin.RiverField.get(level.dimension());
-        if (field == null) {
-            return;
-        }
         int sources = 0, flowing = 0, outside = 0, ice = 0, lily = 0, kelp = 0, dryChannel = 0;
         com.linc.alteredaether.worldgen.basin.RiverSite.Column column =
                 new com.linc.alteredaether.worldgen.basin.RiverSite.Column();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (ChunkPos chunk : positions) {
-            var rivers = field.riversInChunk(chunk.x, chunk.z);
+            var rivers = com.linc.alteredaether.worldgen.feature.RiverFillFeature.riversInChunk(level, chunk);
             if (rivers.isEmpty()) {
                 continue;
             }
