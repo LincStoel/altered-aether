@@ -1,0 +1,110 @@
+/*
+ * Altered Aether
+ * Copyright (C) 2026 Linc Stoel
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If not, see
+ * <https://www.gnu.org/licenses/>.
+ */
+package com.linc.alteredaether.config;
+
+import com.linc.alteredaether.AlteredAether;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec.DoubleValue;
+import net.neoforged.neoforge.common.ModConfigSpec.IntValue;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+/**
+ * Gameplay settings a client needs to agree with the server on. NeoForge keeps this file per world
+ * ({@code serverconfig/altered_aether-server.toml}) and sends it to every player who joins, so the server's values are
+ * the ones in force; the common config isn't sent, so a value the client reads there would be the player's own.
+ *
+ * <p>Read these through {@link #get}: a client sitting in the menus has no server config loaded yet.
+ */
+@EventBusSubscriber(modid = AlteredAether.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+public final class AAServerConfig {
+    public static final ModConfigSpec SPEC;
+
+    public static final IntValue GOLEM_MAX_NETWORK;
+    public static final DoubleValue STATIC_BOOTS_FALL;
+    public static final DoubleValue STATIC_BOOTS_JUMP;
+    public static final DoubleValue STATIC_BOOTS_KNOCKBACK;
+    public static final IntValue DOWSING_RANGE;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.comment("Gravitite golems.").push("gravitite_golem");
+        GOLEM_MAX_NETWORK = b.comment("Most golems one network can hold. A golem that would take a network past this",
+                        "rests until there is room.")
+                .defineInRange("max_network_golems", 6, 1, 16);
+        b.pop();
+
+        b.comment("The Static Boots.").push("electricity");
+        STATIC_BOOTS_FALL = b.comment("How much faster a wearer of Static Boots sinks through the air, gliders included.")
+                .defineInRange("static_boots_fall", 1.25, 1.0, 10.0);
+        STATIC_BOOTS_JUMP = b.comment("Share of a boosted jump's height Static Boots allow; never below a plain jump.")
+                .defineInRange("static_boots_jump", 0.5, 0.0, 1.0);
+        STATIC_BOOTS_KNOCKBACK = b.comment("Knockback resistance Static Boots give.")
+                .defineInRange("static_boots_knockback", 0.5, 0.0, 1.0);
+        b.pop();
+
+        b.comment("Essence sources.").push("essence");
+        DOWSING_RANGE = b.comment("Blocks a Dowsing Rod reaches for an Essence Channel or Wellspring.")
+                .defineInRange("dowsing_range", 256, 16, 4_096);
+        b.pop();
+        SPEC = b.build();
+    }
+
+    /** The value in force, or its default while no world's config is loaded (a client in the menus). */
+    public static int get(IntValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    /** The value in force, or its default while no world's config is loaded (a client in the menus). */
+    public static double get(DoubleValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    /**
+     * These settings used to live in the common config. When a world's server config is first made, a value set there
+     * (anything but its default) carries over, so an upgrade keeps it.
+     */
+    @SubscribeEvent
+    public static void onLoad(ModConfigEvent.Loading event) {
+        // only the server carries values over: a client loading the copy a server sent must keep the server's values
+        if (event.getConfig().getSpec() != SPEC || !AACommonConfig.SPEC.isLoaded()
+                || ServerLifecycleHooks.getCurrentServer() == null) {
+            return;
+        }
+        boolean moved = carry(AACommonConfig.LEGACY_GOLEM_MAX_NETWORK, GOLEM_MAX_NETWORK)
+                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_FALL, STATIC_BOOTS_FALL)
+                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_JUMP, STATIC_BOOTS_JUMP)
+                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_KNOCKBACK, STATIC_BOOTS_KNOCKBACK)
+                | carry(AACommonConfig.LEGACY_DOWSING_RANGE, DOWSING_RANGE);
+        if (moved) {
+            SPEC.save();
+            AlteredAether.LOGGER.info("Carried settings from altered_aether-common.toml into this world's server config");
+        }
+    }
+
+    private static <T> boolean carry(ModConfigSpec.ConfigValue<T> legacy, ModConfigSpec.ConfigValue<T> now) {
+        T old = legacy.get();
+        if (old.equals(legacy.getDefault()) || !now.get().equals(now.getDefault())) {
+            return false;
+        }
+        now.set(old);
+        return true;
+    }
+
+    private AAServerConfig() {
+    }
+}

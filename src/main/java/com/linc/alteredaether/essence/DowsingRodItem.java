@@ -15,7 +15,7 @@
 package com.linc.alteredaether.essence;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
@@ -54,7 +54,7 @@ public class DowsingRodItem extends Item {
         if (holder.getMainHandItem() != stack && holder.getOffhandItem() != stack) {
             return;
         }
-        BlockPos target = EssenceSites.nearest(server, entity.blockPosition(), AACommonConfig.DOWSING_RANGE.get())
+        BlockPos target = EssenceSites.nearest(server, entity.blockPosition(), AAServerConfig.get(AAServerConfig.DOWSING_RANGE))
                 .orElse(null);
         if (!Objects.equals(target, stack.get(EssenceRegistries.DOWSING_TARGET.get()))) {
             if (target == null) {
@@ -90,7 +90,7 @@ public class DowsingRodItem extends Item {
         double toward = Math.toDegrees(Math.atan2(-dx, dz));
         double off = Math.abs(Mth.wrapDegrees(toward - holder.getYRot()));
         double aim = distance < 2 ? 1 : 1 - off / 180.0;
-        double near = Mth.clamp(1 - distance / AACommonConfig.DOWSING_RANGE.get(), 0, 1);
+        double near = Mth.clamp(1 - distance / AAServerConfig.get(AAServerConfig.DOWSING_RANGE), 0, 1);
         double speed = 0.05 + near * 0.6;
         double twitch = 0.8 + 0.2 * Math.sin(time * speed);
         return (float) Mth.clamp(aim * twitch, 0, 1);

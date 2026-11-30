@@ -142,7 +142,7 @@ public final class AAJadePlugin implements IWailaPlugin {
             GolemSorter.Report report = GolemSorter.report(level, net);
             tag.putString("status", golem.isRefused() ? "refused" : golem.isPaused() ? "paused" : !golem.isSeated() ? "moving"
                     : report.status().name().toLowerCase());
-            tag.putInt("cap", com.linc.alteredaether.config.AACommonConfig.GOLEM_MAX_NETWORK.get());
+            tag.putInt("cap", com.linc.alteredaether.config.AAServerConfig.get(com.linc.alteredaether.config.AAServerConfig.GOLEM_MAX_NETWORK));
             tag.putInt("blocked", report.blocked());
             tag.putInt("moves", report.movesLeft());
             tag.putInt("unplaced", report.unplaced());

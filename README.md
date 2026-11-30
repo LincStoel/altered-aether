@@ -360,7 +360,7 @@ on cold aerclouds.
 - `[spawns]`: per added mob: on or off, `aether_exclusive`, weight, group size and spawn cost.
 - `[climate]`: the biome temperature fix.
 - `[storms]`: everything about the Tempest storms.
-- `[gravitite_golem]`: reach, golems per network, links per golem, how many slots a network reads, flight time,
+- `[gravitite_golem]`: reach, links per golem, how many slots a network reads, flight time,
   items in the air at once, how often storage is checked, the push when struck, healing and how far a golem can be
   sent; for tidy mode, the share of a chest a family must fill to get its own (`min_group_fill`), the fewest stacks
   worth a drawer (`bulk_min_stacks`) and which mods count as the Aether (`aether_namespaces`).
@@ -373,6 +373,11 @@ on cold aerclouds.
 - `[compat]`: one switch per optional mod, the Beyond Parity campfire swap, and `disable_overworld_archwood`.
 - `[fixes]`: `defer_stuck_unloads`, the fix for chunks that stop loading after a long teleport or a change of
   dimension until you relog.
+
+`serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
+server on, which the server sends to everyone who joins. Golems per network, the Static Boots' fall, jump and
+knockback, and the Dowsing Rod's reach. A value set for these in the common config before they moved there carries
+over into a new world's file.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long

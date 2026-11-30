@@ -15,7 +15,7 @@
 package com.linc.alteredaether.electric;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import io.wispforest.accessories.api.AccessoriesAPI;
 import io.wispforest.accessories.api.AccessoriesCapability;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,7 +66,7 @@ public final class StaticBoots {
         }
         Vec3 motion = entity.getDeltaMovement();
         double plain = entity.getAttributeBaseValue(Attributes.JUMP_STRENGTH) * blockJumpFactor(entity);
-        double speed = jumpSpeed(motion.y, plain, AACommonConfig.STATIC_BOOTS_JUMP.get());
+        double speed = jumpSpeed(motion.y, plain, AAServerConfig.get(AAServerConfig.STATIC_BOOTS_JUMP));
         if (speed < motion.y) {
             entity.setDeltaMovement(motion.x, speed, motion.z);
         }
@@ -87,7 +87,7 @@ public final class StaticBoots {
             return;
         }
         double drop = player.getY() - player.yo;
-        double extra = AACommonConfig.STATIC_BOOTS_FALL.get() - 1;
+        double extra = AAServerConfig.get(AAServerConfig.STATIC_BOOTS_FALL) - 1;
         if (drop < 0 && extra > 0 && wearing(player)) {
             // a share more of this tick's fall, moved rather than added to the speed, so it never compounds
             player.move(MoverType.SELF, new Vec3(0, drop * extra, 0));

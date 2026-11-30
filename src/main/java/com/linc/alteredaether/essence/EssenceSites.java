@@ -15,7 +15,7 @@
 package com.linc.alteredaether.essence;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.linc.alteredaether.worldgen.essence.EssenceField;
 import com.linc.alteredaether.worldgen.landmark.Landmark;
 import com.linc.alteredaether.worldgen.landmark.LandmarkField;
@@ -102,7 +102,7 @@ public final class EssenceSites {
             if ((time + player.getId()) % INTERVAL != 0 || !holdsRod(player)) {
                 continue;
             }
-            int range = AACommonConfig.DOWSING_RANGE.get();
+            int range = AAServerConfig.get(AAServerConfig.DOWSING_RANGE);
             int x = player.getBlockX(), z = player.getBlockZ();
             long here = ((long) Math.floorDiv(x, EssenceField.CELL) << 32)
                     ^ (Math.floorDiv(z, EssenceField.CELL) & 0xFFFFFFFFL);

@@ -16,7 +16,7 @@ package com.linc.alteredaether.compat.jei;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateCompat;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.recipe.category.IRecipeCategory;
@@ -122,7 +122,7 @@ public final class AAJeiPlugin implements IModPlugin {
         for (String key : keys) {
             // heading and text side by side, so the text keeps the page's own colour
             lines.add(Component.empty().append(Component.translatable(GUIDE + key + ".title").withStyle(ChatFormatting.DARK_PURPLE))
-                    .append(Component.translatable(GUIDE + key, AACommonConfig.GOLEM_MAX_NETWORK.get())));
+                    .append(Component.translatable(GUIDE + key, AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK))));
         }
         return lines.toArray(Component[]::new);
     }

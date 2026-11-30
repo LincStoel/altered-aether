@@ -33,6 +33,11 @@ import java.util.Map;
 public final class AACommonConfig {
     public static final ModConfigSpec SPEC;
 
+    /** The comment on a setting that moved to {@link AAServerConfig}. */
+    private static final String[] MOVED_TO_SERVER = {
+            "Moved to each world's serverconfig/altered_aether-server.toml, which the server sends to its players.",
+            "Kept here only so a value set before the move carries over into a new world's server config."};
+
     // [region]
     public static final IntValue REGION_WEIGHT;
     public static final Map<String, BooleanValue> BIOME_ENABLED = new LinkedHashMap<>();
@@ -129,7 +134,7 @@ public final class AACommonConfig {
 
     // [gravitite_golem]
     public static final IntValue GOLEM_RANGE;
-    public static final IntValue GOLEM_MAX_NETWORK;
+    public static final IntValue LEGACY_GOLEM_MAX_NETWORK;
     public static final IntValue GOLEM_MAX_LINKS;
     public static final IntValue GOLEM_MAX_SLOTS;
     public static final IntValue GOLEM_MOVE_TICKS;
@@ -170,9 +175,9 @@ public final class AACommonConfig {
     public static final IntValue WHEEL_FE_AT_MAX_RPM;
     public static final IntValue WHEEL_MIN_CONSUMPTION;
     public static final IntValue WHEEL_STRESS_PER_RPM;
-    public static final DoubleValue STATIC_BOOTS_FALL;
-    public static final DoubleValue STATIC_BOOTS_JUMP;
-    public static final DoubleValue STATIC_BOOTS_KNOCKBACK;
+    public static final DoubleValue LEGACY_STATIC_BOOTS_FALL;
+    public static final DoubleValue LEGACY_STATIC_BOOTS_JUMP;
+    public static final DoubleValue LEGACY_STATIC_BOOTS_KNOCKBACK;
 
     // [essence]
     public static final IntValue CHANNEL_MIN_FLOW;
@@ -189,7 +194,7 @@ public final class AACommonConfig {
     public static final IntValue WELLSPRING_GROWTH_TICKS;
     public static final IntValue ESSENCE_REPAIR_TICKS;
     public static final IntValue PHIAL_TICKS;
-    public static final IntValue DOWSING_RANGE;
+    public static final IntValue LEGACY_DOWSING_RANGE;
 
     // [compat]
     public static final Map<String, BooleanValue> COMPAT_ENABLED = new LinkedHashMap<>();
@@ -456,8 +461,7 @@ public final class AACommonConfig {
         GOLEM_RANGE = b.comment("How far a golem reaches from where it sits: this many blocks out, and half as many up",
                         "and down. Golems of one colour that sit within reach of each other work as one network.")
                 .defineInRange("range", 16, 8, 32);
-        GOLEM_MAX_NETWORK = b.comment("Most golems one network can hold. A golem that would take a network past this",
-                        "rests until there is room.")
+        LEGACY_GOLEM_MAX_NETWORK = b.comment(MOVED_TO_SERVER)
                 .defineInRange("max_network_golems", 6, 1, 16);
         GOLEM_MAX_LINKS = b.comment("Most storage blocks each golem in a network adds to what it can link.")
                 .defineInRange("max_links", 32, 1, 256);
@@ -580,11 +584,11 @@ public final class AACommonConfig {
         WHEEL_STRESS_PER_RPM = b.comment("Stress units the Aerogel Wheel provides per RPM. Takes effect after a restart.")
                 .gameRestart()
                 .defineInRange("wheel_stress_per_rpm", 64, 1, 100_000);
-        STATIC_BOOTS_FALL = b.comment("How much faster a wearer of Static Boots sinks through the air, gliders included.")
+        LEGACY_STATIC_BOOTS_FALL = b.comment(MOVED_TO_SERVER)
                 .defineInRange("static_boots_fall", 1.25, 1.0, 10.0);
-        STATIC_BOOTS_JUMP = b.comment("Share of a boosted jump's height Static Boots allow; never below a plain jump.")
+        LEGACY_STATIC_BOOTS_JUMP = b.comment(MOVED_TO_SERVER)
                 .defineInRange("static_boots_jump", 0.5, 0.0, 1.0);
-        STATIC_BOOTS_KNOCKBACK = b.comment("Knockback resistance Static Boots give.")
+        LEGACY_STATIC_BOOTS_KNOCKBACK = b.comment(MOVED_TO_SERVER)
                 .defineInRange("static_boots_knockback", 0.5, 0.0, 1.0);
         b.pop();
 
@@ -623,7 +627,7 @@ public final class AACommonConfig {
                 .defineInRange("repair_ticks", 100, 1, 100_000);
         PHIAL_TICKS = b.comment("Ticks a Quintessence Phial's blessing lasts.")
                 .defineInRange("phial_ticks", 3_600, 1, 1_000_000);
-        DOWSING_RANGE = b.comment("Blocks a Dowsing Rod reaches for an Essence Channel or Wellspring.")
+        LEGACY_DOWSING_RANGE = b.comment(MOVED_TO_SERVER)
                 .defineInRange("dowsing_range", 256, 16, 4_096);
         b.pop();
 

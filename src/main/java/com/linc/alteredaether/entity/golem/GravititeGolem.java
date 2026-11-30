@@ -17,6 +17,7 @@ package com.linc.alteredaether.entity.golem;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.advancement.AAAdvancements;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -407,7 +408,7 @@ public class GravititeGolem extends PathfinderMob {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
                 GolemPayloads.Glow.golems(GolemPayloads.REFUSE, 60, List.of(getId())));
         Component message = Component.translatable("message." + AlteredAether.MOD_ID + ".golem.network_full", getName(),
-                AACommonConfig.GOLEM_MAX_NETWORK.get());
+                AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK));
         for (ServerPlayer player : server.players()) {
             if (player.distanceToSqr(this) < 24 * 24) {
                 player.displayClientMessage(message, true);

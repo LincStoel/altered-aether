@@ -661,7 +661,7 @@ public final class ElectricTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(StaticBoots.wearing(player), "the boots aren't on");
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)
-                    - AACommonConfig.STATIC_BOOTS_KNOCKBACK.get()) < 1.0E-6, "knockback resistance with the boots");
+                    - com.linc.alteredaether.config.AAServerConfig.STATIC_BOOTS_KNOCKBACK.get()) < 1.0E-6, "knockback resistance with the boots");
             player.setDeltaMovement(0, -0.5, 0);
             blue.entityInside(helper.getLevel(), helper.absolutePos(cloud), player);
             helper.assertTrue(player.getDeltaMovement().y <= 0, "a blue aercloud bounced a player in Static Boots");

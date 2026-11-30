@@ -1220,7 +1220,7 @@ public final class GravititeGolemTests {
     @GameTest(template = "arena", timeoutTicks = 400)
     public static void aGolemPastTheCapIsRefused(GameTestHelper helper) {
         floor(helper);
-        int cap = com.linc.alteredaether.config.AACommonConfig.GOLEM_MAX_NETWORK.get();
+        int cap = com.linc.alteredaether.config.AAServerConfig.GOLEM_MAX_NETWORK.get();
         List<GravititeGolem> golems = new ArrayList<>();
         for (int i = 0; i < cap; i++) {
             golems.add(golem(helper, new BlockPos(12 + (i % 3) * 3, 2, 12 + (i / 3) * 3)));
