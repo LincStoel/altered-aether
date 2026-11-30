@@ -1,9 +1,4 @@
 {
   "replace": false,
-  "values": [
-    {
-      "id": "deep_aether:poison_cauldron",
-      "required": false
-    }
-  ]
+  "values": []
 }

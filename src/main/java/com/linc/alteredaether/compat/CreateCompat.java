@@ -31,6 +31,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -62,10 +64,10 @@ import java.util.Optional;
  * recipe type, stay at the altar. The campfires are {@code #altered_aether:fan_processing_catalysts/enchanting}, and
  * this outranks Create's smoking, which would otherwise claim them as campfires.
  *
- * <p>With Deep Aether, a fan blowing through its poison (the fluid, still or flowing, or a poison cauldron) poisons
+ * <p>With Deep Aether, a fan blowing through its poison (the fluid, still or flowing) poisons
  * what it carries by Deep Aether's {@code deep_aether:poison_recipe}s, as dropping it in a poison pool does, with
  * whatever datapacks add or take away (our gravitite rework's ingot among them). Deep Aether's types are found by id,
- * so nothing here names its classes.
+ * so nothing here names its classes. Whoever walks through the poisoned air is inebriated as if swimming in it.
  *
  * <p>Loaded only when Create is: nothing outside this class names a Create type. The {@code compat.create} switch
  * turns the processing off without a restart.
@@ -90,6 +92,8 @@ public final class CreateCompat {
     private static final int POISONING_PRIORITY = 450;
     /** Deep Aether's poison, a dull violet. */
     private static final int POISON_COLOUR = 0x8057B4;
+    /** How long Deep Aether's poison block inebriates whatever is inside it, each tick it is. */
+    public static final int POISON_SWIM_TICKS = 100;
     private static final ResourceLocation POISON_BUBBLES =
             ResourceLocation.fromNamespaceAndPath(DEEP_AETHER, "poison_bubbles");
 
@@ -227,11 +231,23 @@ public final class CreateCompat {
             }
         }
 
-        /** The poisoned air inebriates, as the poison itself does. */
+        /**
+         * Whoever walks through the poisoned air is touched as if swimming in the poison: Deep Aether's poison block
+         * inebriates what is inside it for 100 ticks, hidden particles, armor stands spared, with a hiss now and then.
+         * The effect is the server's to give; the hiss plays on both sides, as the block's does, so a player in the
+         * stream hears it.
+         */
         @Override
         public void affectEntity(Entity entity, Level level) {
-            if (!level.isClientSide && entity instanceof LivingEntity living && !(living instanceof ArmorStand)) {
-                living.addEffect(new MobEffectInstance(AetherEffects.INEBRIATION, 80, 0, false, false));
+            if (!(entity instanceof LivingEntity living) || living instanceof ArmorStand) {
+                return;
+            }
+            if (!level.isClientSide) {
+                living.addEffect(new MobEffectInstance(AetherEffects.INEBRIATION, POISON_SWIM_TICKS, 0, false, false));
+            }
+            if (level.random.nextInt(25) == 0) {
+                level.playSound(entity, entity.blockPosition(), SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS,
+                        0.2f + level.random.nextFloat() * 0.2f, 0.9f + level.random.nextFloat() * 0.15f);
             }
         }
 

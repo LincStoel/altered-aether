@@ -56,6 +56,16 @@ public final class CreateFanTests {
         helper.succeed();
     }
 
+    /** A mob walking through a fan's poisoned air is inebriated as if swimming in the poison. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void poisonedAirInebriatesAsSwimming(GameTestHelper helper) {
+        if (!ModList.get().isLoaded(CreateCompat.MOD) || !ModList.get().isLoaded(CreateCompat.DEEP_AETHER)) {
+            helper.succeed();
+            return;
+        }
+        CreateFanCheck.poisonedAir(helper);
+    }
+
     private CreateFanTests() {
     }
 }

@@ -20,11 +20,16 @@ import com.linc.alteredaether.registry.AARegistries;
 import com.simibubi.create.api.registry.CreateBuiltInRegistries;
 import com.simibubi.create.content.kinetics.fan.processing.AllFanProcessingTypes;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
+import com.aetherteam.aether.effect.AetherEffects;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -33,6 +38,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -78,7 +85,7 @@ final class CreateFanCheck {
     }
 
     /**
-     * Poison, still, flowing or in a cauldron, poisons; water still splashes. Then every poison recipe loaded, Deep
+     * Poison, still or flowing, poisons; water still splashes. Then every poison recipe loaded, Deep
      * Aether's, its compat packs' and ours, turns each of its ingredient's items into its result, a whole stack at once.
      */
     @Nullable
@@ -94,11 +101,6 @@ final class CreateFanCheck {
         level.setBlock(pos, poison.defaultBlockState().setValue(LiquidBlock.LEVEL, 3), Block.UPDATE_CLIENTS);
         if (FanProcessingType.getAt(level, pos) != type) {
             return "Flowing poison should poison too, not " + FanProcessingType.getAt(level, pos);
-        }
-        level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("deep_aether:poison_cauldron"))
-                .defaultBlockState());
-        if (FanProcessingType.getAt(level, pos) != type) {
-            return "A poison cauldron should poison, not " + FanProcessingType.getAt(level, pos);
         }
         level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
         if (FanProcessingType.getAt(level, pos) != AllFanProcessingTypes.SPLASHING) {
@@ -145,9 +147,53 @@ final class CreateFanCheck {
         return null;
     }
 
+    /**
+     * A creative motor turns a fan blowing east through a block of poison at a pig that can't move; the pig must come
+     * to carry the same inebriation a pig standing in Deep Aether's poison is given, refreshed to full as it is there.
+     * Nothing is under the poison, so it falls away in a thin stream rather than spreading under the pig.
+     */
+    static void poisonedAir(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int y = 20;
+        helper.setBlock(new BlockPos(0, y, 2), block("create:creative_motor").defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.setBlock(new BlockPos(1, y, 2), block("create:encased_fan").defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.setBlock(new BlockPos(2, y, 2), block("deep_aether:poison"));
+        helper.setBlock(new BlockPos(3, y - 1, 2), Blocks.STONE);
+
+        // what swimming gives: Deep Aether's own poison block, acting on a pig inside it, far from the fan
+        Pig swimmer = helper.spawn(EntityType.PIG, new BlockPos(6, 10, 6));
+        swimmer.setNoAi(true);
+        BlockPos poisonPos = helper.absolutePos(new BlockPos(6, 10, 6));
+        BlockState poison = block("deep_aether:poison").defaultBlockState();
+        poison.entityInside(level, poisonPos, swimmer);
+        MobEffectInstance swim = swimmer.getEffect(AetherEffects.INEBRIATION);
+        swimmer.discard();
+        if (swim == null) {
+            helper.fail("Deep Aether's poison should inebriate a pig inside it");
+            return;
+        }
+
+        Pig walker = helper.spawn(EntityType.PIG, new BlockPos(3, y, 2));
+        walker.setNoAi(true);
+        helper.succeedWhen(() -> {
+            MobEffectInstance blown = walker.getEffect(AetherEffects.INEBRIATION);
+            helper.assertTrue(level.getFluidState(walker.blockPosition()).isEmpty(), "The pig should stand in air, not poison");
+            helper.assertTrue(blown != null, "The pig in the poisoned air should be inebriated");
+            helper.assertTrue(blown.getAmplifier() == swim.getAmplifier() && blown.isVisible() == swim.isVisible()
+                            && blown.isAmbient() == swim.isAmbient() && blown.getDuration() >= swim.getDuration() - 1,
+                    "Blown poison should inebriate as swimming does (" + swim + "), got " + blown);
+        });
+    }
+
     @Nullable
     private static FanProcessingType type(String name) {
         return CreateBuiltInRegistries.FAN_PROCESSING_TYPE.get(AlteredAether.id(name));
+    }
+
+    private static Block block(String id) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
     }
 
     private static net.minecraft.world.item.Item item(String id) {

@@ -65,10 +65,10 @@ public final class AATagProvider extends JsonDataProvider {
         // Create's fans enchant through a lit ambrosium campfire, ours or Beyond Parity's (see CreateCompat).
         tag("block", AlteredAether.id("fan_processing_catalysts/enchanting"), "altered_aether:ambrosium_campfire",
                 "aether_beyond_parity:ambrosium_campfire");
-        // and poison through Deep Aether's poison, still or flowing, or a poison cauldron
+        // and poison through Deep Aether's poison, still or flowing (the block tag is empty, for packs)
         tag("fluid", AlteredAether.id("fan_processing_catalysts/poisoning"), "deep_aether:poison_fluid",
                 "deep_aether:poison_flowing");
-        tag("block", AlteredAether.id("fan_processing_catalysts/poisoning"), "deep_aether:poison_cauldron");
+        tag("block", AlteredAether.id("fan_processing_catalysts/poisoning"));
         tag("block", ResourceLocation.withDefaultNamespace("mineable/axe"), "altered_aether:ambrosium_campfire",
                 "altered_aether:gleam_vines", "altered_aether:gleam_vines_plant");
         // the raw gravitite block mines like the ore it comes from
