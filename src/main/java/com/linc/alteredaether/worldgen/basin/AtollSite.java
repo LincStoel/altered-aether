@@ -136,13 +136,14 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
      * replaces.
      */
     public double density(int px, int py, int pz, double terrain) {
-        double dx = px - x, dz = pz - z;
-        double distance = Math.sqrt(dx * dx + dz * dz);
+        // Everything but the height depends only on the column: worked out once per column (see Column).
+        Column column = column(px, pz);
+        double distance = column.distance;
         if (distance > extent()) {
             return terrain;
         }
-        double angle = Math.atan2(dz, dx);
-        double scale = BasinSite.wobble(angle, phase1, phase2);
+        double angle = column.angle;
+        double scale = column.scale;
         double in = lagoon * scale, out = outer * scale;
         boolean setIn = setIn();
         if (setIn && distance > out + influence) {
@@ -151,7 +152,7 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
         // A set-in atoll's outer shore falls only to the level of its islet.
         double fall = setIn ? 3 : 8;
         if (setIn) {
-            terrain = hostIslet(distance, angle, out, py, terrain);
+            terrain = hostIslet(distance, column.padWobble, out, py, terrain);
             if (distance > out) {
                 return setInDensity(top + (2 - fall) * vertical, distance - out, 0, py, terrain);
             }
@@ -161,13 +162,84 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
                 ? Math.min(terrain, 0.1 * (top - (fall - 2) * vertical + TRIM_SLOPE * (distance - out) - py))
                 : terrain;
         if (!setIn) {
-            for (Islet islet : islets) {
-                surrounding = Math.max(surrounding, isletDensity(islet, px, py, pz));
+            for (int i = 0; i < islets.size(); i++) {
+                surrounding = Math.max(surrounding, isletDensity(islets.get(i), column.isletDistance[i],
+                        column.isletRadius[i], py));
             }
         }
         if (distance > out) {
             return surrounding;
         }
+        double surface = column.surface;
+        double t = distance / out;
+        if (setIn) {
+            return setInDensity(surface, 0, 1 - t * t, py, terrain);
+        }
+        double underside = top - vertical * (10 + 42 * (1 - t * t));
+        double ring = Mth.clamp(0.1 * Math.min(surface - py, py - underside), -1, 1);
+        // Islets reaching into it are trimmed to its surface, so none rises out of the lagoon.
+        return smoothMax(ring, Math.min(surrounding, 0.1 * (surface - py)), BLEND);
+    }
+
+    /** The column-only part of {@link #density}, kept per thread for the last few (site, column) pairs. */
+    private static final class Column {
+        @Nullable
+        AtollSite site;
+        int x, z;
+        double distance, angle, scale, padWobble, surface;
+        double[] isletDistance = new double[0], isletRadius = new double[0];
+    }
+
+    /** A few slots, as one sample asks up to three atolls (the three grids) about the same column. */
+    private static final ThreadLocal<Column[]> COLUMNS = ThreadLocal.withInitial(() -> new Column[]{
+            new Column(), new Column(), new Column(), new Column()});
+    private static final ThreadLocal<int[]> NEXT_COLUMN = ThreadLocal.withInitial(() -> new int[1]);
+
+    private Column column(int px, int pz) {
+        Column[] slots = COLUMNS.get();
+        for (Column slot : slots) {
+            if (slot.site == this && slot.x == px && slot.z == pz) {
+                return slot;
+            }
+        }
+        int[] next = NEXT_COLUMN.get();
+        Column column = slots[next[0]];
+        next[0] = (next[0] + 1) & (slots.length - 1);
+        column.site = this;
+        column.x = px;
+        column.z = pz;
+        double dx = px - x, dz = pz - z;
+        column.distance = Math.sqrt(dx * dx + dz * dz);
+        if (column.distance > extent()) {
+            return column;
+        }
+        column.angle = Math.atan2(dz, dx);
+        column.scale = BasinSite.wobble(column.angle, phase1, phase2);
+        double in = lagoon * column.scale, out = outer * column.scale;
+        column.padWobble = 1 + 0.35 * Math.sin(2 * column.angle + phase1 + phase2);
+        if (column.distance <= out) {
+            column.surface = surface(column.distance, column.angle, in, out);
+        }
+        if (!setIn()) {
+            if (column.isletDistance.length < islets.size()) {
+                column.isletDistance = new double[islets.size()];
+                column.isletRadius = new double[islets.size()];
+            }
+            for (int i = 0; i < islets.size(); i++) {
+                Islet islet = islets.get(i);
+                double ix = px - x - islet.dx(), iz = pz - z - islet.dz();
+                double d = Math.sqrt(ix * ix + iz * iz);
+                column.isletDistance[i] = d;
+                column.isletRadius[i] = d > islet.radius() * 1.25 ? 0
+                        : islet.radius() * (1 + 0.18 * Math.sin(3 * Math.atan2(iz, ix) + islet.phase()));
+            }
+        }
+        return column;
+    }
+
+    /** The atoll's ground height at a column within its shore. */
+    private double surface(double distance, double angle, double in, double out) {
+        double fall = setIn() ? 3 : 8;
         double crest = in + (out - in) * 0.45;
         double surface;
         if (distance <= in) {
@@ -180,14 +252,7 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
         } else {
             surface = top + 2 * vertical - fall * vertical * smooth((distance - crest) / (out - crest));
         }
-        double t = distance / out;
-        if (setIn) {
-            return setInDensity(surface, 0, 1 - t * t, py, terrain);
-        }
-        double underside = top - vertical * (10 + 42 * (1 - t * t));
-        double ring = Mth.clamp(0.1 * Math.min(surface - py, py - underside), -1, 1);
-        // Islets reaching into it are trimmed to its surface, so none rises out of the lagoon.
-        return smoothMax(ring, Math.min(surrounding, 0.1 * (surface - py)), BLEND);
+        return surface;
     }
 
     /**
@@ -195,8 +260,8 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
      * shore level as far as the shore, then falling three blocks to a wobbling rim; its underside hangs deepest under
      * the lagoon.
      */
-    private double hostIslet(double distance, double angle, double out, int py, double terrain) {
-        double pad = pad(outer) * (1 + 0.35 * Math.sin(2 * angle + phase1 + phase2));
+    private double hostIslet(double distance, double padWobble, double out, int py, double terrain) {
+        double pad = pad(outer) * padWobble;
         double edge = out + pad;
         if (distance >= edge) {
             return terrain;
@@ -211,13 +276,10 @@ public record AtollSite(BasinType type, int x, int z, double lagoon, double oute
     }
 
     /** One of a double atoll's small islets: a gently domed top and a rounded underside, deepest under its middle. */
-    private double isletDensity(Islet islet, int px, int py, int pz) {
-        double dx = px - x - islet.dx(), dz = pz - z - islet.dz();
-        double distance = Math.sqrt(dx * dx + dz * dz);
+    private double isletDensity(Islet islet, double distance, double r, int py) {
         if (distance > islet.radius() * 1.25) {
             return -1;
         }
-        double r = islet.radius() * (1 + 0.18 * Math.sin(3 * Math.atan2(dz, dx) + islet.phase()));
         if (distance >= r) {
             return -1;
         }
