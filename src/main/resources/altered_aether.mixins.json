@@ -16,6 +16,7 @@
     "BlueAercloudMixin",
     "ChunkUnloadRetryMixin",
     "ComparatorInputMixin",
+    "CreateOpenPipeMixin",
     "CreateThresholdSwitchMixin",
     "DeepAetherCloudRiderMixins$Chromatic",
     "DeepAetherCloudRiderMixins$Sterling",

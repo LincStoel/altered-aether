@@ -185,6 +185,8 @@ pointed toward the nearest one within 256 blocks.
   anything in it is blessed for 15 s after leaving. Against water it sets into holystone, or celezite over a block of
   enchanted gravitite, sylicite over ambrosium, icestone over ice; water reaching a source makes nadirite. Outside
   the Aether it boils away.
+  With Create, spouts fill buckets and bottles (250 mB a phial) and item drains empty them; an open pipe end boils
+  it away outside the Aether too.
 - Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow. All the
   numbers are in the `[essence]` config section.
 

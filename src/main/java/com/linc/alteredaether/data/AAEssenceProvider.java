@@ -280,6 +280,41 @@ public final class AAEssenceProvider extends JsonDataProvider {
         result.addProperty("count", 1);
         json.add("result", result);
         data("recipe", AlteredAether.id("quintessence_bucket"), json);
+
+        // with Create, a spout fills a bottle with a quarter bucket and an item drain pours a phial back out; buckets
+        // fill and drain through the fluid itself (its bucket, and the bucket's fluid handler in EssenceCapabilities)
+        JsonObject fluid = new JsonObject();
+        fluid.addProperty("type", "neoforge:single");
+        fluid.addProperty("amount", 250);
+        fluid.addProperty("fluid", M + "quintessence");
+        JsonObject filling = new JsonObject();
+        filling.addProperty("type", "create:filling");
+        JsonArray fillIngredients = new JsonArray();
+        fillIngredients.add(item("minecraft:glass_bottle"));
+        fillIngredients.add(fluid);
+        filling.add("ingredients", fillIngredients);
+        JsonArray fillResults = new JsonArray();
+        JsonObject phial = new JsonObject();
+        phial.addProperty("id", M + "quintessence_phial");
+        fillResults.add(phial);
+        filling.add("results", fillResults);
+        data("recipe", AlteredAether.id("create/filling/quintessence_phial"), filling, "create");
+
+        JsonObject emptying = new JsonObject();
+        emptying.addProperty("type", "create:emptying");
+        JsonArray emptyIngredients = new JsonArray();
+        emptyIngredients.add(item(M + "quintessence_phial"));
+        emptying.add("ingredients", emptyIngredients);
+        JsonArray emptyResults = new JsonArray();
+        JsonObject bottle = new JsonObject();
+        bottle.addProperty("id", "minecraft:glass_bottle");
+        emptyResults.add(bottle);
+        JsonObject poured = new JsonObject();
+        poured.addProperty("amount", 250);
+        poured.addProperty("id", M + "quintessence");
+        emptyResults.add(poured);
+        emptying.add("results", emptyResults);
+        data("recipe", AlteredAether.id("create/emptying/quintessence_phial"), emptying, "create");
     }
 
     private void tags() {

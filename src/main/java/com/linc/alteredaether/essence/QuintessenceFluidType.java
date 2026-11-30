@@ -33,6 +33,16 @@ public class QuintessenceFluidType extends FluidType {
 
     @Override
     public boolean isVaporizedOnPlacement(Level level, BlockPos pos, FluidStack stack) {
+        return boilsAway(level);
+    }
+
+    /** Whether quintessence poured out in {@code level} boils away: anywhere but the Aether. */
+    public static boolean boilsAway(Level level) {
         return !level.dimension().equals(THE_AETHER);
+    }
+
+    /** Whether {@code stack} is quintessence that would boil away if poured out in {@code level}. */
+    public static boolean boilsAway(Level level, FluidStack stack) {
+        return stack.getFluidType() == EssenceRegistries.QUINTESSENCE_TYPE.get() && boilsAway(level);
     }
 }
