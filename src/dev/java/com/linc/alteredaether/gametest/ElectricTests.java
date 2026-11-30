@@ -23,6 +23,7 @@ import com.linc.alteredaether.electric.AetherJarItem;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.SquallCapture;
 import com.linc.alteredaether.electric.SquallGeneratorBlock;
+import com.linc.alteredaether.electric.SquallGeneratorCore;
 import com.linc.alteredaether.electric.SquallGeneratorHost;
 import com.linc.alteredaether.electric.StaticBoots;
 import com.linc.alteredaether.entity.Squall;
@@ -599,6 +600,32 @@ public final class ElectricTests {
         helper.succeedWhen(() -> {
             helper.assertItemEntityCountIs(Items.IRON_INGOT, front, 1.5, 3);
             helper.assertItemEntityCountIs(Items.GLASS, front, 1.5, 2);
+        });
+    }
+
+    /**
+     * Like a blaze burner, the generator holds no stack of fuel: a hopper feeds it shards one at a time, straight into
+     * the fire, only while what is burning is under the cap, and the rest stays in the hopper.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aGeneratorTakesFuelOneAtATimeUpToItsCap(GameTestHelper helper) {
+        BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.EAST);
+        helper.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HopperBlock.FACING, Direction.DOWN));
+        ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
+                .setItem(0, new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get(), 16));
+        int shard = new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get())
+                .getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
+        int most = SquallGeneratorCore.MAX_BURN / shard;
+        helper.runAfterDelay(80, () -> {
+            SquallGeneratorCore core = host(helper, pos).core();
+            int left = ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
+                    .getItem(0).getCount();
+            helper.assertValueEqual(16 - left, most, "shards the generator took");
+            helper.assertTrue(core.burnTime() <= SquallGeneratorCore.MAX_BURN, "burn time over the cap");
+            helper.assertTrue(core.items().getStackInSlot(SquallGeneratorCore.FUEL_SLOT).isEmpty(),
+                    "the generator holds a stack of fuel");
+            helper.succeed();
         });
     }
 

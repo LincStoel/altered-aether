@@ -140,7 +140,9 @@ Energy under another name: other mods' cables and machines connect to these bloc
 - **Squall Insulator and Generator.** A bowl of aerogel on a skyroot base and rim. Catch a squall in it, either by
   standing on or beside it until the squall's own bolt lands there, or by wearing a squall down until it sinks,
   spent, and using the bowl on it. The Squall Generator that makes burns ambrosium (a shard lasts as long as coal) or
-  takes Æ on any side but its front, and while running:
+  takes Æ on any side but its front. Like a blaze burner it holds no fuel: shards go straight into the fire one at a
+  time, by hand, hopper or funnel, while it has under about 8 minutes of burning left, and once lit it burns until it
+  runs out. While running:
   - every second shocks what its open top faces, up to two blocks out, or up to eight to a lightning rod in line with
     it (the rod is powered as if struck): mobs along the arc are hurt and thrown back, copper where it ends loses a
     stage of oxidation, the block in front gets a redstone pulse, and dropped items are flash blasted: anything a blast
