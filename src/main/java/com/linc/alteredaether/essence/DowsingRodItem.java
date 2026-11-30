@@ -34,9 +34,9 @@ import java.util.Objects;
 
 /**
  * A forked skyroot Dowsing Rod: held, it glows icy blue when pointed toward the nearest essence source within
- * {@code dowsing_range} blocks, the brighter the straighter it points, and shimmers faster the nearer it is. The server
- * keeps the source in the {@code dowsing_target} component; the glow is the item model's {@code altered_aether:glow}
- * ({@link #glow}).
+ * {@code dowsing_range} blocks, the brighter the straighter it points (fading evenly over 180 degrees to dark when
+ * pointed straight away), and shimmers faster the nearer it is. The server keeps the source in the
+ * {@code dowsing_target} component; the glow is the item model's {@code altered_aether:glow} ({@link #glow}).
  */
 public class DowsingRodItem extends Item {
     private static final int LOOK_EVERY = 20;
@@ -89,10 +89,10 @@ public class DowsingRodItem extends Item {
         double distance = Math.sqrt(dx * dx + dz * dz);
         double toward = Math.toDegrees(Math.atan2(-dx, dz));
         double off = Math.abs(Mth.wrapDegrees(toward - holder.getYRot()));
-        double aim = distance < 2 ? 1 : Mth.clamp(1 - off / 90.0, 0, 1);
+        double aim = distance < 2 ? 1 : 1 - off / 180.0;
         double near = Mth.clamp(1 - distance / AACommonConfig.DOWSING_RANGE.get(), 0, 1);
         double speed = 0.05 + near * 0.6;
         double twitch = 0.8 + 0.2 * Math.sin(time * speed);
-        return (float) Mth.clamp(aim * aim * twitch, 0, 1);
+        return (float) Mth.clamp(aim * twitch, 0, 1);
     }
 }
