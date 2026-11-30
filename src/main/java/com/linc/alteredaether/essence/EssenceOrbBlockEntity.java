@@ -81,6 +81,8 @@ public class EssenceOrbBlockEntity extends BlockEntity {
 
     /** In [0, 1), or below 0 until rolled. */
     private double grade = -1;
+    /** A flow set by command, which takes the place of the grade's; NaN when there is none. */
+    private double fixedFlow = Double.NaN;
     /** Bit {@code i} set when the capstone at compass point {@code i} holds a gem. */
     private int gems;
     /** Of {@link #gems}, the capstones whose opposite holds the same gem the same distance out: the ones that work. */
@@ -111,6 +113,15 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     /** Sets the grade, for tests and commands. */
     public void setGrade(double grade) {
         this.grade = Mth.clamp(grade, 0.0, 0.999_999);
+        setChanged();
+    }
+
+    /** Fixes the flow before breathing at {@code flow}, whatever the config's range, for commands. */
+    public void setFlow(double flow) {
+        fixedFlow = Math.max(flow, 0);
+        if (grade < 0) {
+            grade = 0;
+        }
         setChanged();
     }
 
@@ -158,7 +169,7 @@ public class EssenceOrbBlockEntity extends BlockEntity {
 
     /** FE per tick a full circle draws at {@code time}. */
     public double flow(long time) {
-        return kind().flow(grade()) * (1 + AACommonConfig.ESSENCE_BREATH.get() * breath(time));
+        return (Double.isNaN(fixedFlow) ? kind().flow(grade()) : fixedFlow) * (1 + AACommonConfig.ESSENCE_BREATH.get() * breath(time));
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, EssenceOrbBlockEntity orb) {
@@ -422,6 +433,9 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     private CompoundTag circleTag() {
         CompoundTag tag = new CompoundTag();
         tag.putDouble("grade", grade());
+        if (!Double.isNaN(fixedFlow)) {
+            tag.putDouble("fixed_flow", fixedFlow);
+        }
         tag.putInt("gems", gems);
         tag.putInt("paired", paired);
         long[] stones = new long[8];
@@ -443,6 +457,7 @@ public class EssenceOrbBlockEntity extends BlockEntity {
 
     private void readCircle(CompoundTag tag) {
         grade = tag.getDouble("grade");
+        fixedFlow = tag.contains("fixed_flow") ? tag.getDouble("fixed_flow") : Double.NaN;
         gems = tag.getInt("gems");
         paired = tag.getInt("paired");
         long[] stones = tag.getLongArray("capstones");
@@ -480,6 +495,7 @@ public class EssenceOrbBlockEntity extends BlockEntity {
             readCircle(tag);
         } else {
             grade = tag.contains("grade") ? tag.getDouble("grade") : -1;
+            fixedFlow = tag.contains("fixed_flow") ? tag.getDouble("fixed_flow") : Double.NaN;
         }
     }
 
@@ -488,6 +504,9 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (grade >= 0) {
             tag.putDouble("grade", grade);
+        }
+        if (!Double.isNaN(fixedFlow)) {
+            tag.putDouble("fixed_flow", fixedFlow);
         }
     }
 

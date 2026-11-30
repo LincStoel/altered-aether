@@ -57,15 +57,6 @@ public enum EssenceKind implements StringRepresentable {
                 : AACommonConfig.WELLSPRING_MAX_FLOW.get());
     }
 
-    /** The grade whose {@link #flow} is {@code flow}, clamped to this kind's range. */
-    public double grade(double flow) {
-        int min = minFlow(), max = maxFlow();
-        if (max <= min) {
-            return 0;
-        }
-        return Math.pow(Math.clamp((flow - min) / (max - min), 0.0, 1.0), 1 / skew);
-    }
-
     public int regenTicks() {
         return this == CHANNEL ? AACommonConfig.CHANNEL_REGEN_TICKS.get() : AACommonConfig.WELLSPRING_REGEN_TICKS.get();
     }

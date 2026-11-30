@@ -102,7 +102,7 @@ public final class AACommands {
 
     /**
      * {@code /altered_aether <wellspring|channel> <flow> <pos>}: hangs an essence orb at a block, giving a full circle
-     * {@code flow} Æ per tick before breathing (clamped to the kind's configured range).
+     * {@code flow} Æ per tick before breathing, whatever the kind's configured range.
      */
     private static LiteralArgumentBuilder<CommandSourceStack> orb(EssenceKind kind) {
         return Commands.literal(kind.getSerializedName())
@@ -122,12 +122,11 @@ public final class AACommands {
             source.sendFailure(Component.literal("Could not place an essence " + kind.getSerializedName() + " there."));
             return 0;
         }
-        orb.setGrade(kind.grade(asked));
-        double flow = kind.flow(orb.grade());
-        String clamped = Math.abs(flow - asked) > 0.5
-                ? String.format(" (the range is %d-%d)", kind.minFlow(), kind.maxFlow()) : "";
-        source.sendSuccess(() -> Component.literal(String.format("Placed an essence %s of %.0f Æ/t at %d %d %d%s.",
-                kind.getSerializedName(), flow, pos.getX(), pos.getY(), pos.getZ(), clamped)), true);
+        orb.setFlow(asked);
+        String outside = asked < kind.minFlow() || asked > kind.maxFlow()
+                ? String.format(" (outside the configured %d-%d)", kind.minFlow(), kind.maxFlow()) : "";
+        source.sendSuccess(() -> Component.literal(String.format("Placed an essence %s of %s Æ/t at %d %d %d%s.",
+                kind.getSerializedName(), asked, pos.getX(), pos.getY(), pos.getZ(), outside)), true);
         return 1;
     }
 
