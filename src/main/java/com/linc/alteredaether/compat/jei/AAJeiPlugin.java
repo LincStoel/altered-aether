@@ -25,6 +25,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import com.linc.alteredaether.registry.AARegistries;
 import net.minecraft.ChatFormatting;
@@ -73,6 +74,11 @@ public final class AAJeiPlugin implements IModPlugin {
             fanPoisoning = FanPoisoningCategory.create();
             registration.addRecipeCategories(fanPoisoning);
         }
+    }
+
+    @Override
+    public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
+        QuintessenceFillJei.registerExtension(registration);
     }
 
     @Override
