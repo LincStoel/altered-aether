@@ -227,7 +227,11 @@ public final class GolemNetworkView {
     }
 
     private static Chest chest(ServerLevel level, GolemNetworks.Net net, Found found) {
-        BlockPos pos = found.pos();
+        return chest(level, net, found.pos(), found.key(), found.role());
+    }
+
+    /** One loaded inventory as the screens show it: its name, block, and what it is kept for. */
+    static Chest chest(ServerLevel level, GolemNetworks.Net net, BlockPos pos, long key, GolemStorage.Role role) {
         GolemStorage.Pins pins = GolemStorage.pins(level, pos);
         String pinned = "";
         if (!pins.isEmpty()) {
@@ -235,14 +239,14 @@ public final class GolemNetworkView {
             pinned = first.getHoverName().getString();
         }
         // the family tidy mode keeps it for, as last planned (as Jade shows it)
-        String claim = net.claims().get(found.key());
+        String claim = net.claims().get(key);
         String family = claim != null && pins.isEmpty()
-                && (found.role() == GolemStorage.Role.STORAGE || found.role() == GolemStorage.Role.MISC) ? claim : "";
+                && (role == GolemStorage.Role.STORAGE || role == GolemStorage.Role.MISC) ? claim : "";
         return new Chest(pos, name(level, pos), new ItemStack(level.getBlockState(pos).getBlock().asItem()), family, pinned);
     }
 
     /** What to call the inventory at {@code pos}: its custom name, or its block's name. */
-    private static Component name(ServerLevel level, BlockPos pos) {
+    static Component name(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof Nameable nameable && nameable.hasCustomName() && nameable.getCustomName() != null) {
             return nameable.getCustomName();

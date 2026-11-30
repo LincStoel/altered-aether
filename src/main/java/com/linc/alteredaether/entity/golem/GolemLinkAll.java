@@ -145,7 +145,8 @@ public final class GolemLinkAll {
 
     /**
      * Storage within reach of a golem sitting at {@code home} that link-all may take: plain containers and blocks
-     * tagged linkable, that an item can get at, in loaded chunks. A double chest is one (its first half).
+     * tagged linkable, that an item can get at, in loaded chunks. A double chest is one (its first half), a Create vault
+     * one (its controller).
      */
     private static List<BlockPos> candidates(ServerLevel level, BlockPos home) {
         int range = AACommonConfig.GOLEM_RANGE.get();
@@ -164,7 +165,7 @@ public final class GolemLinkAll {
                         continue;
                     }
                     if (seen.add(GolemStorage.inventoryKey(level, pos)) && !GolemAccess.encased(level, pos)) {
-                        found.add(pos.immutable());
+                        found.add(GolemStorage.canonical(level, pos).immutable());
                     }
                 }
             }

@@ -15,6 +15,8 @@
 package com.linc.alteredaether.item;
 
 import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.block.GolemTabletBlock;
+import com.linc.alteredaether.block.GolemTabletBlockEntity;
 import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.entity.golem.GolemAccess;
 import com.linc.alteredaether.entity.golem.GolemNetworks;
@@ -122,6 +124,11 @@ public class StoragePebbleItem extends Item {
             player.displayClientMessage(message("cant_hear", net.name()), true);
             return InteractionResult.SUCCESS;
         }
+        // a golem tablet links (or unlinks) as storage does, crouching or not
+        if (server.getBlockState(pos).getBlock() instanceof GolemTabletBlock) {
+            toggleTablet(net, player, server, pos);
+            return InteractionResult.SUCCESS;
+        }
         // crouching on the top of a block sends the golem there; on storage it links as usual
         if (player.isShiftKeyDown() && context.getClickedFace() == Direction.UP && GolemStorage.handler(server, pos) == null) {
             sendGolem(link, net, player, server, pos.above());
@@ -165,11 +172,13 @@ public class StoragePebbleItem extends Item {
         player.displayClientMessage(message("on_its_way", golem.getName()), true);
     }
 
-    private static void toggleLink(PebbleLink link, GolemNetworks.Net net, ServerPlayer player, ServerLevel level, BlockPos pos) {
+    private static void toggleLink(PebbleLink link, GolemNetworks.Net net, ServerPlayer player, ServerLevel level, BlockPos clicked) {
         GolemNetworks networks = GolemNetworks.get(level);
-        if (GolemStorage.handler(level, pos) == null) {
+        if (GolemStorage.handler(level, clicked) == null) {
             return;
         }
+        // a Create vault is linked at its controller, whichever block was used
+        BlockPos pos = GolemStorage.canonical(level, clicked);
         GolemStorage.Role role = GolemStorage.role(level, pos);
         BlockPos partner = GolemStorage.partner(level, pos);
         if (role == GolemStorage.Role.NONE && networks.netAt(pos, partner) != net) {
@@ -210,6 +219,41 @@ public class StoragePebbleItem extends Item {
             case OUT_OF_REACH -> player.displayClientMessage(message("out_of_reach", net.name()), true);
             case FULL -> player.displayClientMessage(message("full", net.name(), net.maxLinks()), true);
             case TAKEN -> player.displayClientMessage(message("taken", owner == null ? "" : owner.name()), true);
+        }
+        PebbleTracker.send(player, net);
+    }
+
+    /**
+     * Links the golem tablet at {@code pos} to the pebble's network, or unlinks it. A network that gains its first
+     * tablet, or loses its last, sorts everything again: its priority list starts or stops counting.
+     */
+    private static void toggleTablet(GolemNetworks.Net net, ServerPlayer player, ServerLevel level, BlockPos pos) {
+        GolemNetworks networks = GolemNetworks.get(level);
+        GolemNetworks.Net owner = networks.netOfTablet(pos);
+        boolean had = net.hasTablet();
+        switch (networks.toggleTablet(net, pos)) {
+            case LINKED -> {
+                level.playSound(null, pos, AARegistries.GOLEM_LINK.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+                PacketDistributor.sendToPlayer(player,
+                        GolemPayloads.Glow.blocks(GolemPayloads.LINK, -1, List.of(pos)).in(net.color()));
+                player.displayClientMessage(message("tablet_linked", net.name()), true);
+            }
+            case UNLINKED -> {
+                level.playSound(null, pos, AARegistries.GOLEM_UNLINK.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+                PacketDistributor.sendToPlayer(player,
+                        GolemPayloads.Glow.blocks(GolemPayloads.UNLINK, -1, List.of(pos)).in(net.color()));
+                player.displayClientMessage(message("tablet_unlinked", net.name()), true);
+            }
+            case OUT_OF_REACH -> player.displayClientMessage(message("out_of_reach", net.name()), true);
+            case TAKEN -> player.displayClientMessage(message("taken", owner == null ? "" : owner.name()), true);
+            default -> {
+            }
+        }
+        if (had != net.hasTablet()) {
+            GolemSorter.requestFullSort(level, net);
+        }
+        if (level.getBlockEntity(pos) instanceof GolemTabletBlockEntity tablet) {
+            tablet.refresh(level);
         }
         PebbleTracker.send(player, net);
     }

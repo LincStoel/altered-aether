@@ -53,6 +53,151 @@ public final class AAGolemProvider extends JsonDataProvider {
         egg.addProperty("parent", "minecraft:item/template_spawn_egg");
         asset("models/item", AlteredAether.id("gravitite_golem_spawn_egg"), egg);
         loot();
+        tablet();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The golem tablet
+
+    private static final String TABLET = "golem_tablet";
+
+    /**
+     * The golem tablet: E:/blockbench/golem_tablet's model (a slab of polished nadirite on a thin frame, hung against
+     * the south side of its block, facing north), turned for each wall, the floor and the ceiling; its 32x32 sheet is
+     * drawn by tools/textures/golem_tablet.py, whose pixel boxes these uvs halve. Drops itself; made from polished
+     * nadirite round an enchanted gravitite nugget, over glowstone dust.
+     */
+    private void tablet() {
+        String texture = AlteredAether.MOD_ID + ":block/" + TABLET;
+        JsonObject textures = new JsonObject();
+        textures.addProperty("tablet", texture);
+        textures.addProperty("particle", AlteredAether.MOD_ID + ":block/polished_nadirite");
+        JsonArray elements = new JsonArray();
+        // the slab
+        elements.add(element(new float[]{3, 2, 13.5F}, new float[]{13, 14, 16}, Map.of(
+                "north", face(4, 4, 14, 16, null), "south", face(14, 4, 24, 16, "south"),
+                "east", face(2, 4, 4, 16, null), "west", face(2, 4, 4, 16, null),
+                "up", face(4, 2, 14, 4, null), "down", face(4, 2, 14, 4, null))));
+        // the frame: bottom, top, left, right
+        for (float[] row : new float[][]{{1, 2}, {14, 15}}) {
+            elements.add(element(new float[]{2, row[0], 15}, new float[]{14, row[1], 16}, Map.of(
+                    "north", face(2, 0, 14, 1, null), "south", face(2, 0, 14, 1, "south"),
+                    "up", face(2, 1, 14, 2, null), "down", face(2, 1, 14, 2, null),
+                    "east", face(1, 2, 2, 3, null), "west", face(1, 2, 2, 3, null))));
+        }
+        for (float[] column : new float[][]{{2, 3}, {13, 14}}) {
+            elements.add(element(new float[]{column[0], 2, 15}, new float[]{column[1], 14, 16}, Map.of(
+                    "north", face(0, 2, 1, 14, null), "south", face(0, 2, 1, 14, "south"),
+                    "east", face(1, 2, 2, 14, null), "west", face(1, 2, 2, 14, null))));
+        }
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.addProperty("ambientocclusion", false);
+        model.add("textures", textures);
+        model.add("elements", elements);
+        asset("models/block", AlteredAether.id(TABLET), model);
+        asset("models/item", AlteredAether.id(TABLET), generated(AlteredAether.MOD_ID + ":item/" + TABLET));
+
+        // on a wall its face looks the way it faces; on the floor it lies face up, the top of its glyphs towards
+        // where it faces; on a ceiling face down, likewise
+        JsonObject variants = new JsonObject();
+        String[] facings = {"north", "east", "south", "west"};
+        for (int i = 0; i < facings.length; i++) {
+            int toward = i * 90;
+            variants.add("face=wall,facing=" + facings[i], variant(0, toward));
+            variants.add("face=floor,facing=" + facings[i], variant(270, (toward + 180) % 360));
+            variants.add("face=ceiling,facing=" + facings[i], variant(90, toward));
+        }
+        JsonObject blockstate = new JsonObject();
+        blockstate.add("variants", variants);
+        asset("blockstates", AlteredAether.id(TABLET), blockstate);
+
+        JsonObject entry = new JsonObject();
+        entry.addProperty("type", "minecraft:item");
+        entry.addProperty("name", AlteredAether.MOD_ID + ":" + TABLET);
+        JsonObject survives = new JsonObject();
+        survives.addProperty("condition", "minecraft:survives_explosion");
+        JsonObject pool = pool(AlteredAether.MOD_ID + ":" + TABLET, survives);
+        JsonArray pools = new JsonArray();
+        pools.add(pool);
+        JsonObject table = new JsonObject();
+        table.addProperty("type", "minecraft:block");
+        table.add("pools", pools);
+        table.addProperty("random_sequence", AlteredAether.MOD_ID + ":blocks/" + TABLET);
+        data("loot_table/blocks", AlteredAether.id(TABLET), table);
+
+        JsonObject key = new JsonObject();
+        key.add("P", item(AlteredAether.MOD_ID + ":polished_nadirite"));
+        key.add("N", item(AlteredAether.MOD_ID + ":enchanted_gravitite_nugget"));
+        key.add("G", item("minecraft:glowstone_dust"));
+        JsonArray pattern = new JsonArray();
+        pattern.add("PPP");
+        pattern.add("PNP");
+        pattern.add("PGP");
+        JsonObject result = new JsonObject();
+        result.addProperty("id", AlteredAether.MOD_ID + ":" + TABLET);
+        result.addProperty("count", 1);
+        JsonObject recipe = new JsonObject();
+        recipe.addProperty("type", "minecraft:crafting_shaped");
+        recipe.addProperty("category", "misc");
+        recipe.add("key", key);
+        recipe.add("pattern", pattern);
+        recipe.add("result", result);
+        data("recipe", AlteredAether.id(TABLET), recipe);
+    }
+
+    private static JsonObject item(String id) {
+        JsonObject item = new JsonObject();
+        item.addProperty("item", id);
+        return item;
+    }
+
+    private static JsonObject variant(int x, int y) {
+        JsonObject variant = new JsonObject();
+        variant.addProperty("model", AlteredAether.MOD_ID + ":block/" + TABLET);
+        if (x != 0) {
+            variant.addProperty("x", x);
+        }
+        if (y != 0) {
+            variant.addProperty("y", y);
+        }
+        return variant;
+    }
+
+    /** A face showing the sheet's pixel box (x0, y0, x1, y1): a 32x32 sheet, so its uvs are half its pixels. */
+    private static JsonObject face(float x0, float y0, float x1, float y1, String cullface) {
+        JsonArray uv = new JsonArray();
+        uv.add(x0 / 2);
+        uv.add(y0 / 2);
+        uv.add(x1 / 2);
+        uv.add(y1 / 2);
+        JsonObject face = new JsonObject();
+        face.add("uv", uv);
+        face.addProperty("texture", "#tablet");
+        if (cullface != null) {
+            face.addProperty("cullface", cullface);
+        }
+        return face;
+    }
+
+    private static JsonObject element(float[] from, float[] to, Map<String, JsonObject> faces) {
+        JsonObject element = new JsonObject();
+        JsonArray f = new JsonArray();
+        JsonArray t = new JsonArray();
+        for (int i = 0; i < 3; i++) {
+            f.add(from[i]);
+            t.add(to[i]);
+        }
+        element.add("from", f);
+        element.add("to", t);
+        JsonObject out = new JsonObject();
+        for (String side : new String[]{"north", "east", "south", "west", "up", "down"}) {
+            if (faces.containsKey(side)) {
+                out.add(side, faces.get(side));
+            }
+        }
+        element.add("faces", out);
+        return element;
     }
 
     private static JsonObject generated(String texture) {
@@ -129,6 +274,40 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(PEBBLE + ".mode", "Mode: %s");
         lang.put(PEBBLE + ".links", "Linked storage: %s / %s");
         lang.put("entity." + AlteredAether.MOD_ID + ".storage_pebble", "Storage Pebble");
+        lang.put("block." + AlteredAether.MOD_ID + ".golem_tablet", "Golem Tablet");
+        lang.put("container." + AlteredAether.MOD_ID + ".golem_tablet", "Golem Tablet");
+        lang.put(M + "tablet_linked", "Golem tablet linked to %s");
+        lang.put(M + "tablet_unlinked", "Golem tablet unlinked from %s");
+        lang.put(M + "tablet_dark", "Link this tablet with a storage pebble");
+        String tablet = "gui." + AlteredAether.MOD_ID + ".golem_tablet.";
+        lang.put("gui." + AlteredAether.MOD_ID + ".golem_network.picked_chest", "Picked on a golem tablet; click to drop");
+        lang.put(tablet + "search", "Search chests");
+        lang.put(tablet + "title", "Golem Tablet · %s");
+        lang.put(tablet + "empty", "No storage linked");
+        lang.put(tablet + "empty.hint", "Use the network's storage pebble on a chest to link it.");
+        lang.put(tablet + "no_match", "No chest matches");
+        lang.put(tablet + "not_loaded", "Not loaded");
+        lang.put(tablet + "free", "Free");
+        lang.put(tablet + "unsorted", "Unsorted");
+        lang.put(tablet + "contents_empty", "Empty");
+        lang.put(tablet + "contents_more", "and %s more");
+        lang.put(tablet + "stuck", "Holds items with nowhere to go");
+        lang.put(tablet + "in_use", "In use: the golems leave it alone while it's open");
+        lang.put(tablet + "strict", "Pinned to %s");
+        lang.put(tablet + "cut_off", "No golem can get at it");
+        lang.put(tablet + "fill", "%s%% full");
+        lang.put(tablet + "chained", "Chained: they fill one after another");
+        lang.put(tablet + "revert", "Revert");
+        lang.put(tablet + "revert.tooltip", "Put the list back as it was when you opened it");
+        lang.put(tablet + "hint", "Drag to reorder · hover for keys");
+        lang.put(tablet + "colours_taken", "All 16 glow colours are in use");
+        lang.put(tablet + "help", "Drag a card to change which chests fill first. Click a card to select it: its chest glows, and the keys below move it. Ctrl-click to make more chests glow; click again to stop.");
+        lang.put(tablet + "help.keys", "%s: to the top, %s: to the bottom, %s / %s: up or down one, %s: undo the last move");
+        lang.put("key." + AlteredAether.MOD_ID + ".tablet_top", "Golem Tablet: Card to Top");
+        lang.put("key." + AlteredAether.MOD_ID + ".tablet_bottom", "Golem Tablet: Card to Bottom");
+        lang.put("key." + AlteredAether.MOD_ID + ".tablet_up", "Golem Tablet: Card Up");
+        lang.put("key." + AlteredAether.MOD_ID + ".tablet_down", "Golem Tablet: Card Down");
+        lang.put("key." + AlteredAether.MOD_ID + ".tablet_undo", "Golem Tablet: Undo Move");
 
         lang.put(M + "mode.tidy", "Tidy");
         lang.put(M + "mode.compact", "Compact");
@@ -137,6 +316,7 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(M + "mode", "Mode: %s, %s");
         lang.put(M + "pebble", "%s hands you a storage pebble");
         lang.put(M + "already_carry", "You already carry a pebble of %s's network");
+        lang.put(M + "pebble_price", "The golem requires Aether stone to create a storage pebble");
         lang.put(M + "pebble_unlinked", "This pebble belongs to no golem");
         lang.put(M + "pebble_dead", "This pebble's golems are gone");
         lang.put(M + "cant_hear", "%s can't hear you from here");
@@ -233,6 +413,14 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(gui + "total_one", "%s in %s chest");
         lang.put(gui + "clear", "Clear picks");
         lang.put(gui + "none_stored", "None stored now");
+        lang.put(gui + "click_pick", "Click to make the chests holding it glow");
+        lang.put(gui + "click_drop", "Click to drop this pick");
+        lang.put(gui + "colours_taken", "All 16 glow colours are in use");
+        lang.put(gui + "empty_pick", "Picks show here");
+        lang.put(gui + "empty_pick.hint", "Click an item below to make its chests glow");
+        lang.put(gui + "undo_hint", "%s brings back the picks you cleared");
+        lang.put(gui + "search.help", "Name, @mod, #tooltip, $tag; -word leaves out");
+        lang.put("key." + AlteredAether.MOD_ID + ".network_undo", "Golem Chest Network: Undo Clear");
         lang.put(gui + "jei_sync", "Search follows JEI's (click to stop)");
         lang.put(gui + "jei_sync_off", "Search apart from JEI's (click to follow it)");
         lang.put(gui + "transfer.missing", "Not stored anywhere: these won't be picked");
@@ -261,6 +449,13 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(jei + "guide.pebble.send", "send the golem to sit there.");
         lang.put(jei + "guide.search.title", "Golem Chest Network: ");
         lang.put(jei + "guide.search", "lists what the linked storage holds and how many. Click items to make the chests holding them glow, each in its own colour, for half a minute.");
+        lang.put(jei + "guide.tablet.title", "Golem tablet: ");
+        lang.put(jei + "guide.tablet", "link one with the pebble and use it to choose which chests fill first, dragging their cards into order.");
+        String tabletInfo = "jei." + AlteredAether.MOD_ID + ".golem_tablet.";
+        lang.put(tabletInfo + "link", "A golem tablet shows a golem network's priority list. Use the network's storage pebble on it to link it (and again to unlink it); glyphs are then carved in its face one after another, glow, and float off in the network's colour, quicker while the golems sort.");
+        lang.put(tabletInfo + "screen", "Use it to open the list: a card for each chest, first to fill first. Drag a card to move it, or click one to select it (its chest glows while the list is open) and move it with the shortcuts (in Controls; Ctrl+Z undoes a move). Ctrl-click more cards to make their chests glow too, and hover over one to see what it holds.");
+        lang.put(tabletInfo + "order", "Tidy keeps its families, but of a family's chests the first in the list fills first; chests one family spreads over, or pinned to the same item, are chained and move together. Compact packs everything towards the top of the list. Without a tablet, a network sorts as before.");
+        lang.put(tabletInfo + "comparator", "A comparator against a linked tablet reads how full its network's storage is.");
         lang.put(jei + "guide.sorting.title", "Sorting: ");
         lang.put(jei + "guide.sorting", "a chest is sorted a few seconds after it changes, never while someone has it open. Items fly out of an open side of one chest and into the next.");
         lang.put(jei + "guide.dye.title", "Dye on the golem: ");

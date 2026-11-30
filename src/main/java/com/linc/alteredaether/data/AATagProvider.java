@@ -69,7 +69,7 @@ public final class AATagProvider extends JsonDataProvider {
                 "altered_aether:gleam_vines", "altered_aether:gleam_vines_plant");
         // the raw gravitite block mines like the ore it comes from
         tag("block", ResourceLocation.withDefaultNamespace("mineable/pickaxe"),
-                concat(concat(new String[]{"altered_aether:raw_gravitite_block"}, AAStoneProvider.ids(null)),
+                concat(concat(new String[]{"altered_aether:raw_gravitite_block", "altered_aether:golem_tablet"}, AAStoneProvider.ids(null)),
                         concat(AAElectricProvider.PICKAXE, AAEssenceProvider.PICKAXE)));
         tag("block", ResourceLocation.withDefaultNamespace("needs_iron_tool"), "altered_aether:raw_gravitite_block");
         // dead bushes may stand on the dunes' quicksoil
@@ -110,7 +110,8 @@ public final class AATagProvider extends JsonDataProvider {
         tag("block", AlteredAether.id("golem_heads"), "minecraft:carved_pumpkin", "deep_aether:carved_blue_squash",
                 "deep_aether:carved_green_squash", "deep_aether:carved_purple_squash");
         tag("block", AlteredAether.id("golem_empty_only"), "minecraft:hopper", "create:depot");
-        tag("block", AlteredAether.id("golem_linkable"));
+        // storage no plain container check finds, for link-all
+        tag("block", AlteredAether.id("golem_linkable"), "create:item_vault");
         // Aether stones (ours, the Aether's and Deep Aether's) and glowstone dust buy a storage pebble from a golem
         tag("item", AlteredAether.id("aether_stones"), concat(new String[]{"#aether:holystone", "aether:icestone",
                 "deep_aether:aseterite", "deep_aether:clorite", "deep_aether:highstone"}, AAStoneProvider.naturalIds()));

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "N": {
+      "item": "altered_aether:enchanted_gravitite_nugget"
+    },
+    "P": {
+      "item": "altered_aether:polished_nadirite"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "PNP",
+    "PGP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "altered_aether:golem_tablet"
+  }
+}

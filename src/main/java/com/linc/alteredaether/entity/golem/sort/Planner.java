@@ -66,7 +66,8 @@ import java.util.Set;
  * for but nothing moves into or out of it. An item pinned strictly to two or more chests goes to those whose pins are
  * narrowest (an item pinned outright, then the filter letting through the fewest items) and is shared out between
  * them: new ones go to the chest holding fewest, and the chests are kept within a stack of each other. The chests
- * pinning it more broadly take only what overflows them, and give it back once the narrowest have room.
+ * pinning it more broadly take only what overflows them, and give it back once the narrowest have room. With a golem
+ * tablet, how narrow a pin is doesn't count: every chest pinning the item fills in priority order.
  */
 public final class Planner {
     /** Moves planned at most at once; the rest wait for the next plan. */
@@ -422,8 +423,9 @@ public final class Planner {
             for (int i : free) {
                 distance.put(i, w.distance(i, anchors));
             }
+            // with a golem tablet, chests as near as each other go by priority
             free.sort(Comparator.<Integer>comparingInt(i -> -slotsHere.get(i))
-                    .thenComparingLong(distance::get).thenComparingInt(i -> i));
+                    .thenComparingLong(distance::get).thenComparingInt(w::prio).thenComparingInt(i -> i));
             while (left > 0 && !free.isEmpty()) {
                 int chest = free.remove(0);
                 left -= w.invs.get(chest).size();
@@ -532,24 +534,17 @@ public final class Planner {
                 tier.add(j);
             }
         }
-        addAll(homes, in, w.byHeld(tier, key));
+        addAll(homes, in, w.byRank(tier, key));
         if (group == SortSnapshot.ROOT) {
             if (!stackableLast(w, L, key)) {
-                addAll(homes, in, w.byHeld(L.crates, key));
+                addAll(homes, in, w.byRank(L.crates, key));
             }
         } else if (w.crated(group)) {
-            addAll(homes, in, w.byHeld(L.equipmentCrates, key));
+            addAll(homes, in, w.byRank(L.equipmentCrates, key));
         }
-        addAll(homes, in, w.byHeld(L.dominantByGroup.getOrDefault(group, List.of()), key));
-        // then the chests just given to its family: all it has if it had none, else room for what overflows
-        for (int j : L.newHome.getOrDefault(group, List.of())) {
-            if (!in[j]) {
-                homes.add(j);
-                in[j] = true;
-            }
-        }
+        addAll(homes, in, familyChests(w, L, group, key));
         if (group == SortSnapshot.ROOT && stackableLast(w, L, key)) {
-            addAll(homes, in, w.byHeld(L.crates, key));
+            addAll(homes, in, w.byRank(L.crates, key));
         }
         boolean lazy = false;
         int own = homes.size();
@@ -570,12 +565,11 @@ public final class Planner {
             // nowhere for its family: in with the miscellaneous items
             boolean last = stackableLast(w, L, key);
             if (!last) {
-                addAll(homes, in, w.byHeld(L.crates, key));
+                addAll(homes, in, w.byRank(L.crates, key));
             }
-            addAll(homes, in, w.byHeld(L.dominantByGroup.getOrDefault(SortSnapshot.ROOT, List.of()), key));
-            addAll(homes, in, L.newHome.getOrDefault(SortSnapshot.ROOT, List.of()));
+            addAll(homes, in, familyChests(w, L, SortSnapshot.ROOT, key));
             if (last) {
-                addAll(homes, in, w.byHeld(L.crates, key));
+                addAll(homes, in, w.byRank(L.crates, key));
             }
             own = homes.size();
         }
@@ -589,6 +583,32 @@ public final class Planner {
         L.primary.put(key, out);
         if (!lazy) {
             L.full.put(key, out);
+        }
+        return out;
+    }
+
+    /**
+     * The chests kept for {@code group}, holding the most of {@code key} first, then the chests just given to it (all
+     * it has if it had none, else room for what overflows). With a golem tablet, all of them in priority order
+     * instead: an item in a lower one then moves up into a higher one with room, so the first in the list fill first.
+     */
+    private static List<Integer> familyChests(Work w, Layout L, int group, int key) {
+        List<Integer> kept = L.dominantByGroup.getOrDefault(group, List.of());
+        List<Integer> given = L.newHome.getOrDefault(group, List.of());
+        if (w.ranked()) {
+            List<Integer> all = new ArrayList<>(kept);
+            for (int j : given) {
+                if (!all.contains(j)) {
+                    all.add(j);
+                }
+            }
+            return w.byPriority(all);
+        }
+        List<Integer> out = new ArrayList<>(w.byHeld(kept, key));
+        for (int j : given) {
+            if (!out.contains(j)) {
+                out.add(j);
+            }
         }
         return out;
     }
@@ -633,17 +653,21 @@ public final class Planner {
                     // pinned strictly to several chests: it stays in any of the narrowest (they are evened out
                     // below), and from anywhere else it goes to the one of those holding fewest; the broader chests
                     // take what overflows them, and what is in one of those waits there for room in the narrowest
+                    // With a golem tablet they aren't evened out: they fill in priority order, so one in a lower
+                    // one moves up into a higher one with room.
                     List<Integer> narrow = w.narrowest(shared, key);
-                    if (narrow.contains(i)) {
+                    if (narrow.contains(i) && !w.ranked()) {
                         continue;
                     }
-                    List<Integer> order = w.byFewest(narrow, key);
+                    List<Integer> order = w.ranked() ? w.byPriority(narrow) : w.byFewest(narrow, key);
                     if (shared.contains(i)) {
-                        order.add(i);
+                        if (!order.contains(i)) {
+                            order.add(i);
+                        }
                     } else {
                         List<Integer> broader = new ArrayList<>(shared);
                         broader.removeAll(narrow);
-                        order.addAll(w.byHeld(broader, key));
+                        order.addAll(w.byRank(broader, key));
                     }
                     homes = order.stream().filter(j -> !w.invs.get(j).refuses(key)).mapToInt(Integer::intValue)
                             .toArray();
@@ -745,11 +769,10 @@ public final class Planner {
             if (near == group) {
                 continue;
             }
-            homes.addAll(w.byHeld(L.pinnedByGroup.getOrDefault(near, List.of()), key));
-            homes.addAll(w.byHeld(L.dominantByGroup.getOrDefault(near, List.of()), key));
-            homes.addAll(L.newHome.getOrDefault(near, List.of()));
+            homes.addAll(w.byRank(L.pinnedByGroup.getOrDefault(near, List.of()), key));
+            homes.addAll(familyChests(w, L, near, key));
             if (w.crated(near)) {
-                for (int c : w.byHeld(L.equipmentCrates, key)) {
+                for (int c : w.byRank(L.equipmentCrates, key)) {
                     if (!homes.contains(c)) {
                         homes.add(c);
                     }
@@ -816,12 +839,21 @@ public final class Planner {
                 List<Integer> pinned = w.pinnedFor(storage, key);
                 List<Integer> shared = exclusive.get(key);
                 if (shared != null && shared.contains(i)) {
-                    // in a chest pinning it more broadly than others: it goes to the narrowest when they have room
+                    // in a chest pinning it more broadly than others: it goes to the narrowest when they have room;
+                    // with a golem tablet, one in a narrowest chest moves up to those before it in the list
                     List<Integer> narrow = w.narrowest(shared, key);
                     if (narrow.contains(i)) {
-                        continue;
+                        if (!w.ranked()) {
+                            continue;
+                        }
+                        int mine = w.prio(i);
+                        pinned = w.byPriority(narrow.stream().filter(j -> w.prio(j) < mine).toList());
+                        if (pinned.isEmpty()) {
+                            continue;
+                        }
+                    } else {
+                        pinned = w.ranked() ? w.byPriority(narrow) : w.byFewest(narrow, key);
                     }
-                    pinned = w.byFewest(narrow, key);
                 } else if (pinned.isEmpty() || pinned.contains(i)) {
                     continue;
                 }
@@ -925,7 +957,13 @@ public final class Planner {
             }
         }
 
-        // 4. the least-used chests emptied into the rest, one whole chest at a time
+        // 4. the least-used chests emptied into the rest, one whole chest at a time; with a golem tablet, the chests
+        // fill in priority order instead
+        if (w.ranked()) {
+            fillByPriority(w, storage);
+            w.feedSinks();
+            return;
+        }
         Set<Integer> freed = new HashSet<>();
         List<Integer> candidates = new ArrayList<>();
         for (int i : storage) {
@@ -957,6 +995,42 @@ public final class Planner {
 
         w.feedSinks();
         w.balance(exclusive);
+    }
+
+    /**
+     * Compact with a golem tablet: each chest in priority order, first first, is filled from the chests after it in
+     * the list, the last of them first, with whatever it takes (a pinned chest only what it is pinned for, a strict one
+     * nothing else). The network packs towards the top of the list, empty chests there included, and planning again
+     * finds nothing left to do: every chest is full, or nothing after it fits.
+     */
+    private static void fillByPriority(Work w, List<Integer> storage) {
+        List<Integer> order = new ArrayList<>();
+        for (int i : storage) {
+            SortSnapshot.Inv inv = w.invs.get(i);
+            if ((inv.kind() == Kind.STORAGE || inv.kind() == Kind.MISC) && !inv.frozen()) {
+                order.add(i);
+            }
+        }
+        order = w.byPriority(order);
+        for (int d = 0; d < order.size() && !w.full(); d++) {
+            int dst = order.get(d);
+            SortSnapshot.Inv to = w.invs.get(dst);
+            for (int s = order.size() - 1; s > d && !w.full(); s--) {
+                int src = order.get(s);
+                SortSnapshot.Inv from = w.invs.get(src);
+                for (int slot = 0; slot < from.size() && !w.full(); slot++) {
+                    int key = from.key()[slot];
+                    // a pinned chest keeps what it is pinned for (and its family, pinned loosely), and takes
+                    // nothing else
+                    if (key < 0 || !w.consider(src, key) || to.refuses(key)
+                            || !from.pins().isEmpty() && w.pinnedFor(List.of(src), key).contains(src)
+                            || !to.pins().isEmpty() && !w.pinnedFor(List.of(dst), key).contains(dst)) {
+                        continue;
+                    }
+                    w.place(src, slot, dst, Integer.MAX_VALUE, true, true);
+                }
+            }
+        }
     }
 
     /**
@@ -1055,6 +1129,9 @@ public final class Planner {
         /** Where each inventory is, or null if unknown. */
         @Nullable
         final List<SortSnapshot.Pos> positions;
+        /** Each inventory's place in the golem tablet's priority list, or null without a tablet. */
+        @Nullable
+        final int[] priority;
         /** Keys, and families, pinned to the inventories being gathered for: those move from anywhere. */
         final Set<Integer> gatherKeys = new HashSet<>(), gatherNodes = new HashSet<>();
         final int[] claims;
@@ -1083,6 +1160,7 @@ public final class Planner {
             nodes = snapshot.nodes();
             invs = snapshot.copy().invs();
             positions = snapshot.positions();
+            priority = snapshot.priority();
             this.focus = focus;
             this.settings = settings;
             claims = new int[invs.size()];
@@ -1122,6 +1200,7 @@ public final class Planner {
             held = other.held;
             heldKeys = other.heldKeys;
             positions = other.positions;
+            priority = other.priority;
             focus = other.focus;
             settings = other.settings;
             gatherKeys.addAll(other.gatherKeys);
@@ -1164,6 +1243,7 @@ public final class Planner {
             held = base.held;
             heldKeys = base.heldKeys;
             positions = base.positions;
+            priority = base.priority;
             this.focus = focus;
             settings = base.settings;
             gatherKeys.addAll(base.gatherKeys);
@@ -1717,6 +1797,31 @@ public final class Planner {
             return total;
         }
 
+        /** Whether the network has a golem tablet, so a priority list says which chests fill first. */
+        boolean ranked() {
+            return priority != null;
+        }
+
+        /** {@code inv}'s place in the priority list (0 fills first); its index without a tablet. */
+        int prio(int inv) {
+            return priority == null ? inv : priority[inv];
+        }
+
+        /** {@code list} in priority order, first to fill first. */
+        List<Integer> byPriority(List<Integer> list) {
+            List<Integer> sorted = new ArrayList<>(list);
+            sorted.sort(Comparator.<Integer>comparingInt(this::prio).thenComparingInt(i -> i));
+            return sorted;
+        }
+
+        /**
+         * {@code list} ordered as equally good homes for {@code key} are: by priority when the network has a tablet,
+         * else holding the most of it first ({@link #byHeld}).
+         */
+        List<Integer> byRank(List<Integer> list, int key) {
+            return ranked() ? byPriority(list) : byHeld(list, key);
+        }
+
         /** {@code list} ordered by how many of {@code key} each holds now, fewest first, then by index. */
         List<Integer> byFewest(List<Integer> list, int key) {
             List<Integer> sorted = new ArrayList<>(list);
@@ -1745,9 +1850,12 @@ public final class Planner {
         /**
          * Of the strict inventories {@code shared} that pin {@code key}, those whose pins of it are narrowest: they
          * share it, and the rest only take what overflows them. All of them while a filter's breadth is still being
-         * counted.
+         * counted, and all of them with a golem tablet, whose priority list then says which fill first.
          */
         List<Integer> narrowest(List<Integer> shared, int key) {
+            if (ranked()) {
+                return shared;
+            }
             int best = Integer.MAX_VALUE;
             for (int i : shared) {
                 int rank = invs.get(i).rank(key);
@@ -1770,6 +1878,10 @@ public final class Planner {
          * focus: from the fullest into the emptiest until every one is within a stack of the average.
          */
         void balance(Map<Integer, List<Integer>> exclusive) {
+            if (ranked()) {
+                // with a golem tablet they fill in priority order instead
+                return;
+            }
             List<Integer> shared = new ArrayList<>(exclusive.keySet());
             shared.sort(null);
             for (int key : shared) {
@@ -1901,8 +2013,8 @@ public final class Planner {
                 }
                 Set<Integer> narrow = new HashSet<>(narrowest(strictOnes, key));
                 pinned.sort(Comparator.<Integer>comparingInt(i -> !invs.get(i).strict() ? 2 : narrow.contains(i) ? 0 : 1)
-                        .thenComparingLong(i -> !invs.get(i).strict() ? 0 : narrow.contains(i) ? amount(i, key)
-                                : -amount(i, key))
+                        .thenComparingLong(i -> ranked() ? prio(i) : !invs.get(i).strict() ? 0
+                                : narrow.contains(i) ? amount(i, key) : -amount(i, key))
                         .thenComparingInt(i -> i));
             }
             for (int i : bulkHomes.getOrDefault(key, List.of())) {
@@ -1945,8 +2057,8 @@ public final class Planner {
                     rest.add(i);
                 }
             }
-            pref.addAll(byHeld(rest, key));
-            pref.addAll(byHeld(otherPinned, key));
+            pref.addAll(byRank(rest, key));
+            pref.addAll(byRank(otherPinned, key));
             return pref;
         }
 

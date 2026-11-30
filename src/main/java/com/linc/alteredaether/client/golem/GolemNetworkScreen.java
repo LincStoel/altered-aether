@@ -31,6 +31,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -39,6 +40,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -46,10 +48,13 @@ import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nullable;
 import java.text.NumberFormat;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
@@ -64,10 +69,10 @@ import java.util.function.Supplier;
  */
 public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetworkMenu> {
     private static final String KEY = "gui." + AlteredAether.MOD_ID + ".golem_network.";
-    private static final ResourceLocation WINDOW = sprite("window");
-    private static final ResourceLocation SLOT = sprite("slot");
-    private static final ResourceLocation BUTTON_BASE = sprite("button");
-    private static final ResourceLocation PICK_FRAME = sprite("pick_frame");
+    static final ResourceLocation WINDOW = sprite("window");
+    static final ResourceLocation SLOT = sprite("slot");
+    static final ResourceLocation BUTTON_BASE = sprite("button");
+    static final ResourceLocation PICK_FRAME = sprite("pick_frame");
     private static final int COLUMNS = 9;
     private static final int TILE = 18;
     private static final int WIDTH = 182;
@@ -90,9 +95,31 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private record Line(@Nullable GolemNetworkView.Chest divider, List<Tile> tiles) {
     }
 
-    /** A tile: an item kind, and how many to show (all of it, or what one container holds). */
-    record Tile(GolemNetworkView.Entry entry, long count, int chest) {
+    /**
+     * A tile: an item kind, and how many to show (all of it, or what one container holds). One {@code gone} has run out
+     * while the grid was held still under the mouse: it keeps its place, dimmed, until the grid is laid out again.
+     */
+    record Tile(GolemNetworkView.Entry entry, long count, int chest, boolean gone) {
+        Tile(GolemNetworkView.Entry entry, long count, int chest) {
+            this(entry, count, chest, false);
+        }
+
+        Tile goneNow() {
+            return new Tile(entry, 0, chest, true);
+        }
     }
+
+    /** What the screen showed when it closed: its search and scroll. */
+    private record Remembered(String search, int scroll) {
+    }
+
+    /** Each network's {@link Remembered}, this session, by dimension and network. */
+    private static final Map<String, Remembered> REMEMBERED = new HashMap<>();
+    /**
+     * Whether the key last pressed reached this screen and nothing took it (JEI's keys over an item, the inventory key),
+     * so the character it types may start a search. Set by {@link #keyArrived} and {@link #keyLeft}.
+     */
+    private static boolean keyFree;
 
     /** A widget kept at a place in the window as the window moves. */
     private record Placed(AbstractWidget widget, IntSupplier x, IntSupplier y) {
@@ -102,10 +129,14 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private EditBox search;
     private Button sortButton;
     private Button clearButton;
-    /** Rows the grid shows, and where it starts; the selection bar takes rows above it while anything is picked. */
+    /** Whether Clear's tooltip says Ctrl+Z undoes it. */
+    private boolean clearShowsUndo;
+    /** Rows the grid shows, and where it starts; the selection bar takes the rows above it, one or more. */
     private int rows = 1;
     private int gridY;
-    private int barRows;
+    private int barRows = 1;
+    /** The bar's rows at the last layout (-1: none yet), so a row added or taken away moves the window's top instead. */
+    private int lastBarRows = -1;
     /** The tallest the window has been since it opened, which keeps its top where it was as it shrinks. */
     private int tallest;
     /** A tile flashed red: an item that couldn't be picked, every colour being taken. */
@@ -115,6 +146,10 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private int scroll;
     private boolean draggingScrollbar;
     private List<Line> lines = List.of();
+    /** Whether {@link #lines} were only refreshed in place, held still under the mouse, and want laying out again. */
+    private boolean stale;
+    /** A scroll to put back once the contents first arrive (from the last time this network's screen was open), or -1. */
+    private int restoreScroll = -1;
     private int listedVersion = -1;
     private String listedFilter = "";
     @Nullable
@@ -127,7 +162,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         style = Style.of(menu.color().getTextureDiffuseColor());
     }
 
-    private static ResourceLocation sprite(String name) {
+    static ResourceLocation sprite(String name) {
         return AlteredAether.id("golem_network/" + name);
     }
 
@@ -138,17 +173,26 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     protected void init() {
         imageWidth = WIDTH;
         tallest = 0;
+        lastBarRows = -1;
         resize();
         super.init();
         placed.clear();
         String text = search != null ? search.getValue() : "";
         boolean focused = search != null && search.isFocused();
+        if (search == null) {
+            Remembered remembered = REMEMBERED.get(memoryKey());
+            if (remembered != null) {
+                text = remembered.search();
+                restoreScroll = remembered.scroll();
+            }
+        }
         int right = GRID_X + COLUMNS * TILE;
         clearButton = place(new SpriteButton(BUTTON, BUTTON, () -> sprite("clear"), () -> style, button -> {
             menu.replacePicks(List.of());
             resize();
         }), () -> right - BUTTON, () -> barY() + (TILE - BUTTON) / 2);
         label(clearButton, Component.translatable(KEY + "clear"));
+        clearShowsUndo = false;
         sortButton = place(new SpriteButton(BUTTON, BUTTON, () -> sprite(sortSprite(sort())), () -> style,
                 button -> cycleSort()), () -> right - BUTTON, () -> TOP_ROW_Y);
         label(sortButton, sortLabel(sort()));
@@ -166,9 +210,16 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         search.setBordered(false);
         search.setMaxLength(100);
         search.setTextColor(0xFFFFFF);
-        search.setHint(Component.translatable(KEY + "search").withStyle(ChatFormatting.GRAY));
+        search.setHint(style.hint(Component.translatable(KEY + "search")));
+        search.setTooltip(Tooltip.create(Component.translatable(KEY + "search.help")));
+        search.setTooltipDelay(Duration.ofMillis(500));
         search.setValue(text);
         search.setFocused(focused);
+        // a new search starts at the top (and a remembered scroll, for the old search, is dropped)
+        search.setResponder(value -> {
+            scroll = 0;
+            restoreScroll = -1;
+        });
         resize();
     }
 
@@ -186,18 +237,25 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     /**
-     * Sizes the window to what it shows: the selection bar's rows while anything is picked, then the grid's lines, up to
-     * three quarters of the game window. Its top stays put as it shrinks (so the search box doesn't move under the
-     * typing), and it is centred again when it grows past its tallest.
+     * Sizes the window to what it shows: the selection bar's rows (always one, empty or not, so picking never moves the
+     * grid), then the grid's lines, up to three quarters of the game window. Its top stays put as it shrinks (so the
+     * search box doesn't move under the typing), and it is centred again when it grows past its tallest. A bar row
+     * added or taken away (the 9th pick, or back to 8) moves the top instead, so the grid stays where it is on screen.
      */
     private void resize() {
         int picks = menu.picks().size();
-        barRows = picks == 0 ? 0 : (picks + BAR_COLUMNS - 1) / BAR_COLUMNS;
-        gridY = barRows == 0 ? barY() : barY() + barRows * TILE + SEPARATOR;
+        barRows = Math.max(1, (picks + BAR_COLUMNS - 1) / BAR_COLUMNS);
+        gridY = barY() + barRows * TILE + SEPARATOR;
         int room = (int) (height * MAX_SHARE) - gridY - BOTTOM;
         rows = Mth.clamp(lines.size(), 1, Math.max(1, room / TILE));
         imageHeight = gridY + rows * TILE + BOTTOM;
         leftPos = (width - imageWidth) / 2;
+        if (lastBarRows >= 0 && barRows != lastBarRows) {
+            int moved = (barRows - lastBarRows) * TILE;
+            topPos = Math.max(0, topPos - moved);
+            tallest = Math.max(tallest + moved, imageHeight);
+        }
+        lastBarRows = barRows;
         if (imageHeight > tallest) {
             tallest = imageHeight;
             topPos = (height - imageHeight) / 2;
@@ -206,7 +264,14 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             widget.widget().setPosition(leftPos + widget.x().getAsInt(), topPos + widget.y().getAsInt());
         }
         if (clearButton != null) {
-            clearButton.visible = barRows > 0;
+            clearButton.active = picks > 0;
+            boolean undo = menu.undoable() > 0;
+            if (undo != clearShowsUndo) {
+                // while Clear can be undone, its tooltip says how
+                clearShowsUndo = undo;
+                Component clear = Component.translatable(KEY + "clear");
+                clearButton.setTooltip(Tooltip.create(undo ? clear.copy().append("\n").append(undoHint()) : clear));
+            }
         }
         scroll = Mth.clamp(scroll, 0, maxScroll());
     }
@@ -311,13 +376,19 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     // ---------------------------------------------------------------------------------------------------------------
     // The list
 
-    /** Lists the contents again if they, the search or the sort changed. */
-    private void relist() {
+    /**
+     * Lists the contents again if they, the search or the sort changed. While the mouse is over the grid and only the
+     * contents changed, nothing moves under it: each tile keeps its place with its count brought up to date, one run
+     * out stays dimmed, and new items wait. The grid is laid out again once the mouse leaves it.
+     */
+    private void relist(int mouseX, int mouseY) {
         String filter = search.getValue();
         NetworkSort sort = sort();
         boolean synced = synced();
-        if (listedVersion == menu.received() && filter.equals(listedFilter) && sort == listedSort
-                && synced == listedSynced) {
+        boolean sameView = filter.equals(listedFilter) && sort == listedSort && synced == listedSynced;
+        boolean fresh = listedVersion != menu.received();
+        boolean held = !lines.isEmpty() && (draggingScrollbar || overGrid(mouseX, mouseY));
+        if (sameView && !fresh && (!stale || held)) {
             return;
         }
         listedVersion = menu.received();
@@ -327,10 +398,63 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         Style restyled = Style.of(menu.color().getTextureDiffuseColor());
         if (!restyled.equals(style)) {
             style = restyled;
-            search.setHint(Component.translatable(KEY + "search").withStyle(ChatFormatting.GRAY));
+            search.setHint(style.hint(Component.translatable(KEY + "search")));
         }
-        lines = arrange(menu.contents(), filter(), sort);
+        if (sameView && held) {
+            lines = refreshed(lines, menu.contents());
+            stale = true;
+        } else {
+            lines = arrange(menu.contents(), filter(), sort);
+            stale = false;
+        }
+        if (restoreScroll >= 0 && menu.received() > 0) {
+            scroll = restoreScroll;
+            restoreScroll = -1;
+        }
         scroll = Mth.clamp(scroll, 0, maxScroll());
+    }
+
+    /**
+     * {@code old} with each tile's count from {@code contents}, in the same places: matched by item (and, sorted by
+     * container, by the container's place); a tile whose item has run out is kept, {@linkplain Tile#gone gone}.
+     */
+    private static List<Line> refreshed(List<Line> old, GolemNetworkView.Contents contents) {
+        Map<GolemNetworkView.StackKey, GolemNetworkView.Entry> byItem = new HashMap<>();
+        for (GolemNetworkView.Entry entry : contents.entries()) {
+            byItem.put(new GolemNetworkView.StackKey(entry.item()), entry);
+        }
+        Map<BlockPos, Integer> chestAt = new HashMap<>();
+        for (int i = 0; i < contents.chests().size(); i++) {
+            chestAt.put(contents.chests().get(i).pos(), i);
+        }
+        List<Line> lines = new ArrayList<>(old.size());
+        int chest = -1;
+        for (Line line : old) {
+            if (line.divider() != null) {
+                Integer index = chestAt.get(line.divider().pos());
+                chest = index == null ? -1 : index;
+                lines.add(index == null ? line : new Line(contents.chests().get(index), List.of()));
+                continue;
+            }
+            List<Tile> tiles = new ArrayList<>(line.tiles().size());
+            for (Tile tile : line.tiles()) {
+                GolemNetworkView.Entry entry = byItem.get(new GolemNetworkView.StackKey(tile.entry().item()));
+                long count = entry == null ? 0 : tile.chest() < 0 ? entry.total() : countIn(entry, chest);
+                tiles.add(count <= 0 ? tile.goneNow() : new Tile(entry, count, tile.chest() < 0 ? -1 : chest));
+            }
+            lines.add(new Line(null, tiles));
+        }
+        return lines;
+    }
+
+    /** How many of {@code entry} the container at index {@code chest} holds. */
+    private static long countIn(GolemNetworkView.Entry entry, int chest) {
+        for (int i = 0; i < entry.chests().length; i++) {
+            if (entry.chests()[i] == chest) {
+                return entry.counts()[i];
+            }
+        }
+        return 0;
     }
 
     /**
@@ -416,7 +540,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     /** A family's saved path as words, as Jade shows it: {@code overworld/blocks/wood/spruce} reads Overworld, Blocks... */
-    private static List<String> familyWords(String path) {
+    static List<String> familyWords(String path) {
         List<String> words = new ArrayList<>();
         if (path.equals("misc")) {
             return words;
@@ -440,7 +564,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             tooltip.add(Component.translatable(KEY + "pinned", chest.pinned()).withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(Component.translatable(KEY + "at", chest.pos().getX(), chest.pos().getY(), chest.pos().getZ())
-                .withStyle(ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.GRAY));
         return tooltip;
     }
 
@@ -491,7 +615,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         if (asked != null) {
             setSearchText(asked);
         }
-        relist();
+        relist(mouseX, mouseY);
         resize();
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTiles(graphics, mouseX, mouseY);
@@ -507,18 +631,18 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         for (int row = 0; row < rows && scroll + row < lines.size(); row++) {
             Line line = lines.get(scroll + row);
             if (line.divider() == null) {
-                style.blit(graphics, SLOT, style.slotTint, left, top + row * TILE, line.tiles().size() * TILE, TILE);
+                style.blit(graphics, SLOT, style.slotSprite, left, top + row * TILE, line.tiles().size() * TILE, TILE);
             }
         }
-        for (int i = 0; i < menu.picks().size(); i++) {
-            style.blit(graphics, SLOT, style.slotTint, left + i % BAR_COLUMNS * TILE,
+        // the bar's slots: those holding picks, and the rest of its rows sunk darker, waiting
+        int empty = ScreenPalette.blend(style.slotSprite, 0x000000, 0.25F);
+        for (int i = 0; i < barRows * BAR_COLUMNS; i++) {
+            style.blit(graphics, SLOT, i < menu.picks().size() ? style.slotSprite : empty, left + i % BAR_COLUMNS * TILE,
                     topPos + barY() + i / BAR_COLUMNS * TILE, TILE, TILE);
         }
-        if (barRows > 0) {
-            int lineY = topPos + gridY - SEPARATOR / 2 - 1;
-            graphics.fill(left, lineY, left + COLUMNS * TILE, lineY + 1, style.engraveDark);
-            graphics.fill(left, lineY + 1, left + COLUMNS * TILE, lineY + 2, style.engraveLight);
-        }
+        int lineY = topPos + gridY - SEPARATOR / 2 - 1;
+        graphics.fill(left, lineY, left + COLUMNS * TILE, lineY + 1, style.engraveDark);
+        graphics.fill(left, lineY + 1, left + COLUMNS * TILE, lineY + 2, style.engraveLight);
         renderScrollbar(graphics);
     }
 
@@ -534,13 +658,16 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     private void renderScrollbar(GuiGraphics graphics) {
+        if (maxScroll() == 0) {
+            return;
+        }
         int x = leftPos + SCROLLBAR_X;
         int y = topPos + gridY;
         int height = rows * TILE;
         graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + height, style.track);
         int total = Math.max(1, lines.size());
-        int thumb = maxScroll() == 0 ? height : Math.max(8, height * rows / total);
-        int offset = maxScroll() == 0 ? 0 : (height - thumb) * scroll / maxScroll();
+        int thumb = Math.max(8, height * rows / total);
+        int offset = (height - thumb) * scroll / maxScroll();
         graphics.fill(x, y + offset, x + SCROLLBAR_WIDTH, y + offset + thumb, style.shadow);
         graphics.fill(x, y + offset, x + SCROLLBAR_WIDTH - 1, y + offset + thumb - 1, style.thumb);
     }
@@ -567,7 +694,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             }
             for (int column = 0; column < line.tiles().size(); column++) {
                 Tile tile = line.tiles().get(column);
-                renderTile(graphics, tile.entry().item(), tile.count(), left + column * TILE, y, tile == hovered);
+                int x = left + column * TILE;
+                renderTile(graphics, tile.entry().item(), tile.count(), x, y, tile == hovered);
+                if (tile.gone()) {
+                    // run out while the grid was held still: dimmed until it is laid out again
+                    graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x + 17, y + 17, 0x80303030);
+                }
             }
         }
         List<GolemSelections.Pick> picks = menu.picks();
@@ -576,6 +708,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             GolemSelections.Pick pick = picks.get(i);
             int x = left + i % BAR_COLUMNS * TILE;
             int y = topPos + barY() + i / BAR_COLUMNS * TILE;
+            if (pick.isChests()) {
+                // storage picked on a golem tablet, shown by its block
+                renderPickFrame(graphics, pick, x, y);
+                renderTile(graphics, pick.item(), 0, x, y, hoveredPick == i);
+                continue;
+            }
             GolemNetworkView.Entry entry = entry(pick.item());
             renderTile(graphics, pick.item(), entry == null ? 0 : entry.total(), x, y, hoveredPick == i);
             if (entry == null) {
@@ -592,18 +730,12 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private void renderTile(GuiGraphics graphics, ItemStack stack, long count, int x, int y, boolean hovered) {
         GolemSelections.Pick pick = pickOf(stack);
         if (pick != null) {
-            int color = GolemGlow.color(pick.color().getTextureDiffuseColor());
-            float alpha = 0.65F + 0.35F * GolemGlow.pulse();
-            RenderSystem.enableBlend();
-            graphics.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, alpha);
-            graphics.blitSprite(PICK_FRAME, x, y, TILE, TILE);
-            graphics.setColor(1, 1, 1, 1);
-            RenderSystem.disableBlend();
+            renderPickFrame(graphics, pick, x, y);
         }
         graphics.renderItem(stack, x + 1, y + 1);
         graphics.renderItemDecorations(font, stack, x + 1, y + 1, "");
         if (count != 1 && count != 0) {
-            renderCount(graphics, count(count), x + 1, y + 1);
+            renderCount(graphics, CountText.of(count), x + 1, y + 1);
         }
         if (flashed != null && flashTicks > 0 && ItemStack.isSameItemSameComponents(flashed, stack)) {
             graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x + 17, y + 17, 0x90FF3030);
@@ -613,13 +745,26 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
     }
 
-    /** A count in the slot's bottom right corner, small enough that four characters fit. */
+    /** A pick's soft frame in its colour, beating with the picks' glow in the world. */
+    static void renderPickFrame(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y) {
+        renderPickFrame(graphics, pick, x, y, TILE, TILE);
+    }
+
+    static void renderPickFrame(GuiGraphics graphics, GolemSelections.Pick pick, int x, int y, int width, int height) {
+        int color = GolemGlow.color(pick.color().getTextureDiffuseColor());
+        float alpha = 0.65F + 0.35F * GolemGlow.pulse();
+        RenderSystem.enableBlend();
+        graphics.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, alpha);
+        graphics.blitSprite(PICK_FRAME, x, y, width, height);
+        graphics.setColor(1, 1, 1, 1);
+        RenderSystem.disableBlend();
+    }
+
+    /** A count in the slot's bottom right corner, at full size and where vanilla draws a stack's. */
     private void renderCount(GuiGraphics graphics, String text, int x, int y) {
-        float scale = 0.75F;
         graphics.pose().pushPose();
-        graphics.pose().translate(x + 16 - font.width(text) * scale, y + 16 - 7 * scale, 200);
-        graphics.pose().scale(scale, scale, 1);
-        graphics.drawString(font, text, 0, 0, 0xFFFFFF, true);
+        graphics.pose().translate(0, 0, 200);
+        graphics.drawString(font, text, x + 17 - font.width(text), y + 9, 0xFFFFFF, true);
         graphics.pose().popPose();
     }
 
@@ -646,36 +791,79 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
         Tile tile = tileAt(mouseX, mouseY);
         int pick = pickAt(mouseX, mouseY);
-        if (tile == null && pick >= 0) {
-            ItemStack item = menu.picks().get(pick).item();
-            GolemNetworkView.Entry entry = entry(item);
-            if (entry == null) {
-                List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(item));
-                tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
-                graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, item);
-                return;
+        if (tile == null && pick < 0 && emptyPickAt(mouseX, mouseY)) {
+            List<Component> tooltip = new ArrayList<>();
+            tooltip.add(Component.translatable(KEY + "empty_pick"));
+            tooltip.add(Component.translatable(KEY + "empty_pick.hint").withStyle(ChatFormatting.GRAY));
+            if (menu.undoable() > 0) {
+                tooltip.add(undoHint());
             }
-            tile = new Tile(entry, entry.total(), -1);
-        }
-        if (tile == null) {
+            graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
             return;
         }
-        ItemStack stack = tile.entry().item();
-        List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(stack));
-        NumberFormat format = NumberFormat.getIntegerInstance();
-        if (tile.chest() >= 0) {
-            tooltip.add(Component.translatable(KEY + "in_this_chest", format.format(tile.count())).withStyle(ChatFormatting.GRAY));
+        if (tile == null && pick >= 0 && menu.picks().get(pick).isChests()) {
+            GolemSelections.Pick chests = menu.picks().get(pick);
+            graphics.renderComponentTooltip(font, List.of(chests.item().getHoverName(),
+                    Component.translatable(KEY + "picked_chest").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            return;
         }
-        int chests = tile.entry().chests().length;
-        tooltip.add(Component.translatable(KEY + (chests == 1 ? "total_one" : "total"), format.format(tile.entry().total()),
-                chests).withStyle(ChatFormatting.GRAY));
+        ItemStack stack = tile != null ? tile.entry().item() : pick >= 0 ? menu.picks().get(pick).item() : null;
+        if (stack == null) {
+            return;
+        }
+        if (tile == null || tile.gone()) {
+            // a pick in the bar, or a tile run out while the grid was held: what the network holds of it now
+            GolemNetworkView.Entry entry = entry(stack);
+            tile = entry == null ? null : new Tile(entry, entry.total(), -1);
+        }
+        List<Component> tooltip = new ArrayList<>(getTooltipFromContainerItem(stack));
+        if (tile == null) {
+            tooltip.add(Component.translatable(KEY + "none_stored").withStyle(ChatFormatting.GRAY));
+        } else {
+            NumberFormat format = NumberFormat.getIntegerInstance();
+            if (tile.chest() >= 0) {
+                tooltip.add(Component.translatable(KEY + "in_this_chest", format.format(tile.count()))
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            int chests = tile.entry().chests().length;
+            tooltip.add(Component.translatable(KEY + (chests == 1 ? "total_one" : "total"),
+                    format.format(tile.entry().total()), chests).withStyle(ChatFormatting.GRAY));
+        }
+        tooltip.add(clickHint(stack));
         graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, stack);
+    }
+
+    /** What clicking {@code stack} does: picks it, drops it, or (every colour taken) why it can't be picked. */
+    private Component clickHint(ItemStack stack) {
+        if (pickOf(stack) != null) {
+            return Component.translatable(KEY + "click_drop").withStyle(ChatFormatting.GRAY);
+        }
+        if (menu.picks().size() >= GolemSelections.MAX) {
+            return Component.translatable(KEY + "colours_taken").withStyle(ChatFormatting.RED);
+        }
+        return Component.translatable(KEY + "click_pick").withStyle(ChatFormatting.GRAY);
+    }
+
+    /** That Ctrl+Z (as bound) brings back the picks Clear took. */
+    private static Component undoHint() {
+        return Component.translatable(KEY + "undo_hint", TabletKeys.NETWORK_UNDO.getTranslatedKeyMessage())
+                .withStyle(ChatFormatting.GRAY);
+    }
+
+    /** Whether the mouse is over one of the selection bar's empty slots. */
+    private boolean emptyPickAt(double mouseX, double mouseY) {
+        int x = (int) Math.floor(mouseX) - leftPos - GRID_X;
+        int y = (int) Math.floor(mouseY) - topPos - barY();
+        if (x < 0 || y < 0 || x >= BAR_COLUMNS * TILE || y >= barRows * TILE) {
+            return false;
+        }
+        return y / TILE * BAR_COLUMNS + x / TILE >= menu.picks().size();
     }
 
     @Nullable
     private GolemSelections.Pick pickOf(ItemStack stack) {
         for (GolemSelections.Pick pick : menu.picks()) {
-            if (ItemStack.isSameItemSameComponents(pick.item(), stack)) {
+            if (!pick.isChests() && ItemStack.isSameItemSameComponents(pick.item(), stack)) {
                 return pick;
             }
         }
@@ -704,23 +892,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         return index < menu.picks().size() ? index : -1;
     }
 
-    /** A count as short as it reads: 64, 1.2k, 35k, 3.4M. */
-    static String count(long count) {
-        if (count < 1000) {
-            return Long.toString(count);
-        }
-        String[] units = {"k", "M", "G", "T"};
-        double value = count;
-        int unit = -1;
-        while (value >= 1000 && unit < units.length - 1) {
-            value /= 1000;
-            unit++;
-        }
-        return (value < 10 ? String.format(Locale.ROOT, "%.1f", Math.floor(value * 10) / 10)
-                : Long.toString((long) value)) + units[unit];
-    }
-
-    private static FormattedCharSequence trimmed(Font font, Component text, int maxWidth) {
+    static FormattedCharSequence trimmed(Font font, Component text, int maxWidth) {
         if (font.width(text) <= maxWidth) {
             return text.getVisualOrderText();
         }
@@ -772,6 +944,14 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             Tile tile = tileAt(mouseX, mouseY);
             int pick = pickAt(mouseX, mouseY);
+            if (tile == null && pick >= 0 && menu.picks().get(pick).isChests()) {
+                // storage picked on a golem tablet: dropped from here
+                search.setFocused(false);
+                menu.dropChestPick(menu.picks().get(pick).chests());
+                resize();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+                return true;
+            }
             if (tile != null || pick >= 0) {
                 search.setFocused(false);
                 toggle(tile != null ? tile.entry().item() : menu.picks().get(pick).item());
@@ -805,6 +985,13 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    /** Whether the mouse is over the grid, its scrollbar included. */
+    private boolean overGrid(double mouseX, double mouseY) {
+        double x = mouseX - leftPos - GRID_X;
+        double y = mouseY - topPos - gridY;
+        return x >= 0 && x < SCROLLBAR_X + SCROLLBAR_WIDTH + 1 - GRID_X && y >= 0 && y < rows * TILE;
+    }
+
     private boolean overScrollbar(double mouseX, double mouseY) {
         double x = mouseX - leftPos - SCROLLBAR_X;
         double y = mouseY - topPos - gridY;
@@ -826,12 +1013,65 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             search.keyPressed(keyCode, scanCode, modifiers);
             return true;
         }
+        if (TabletKeys.pressed(TabletKeys.NETWORK_UNDO, keyCode, scanCode)) {
+            undoPicks();
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** Puts back the picks Clear (or JEI's "+") took, with a click; with nothing to undo, the dull click of a refusal. */
+    public void undoPicks() {
+        if (menu.undoable() > 0) {
+            menu.undoPicks();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+        } else {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F));
+        }
+    }
+
+    /**
+     * Typing starts a search: a character typed while the search box isn't focused goes into it, so long as its key
+     * reached this screen and nothing took it (the inventory key closes the screen; JEI's keys act on the item under
+     * the mouse).
+     */
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        return search.isFocused() ? search.charTyped(codePoint, modifiers) : super.charTyped(codePoint, modifiers);
+        if (search.isFocused()) {
+            return search.charTyped(codePoint, modifiers);
+        }
+        boolean free = keyFree;
+        keyFree = false;
+        if (free && !Character.isWhitespace(codePoint) && StringUtil.isAllowedChatCharacter(codePoint)) {
+            setFocused(search);
+            search.setFocused(true);
+            search.moveCursorToEnd(false);
+            return search.charTyped(codePoint, modifiers);
+        }
+        return super.charTyped(codePoint, modifiers);
+    }
+
+    /** A key is being pressed on this screen: nothing it types goes into the search until it is known no one took it. */
+    public static void keyArrived() {
+        keyFree = false;
+    }
+
+    /** A key pressed on this screen went through to the end, {@code taken} by something (JEI) or not. */
+    public static void keyLeft(boolean taken) {
+        keyFree = !taken;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        REMEMBERED.put(memoryKey(), new Remembered(search == null ? "" : search.getValue(), scroll));
+    }
+
+    /** The key this network's search and scroll are kept by: the dimension and the network. */
+    private String memoryKey() {
+        String dimension = minecraft == null || minecraft.level == null ? ""
+                : minecraft.level.dimension().location().toString();
+        return dimension + "@" + menu.netId();
     }
 
     /** The search box's text. */
@@ -850,43 +1090,44 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     // ---------------------------------------------------------------------------------------------------------------
     // Look
 
+    /** A dye colour (its texture colour) both golem screens are drawn in instead of the network's, or null. */
+    @Nullable
+    private static volatile Integer previewDye;
+
+    /**
+     * Draws the golem screens opened from now on as if the network were dyed {@code rgb} (a dye's texture colour), or
+     * with null, in its own colour again (for the dev tour's look at every dye).
+     */
+    public static void previewDye(@Nullable Integer rgb) {
+        previewDye = rgb;
+    }
+
     /**
      * The screen's colours from the network's (RGB), as Integrated UI tints a shulker box's band but quieter: the window
      * and slots take the colour mixed well into a mid grey, so it reads as a hint rather than a wash; text is dark or
-     * light to suit, and the scrollbar, lines, search field and buttons match.
+     * light to suit what it sits on, at 4.5:1 or better (see {@link ScreenPalette}), and the scrollbar, lines, search
+     * field and buttons match. The golem tablet's cards use the card colours.
      */
-    private record Style(int tint, int slotTint, int text, int track, int thumb, int shadow, int engraveDark,
-                         int engraveLight, int field) {
-        /** The grey of the window sprite, which the tint multiplies. */
-        private static final int WINDOW_GREY = 0xC6;
-
+    record Style(int tint, int slotTint, int slotSprite, int buttonTint, int text, int track, int thumb, int shadow,
+                 int engraveDark, int engraveLight, int field, int fieldHint, int cardText, int cardDim, int barFill,
+                 int barTrack) {
         static Style of(int color) {
-            int tint = mix(color & 0xFFFFFF, 0xB4B4B4, 0.62F);
-            int slotTint = mix(color & 0xFFFFFF, 0xC8C8C8, 0.55F);
-            float luminance = (0.299F * (tint >> 16 & 0xFF) + 0.587F * (tint >> 8 & 0xFF) + 0.114F * (tint & 0xFF)) / 255.0F;
-            int text = luminance * WINDOW_GREY / 255.0F > 0.4F ? 0x404040 : 0xF0F0F0;
-            return new Style(tint, slotTint, text, opaque(multiply(0x373737, tint)), opaque(multiply(0xC6C6C6, tint)),
-                    opaque(multiply(0x555555, tint)), opaque(multiply(0x555555, tint)), opaque(multiply(0xFFFFFF, tint)),
-                    opaque(multiply(0x6E6E6E, tint)));
+            ScreenPalette palette = ScreenPalette.of((previewDye != null ? previewDye : color) & 0xFFFFFF);
+            int tint = palette.tint();
+            return new Style(tint, palette.slotTint(), palette.slotSprite(), palette.buttonTint(), palette.text(),
+                    opaque(ScreenPalette.multiply(0x373737, tint)), opaque(ScreenPalette.multiply(0xC6C6C6, tint)),
+                    opaque(ScreenPalette.multiply(0x555555, tint)), opaque(ScreenPalette.multiply(0x555555, tint)),
+                    opaque(ScreenPalette.multiply(0xFFFFFF, tint)), opaque(palette.field()), palette.fieldHint(),
+                    palette.cardText(), palette.cardDim(), opaque(palette.barFill()), opaque(palette.barTrack()));
+        }
+
+        /** The search box's hint, in a grey that reads on the field. */
+        Component hint(Component text) {
+            return text.copy().withColor(fieldHint);
         }
 
         private static int opaque(int rgb) {
             return 0xFF000000 | rgb;
-        }
-
-        /** {@code color} mixed into {@code grey} by {@code amount} of the grey. */
-        private static int mix(int color, int grey, float amount) {
-            int r = (int) Mth.lerp(amount, color >> 16 & 0xFF, grey >> 16 & 0xFF);
-            int g = (int) Mth.lerp(amount, color >> 8 & 0xFF, grey >> 8 & 0xFF);
-            int b = (int) Mth.lerp(amount, color & 0xFF, grey & 0xFF);
-            return r << 16 | g << 8 | b;
-        }
-
-        private static int multiply(int a, int b) {
-            int r = (a >> 16 & 0xFF) * (b >> 16 & 0xFF) / 255;
-            int g = (a >> 8 & 0xFF) * (b >> 8 & 0xFF) / 255;
-            int bl = (a & 0xFF) * (b & 0xFF) / 255;
-            return r << 16 | g << 8 | bl;
         }
 
         void blit(GuiGraphics graphics, ResourceLocation sprite, int tint, int x, int y, int width, int height) {
@@ -912,9 +1153,14 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
 
         @Override
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            style.get().blit(graphics, BUTTON_BASE, style.get().slotTint, getX(), getY(), width, height);
+            style.get().blit(graphics, BUTTON_BASE, style.get().buttonTint, getX(), getY(), width, height);
             RenderSystem.enableBlend();
+            if (!active) {
+                // nothing to do: the icon faded, as vanilla greys a button out
+                graphics.setColor(1.0F, 1.0F, 1.0F, 0.4F);
+            }
             graphics.blitSprite(icon.get(), getX(), getY(), width, height);
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.disableBlend();
             if (isHovered() && active) {
                 graphics.fill(getX(), getY(), getX() + width, getY() + height, 0x80FFFFFF);

@@ -26,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,40 +67,36 @@ public final class GolemAccess {
         return state.getCollisionShape(level, pos).isEmpty();
     }
 
-    /** The open faces of the storage at {@code pos}, both halves of a double chest; none means it is encased. */
+    /**
+     * The open faces of the storage at {@code pos}, all its blocks (both halves of a double chest, every block of a
+     * Create vault); none means it is encased.
+     */
     public static List<Face> openFaces(Level level, BlockPos pos) {
         List<Face> faces = new ArrayList<>();
-        BlockPos partner = GolemStorage.partner(level, pos);
-        addFaces(level, pos, partner, faces);
-        if (partner != null) {
-            addFaces(level, partner, pos, faces);
+        List<BlockPos> members = GolemStorage.members(level, pos);
+        for (BlockPos member : members) {
+            for (Direction side : Direction.values()) {
+                BlockPos beside = member.relative(side);
+                if (!members.contains(beside) && open(level, beside)) {
+                    faces.add(new Face(beside.immutable(), Vec3.atCenterOf(member).relative(side, 0.5), side));
+                }
+            }
         }
         return faces;
     }
 
-    private static void addFaces(Level level, BlockPos pos, @Nullable BlockPos partner, List<Face> faces) {
-        for (Direction side : Direction.values()) {
-            BlockPos beside = pos.relative(side);
-            if (!beside.equals(partner) && open(level, beside)) {
-                faces.add(new Face(beside.immutable(), Vec3.atCenterOf(pos).relative(side, 0.5), side));
-            }
-        }
-    }
-
     public static boolean encased(Level level, BlockPos pos) {
-        BlockPos partner = GolemStorage.partner(level, pos);
-        return !anyOpenFace(level, pos, partner) && (partner == null || !anyOpenFace(level, partner, pos));
-    }
-
-    private static boolean anyOpenFace(Level level, BlockPos pos, @Nullable BlockPos partner) {
+        List<BlockPos> members = GolemStorage.members(level, pos);
         BlockPos.MutableBlockPos beside = new BlockPos.MutableBlockPos();
-        for (Direction side : Direction.values()) {
-            beside.setWithOffset(pos, side);
-            if (!beside.equals(partner) && open(level, beside)) {
-                return true;
+        for (BlockPos member : members) {
+            for (Direction side : Direction.values()) {
+                beside.setWithOffset(member, side);
+                if (!members.contains(beside) && open(level, beside)) {
+                    return false;
+                }
             }
         }
-        return false;
+        return true;
     }
 
     /** The cells beside the open faces of the storage at {@code pos}, where an item leaves or enters it. */

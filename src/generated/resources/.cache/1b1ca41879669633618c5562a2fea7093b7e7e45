@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-26T21:25:16.9364232	Altered Aether tags
+// 1.21.1	2026-11-29T19:26:40.8424492	Altered Aether tags
 7d2776eb2dd31e5afa703d02d730e95dcd56b568 data/aether/tags/block/holystone_ore_replaceables.json
 990b335858acf336e8a538535e594723a0de3348 data/aether/tags/block/treated_as_aether_block.json
 d6fbd15e38cbc5bfe964ebfae9264827d640bc7c data/aether/tags/worldgen/biome/is_aether.json
@@ -12,7 +12,7 @@ da43ab2bbe8355c871257730474643815250588c data/altered_aether/tags/block/frozen_c
 282eca1ae8ae71da5c4440e190fbf6d3e5e09784 data/altered_aether/tags/block/golem_bulk_pooled.json
 d31ee6ca2eba325e4d0295b8519427ad2bbc69a9 data/altered_aether/tags/block/golem_empty_only.json
 1caefbee1ed3d8ea5158f6e2c7f6af09ff7095fe data/altered_aether/tags/block/golem_heads.json
-8a23702b05296c8af5014d6aa6e9265ded85c7d9 data/altered_aether/tags/block/golem_linkable.json
+b1fcd0b0c00c261862d67e16d1efa68e3de2a4f5 data/altered_aether/tags/block/golem_linkable.json
 a798137aa14d207b5e37876f48050e1cc614ecd3 data/altered_aether/tags/block/golem_link_blacklist.json
 614702f4365bc752768722a2a9fd01aa496d1718 data/altered_aether/tags/block/golem_misc_storage.json
 90be4db00dc371b5025e464e44e03526f8018bfb data/altered_aether/tags/block/lantern_spawnable_on.json
@@ -46,7 +46,7 @@ a41a7b87bf0e679a7976f8eae0c2be538dde0a74 data/c/tags/item/stones.json
 480983c81f5804ad1eae130e6c1491ba46ac6f17 data/minecraft/tags/block/climbable.json
 c6381fa8eec6c45ea083b0125723f175d95dfe99 data/minecraft/tags/block/dead_bush_may_place_on.json
 321ecb60c5b87a7ca940124f0881814faa6dca7d data/minecraft/tags/block/mineable/axe.json
-fbd343bf65141694bc3118f890a4e57de4b24fc0 data/minecraft/tags/block/mineable/pickaxe.json
+467c3b2c2726cdf1fa643bfa53426470c09b4dc8 data/minecraft/tags/block/mineable/pickaxe.json
 89e146ad69fe81b721c39c1eb47e7278cd57cef4 data/minecraft/tags/block/needs_iron_tool.json
 a41a7b87bf0e679a7976f8eae0c2be538dde0a74 data/minecraft/tags/block/sculk_replaceable.json
 3f22dce90afc09c46898eec91ac317ce4a953077 data/minecraft/tags/block/slabs.json

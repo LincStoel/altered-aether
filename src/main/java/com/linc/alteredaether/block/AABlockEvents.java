@@ -60,6 +60,7 @@ public final class AABlockEvents {
         if (event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
             TabInserts.add(event, AARegistries.WHALE_WHISTLE.get());
             TabInserts.add(event, AARegistries.STORAGE_PEBBLE.get());
+            TabInserts.add(event, AARegistries.GOLEM_TABLET_ITEM.get());
         }
         if (event.getTabKey().equals(CreativeModeTabs.SPAWN_EGGS)) {
             TabInserts.add(event, AARegistries.SQUALL_SPAWN_EGG.get());

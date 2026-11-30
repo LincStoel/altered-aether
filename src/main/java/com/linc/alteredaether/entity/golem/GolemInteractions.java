@@ -42,7 +42,7 @@ import java.util.UUID;
  * Using a gravitite golem. The network's pebble links everything within its reach (crouching, unlinks it all); a dye
  * of another colour recolours it; an enchanted gravitite ingot or nugget mends it; crouching with an empty hand
  * switches its network's mode; an Aether stone or glowstone dust buys a pebble; anything else, an empty hand most of
- * all, shows what the network holds.
+ * all, shows what the network holds, or, with nothing linked and no pebble on the player, what a pebble costs.
  */
 public final class GolemInteractions {
     /** What a golem takes for a storage pebble: an Aether stone, or glowstone dust. */
@@ -73,6 +73,8 @@ public final class GolemInteractions {
             switchMode(golem, serverPlayer, level);
         } else if (stack.is(PEBBLE_PRICE) && buyPebble(golem, serverPlayer, level, stack)) {
             return InteractionResult.CONSUME;
+        } else if (needsPebble(golem, serverPlayer, level)) {
+            serverPlayer.displayClientMessage(message("pebble_price"), true);
         } else {
             GolemNetworkMenu.open(golem, serverPlayer, level);
         }
@@ -90,6 +92,15 @@ public final class GolemInteractions {
         }
         stack.consume(1, player);
         return givePebble(golem, player, level, true);
+    }
+
+    /**
+     * Whether the network has nothing to show {@code player}: no storage linked yet, and no pebble of it on them to
+     * link some. They're told what a pebble costs instead of being shown an empty screen.
+     */
+    private static boolean needsPebble(GravititeGolem golem, ServerPlayer player, ServerLevel level) {
+        GolemNetworks.Net net = GolemNetworks.get(level).netOf(golem.getUUID());
+        return net != null && net.links().isEmpty() && !carriesPebble(player, net);
     }
 
     /** Whether {@code player} carries a live pebble for {@code net}. */

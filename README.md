@@ -223,15 +223,25 @@ meditation. That spot is its home.
   chest pins that item to it in either mode: the chest holds only that item and everything else is moved out.
 - **Special storage.** Drawers (Functional Storage, Storage Drawers) are bulk storage: each keeps what it holds, and
   an empty one is given whatever fills the most stacks; compacting drawers are only filled. Quark crates take the
-  odds and ends first. With Create, a brass funnel putting items into a machine can be linked: the golem keeps the
-  machine fed with what the funnel's filter lets through (nothing without one), and a Create filter in an item frame
-  or on a placard pins everything it lets through.
+  odds and ends first. A Create item vault is one store however big it is, linked from any of its blocks. With
+  Create, a brass funnel putting items into a machine can be linked: the golem keeps the machine fed with what the
+  funnel's filter lets through (nothing without one), and a Create filter in an item frame or on a placard pins
+  everything it lets through.
 - **Finding things.** Use the golem with an empty hand to open the Golem Chest Network: everything its linked
   storage holds and how many, sorted by count, by name or chest by chest, with a search box (JEI's search syntax
   works, and it can follow JEI's own search box). Click up to 16 items to make the chests holding them glow, each in
-  its own colour, for 30 seconds; with JEI, the "+" on a recipe picks out its ingredients. Use its own pebble on it
+  its own colour, for 30 seconds; with JEI, the "+" on a recipe picks out its ingredients. Ctrl+Z brings back picks
+  you cleared. Use its own pebble on it
   to see everything linked for 15 seconds. While you hold its pebble you see the
   edge of its reach and motes over linked storage, and the tooltip shows its mode and links.
+- **Golem tablets.** Polished nadirite round an enchanted gravitite nugget, over glowstone dust. Hang one on any
+  side of a block and link it with the pebble: glyphs carve themselves into it, glow, and float off in the network's
+  colour. Use it to see every
+  linked chest as a card, first to fill first, and drag the cards into the order you want; the golems sort to it as
+  you go. Tidy still keeps its families, but of a family's chests the first in the list fills first, and Compact
+  packs everything towards the top. Chests one family spreads over, or pinned to the same item, are chained and move
+  together. Hover over a card to see what the chest holds; click it to make the chest glow. A comparator against a
+  linked tablet reads how full the network is. Without a tablet, a network sorts as before.
 - **Moving it.** Sneak and use the pebble on the top of a block to send the golem there; it walks, levitates up
   steps, floats across gaps, and sits down there as its new home. Anything else that moves it, it walks back from.
 - **Teams.** Golems of one colour sitting within reach of each other work as one network (6 by default; dye a
@@ -299,7 +309,7 @@ Highlands' islets wears a **cloud skirt**, a collar of the same cloud round its 
 |---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Ars Nouveau | the archwood groves, scattered archwood, familiars and wilden in the groves; archwood is taken out of the overworld (Ars Elemental's too) unless `disable_overworld_archwood` is off                                                                  |
 | Ars Elemental | the Flashing Archwood Grove, flashjacks, sirens, sourcestone boulders                                                                                                                                                                                 |
-| Create | zinc in Tempest Peaks; placards and filters pin items for gravitite golems, depots are emptied by them, and brass funnels into machines are fed by them                                                                                                                                                                                                                                 |
+| Create | zinc in Tempest Peaks; placards and filters pin items for gravitite golems, item vaults are storage to them, depots are emptied by them, and brass funnels into machines are fed by them                                                                                                                                                                                                                                 |
 | Quark | gravitite golems put the odds and ends in crates first, and sort chests with Quark's own sort |
 | Functional Storage, Storage Drawers | gravitite golems keep drawers as bulk storage |
 | Oreganized | silver in the crags and the rift                                                                                                                                                                                                                      |

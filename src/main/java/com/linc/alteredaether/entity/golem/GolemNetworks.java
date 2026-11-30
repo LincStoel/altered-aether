@@ -15,6 +15,7 @@
 package com.linc.alteredaether.entity.golem;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.entity.golem.sort.PriorityList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -61,6 +62,7 @@ public final class GolemNetworks extends SavedData {
     private final Map<UUID, Net> nets = new LinkedHashMap<>();
     private final Map<UUID, UUID> golemNet = new HashMap<>();
     private final Map<Long, UUID> linkNet = new HashMap<>();
+    private final Map<Long, UUID> tabletNet = new HashMap<>();
     /** Ids of networks that joined others, to the id of the one they joined. */
     private final Map<UUID, UUID> aliases = new HashMap<>();
     /** The block under each golem's home, to its network: what a comparator behind it reads. */
@@ -86,11 +88,50 @@ public final class GolemNetworks extends SavedData {
         private final Set<BlockPos> links = new LinkedHashSet<>();
         /** The family each linked inventory was last judged to be for, by inventory key and family name. */
         private final Map<Long, String> claims = new HashMap<>();
+        /** Golem tablets linked to it, in the order they were linked. */
+        private final Set<BlockPos> tablets = new LinkedHashSet<>();
+        /**
+         * The priority list its tablets show, by inventory key, first to fill first (see {@link PriorityList}); kept
+         * when the last tablet goes, though only read while one is linked.
+         */
+        private final List<Long> priority = new ArrayList<>();
+        /** Inventories chained in the list (see {@link com.linc.alteredaether.entity.golem.sort.Chains}), by key. */
+        private final List<List<Long>> chains = new ArrayList<>();
+        /** The block (as an item id) each linked inventory was last seen as, for its card while it isn't loaded. */
+        private final Map<Long, String> icons = new HashMap<>();
         /** Bumped on every change, so clients are sent fresh link lists. */
         private int version;
+        /** Bumped whenever the priority list or its chains change, for open tablet screens. */
+        private int priorityVersion;
 
         Net(UUID id) {
             this.id = id;
+        }
+
+        public Set<BlockPos> tablets() {
+            return Collections.unmodifiableSet(tablets);
+        }
+
+        /** Whether a golem tablet is linked, so its priority list decides which chests fill first. */
+        public boolean hasTablet() {
+            return !tablets.isEmpty();
+        }
+
+        /** The priority list as saved: it may hold keys no longer linked (see {@link PriorityList#view}). */
+        public List<Long> priority() {
+            return Collections.unmodifiableList(priority);
+        }
+
+        public List<List<Long>> chains() {
+            return Collections.unmodifiableList(chains);
+        }
+
+        public Map<Long, String> icons() {
+            return Collections.unmodifiableMap(icons);
+        }
+
+        public int priorityVersion() {
+            return priorityVersion;
         }
 
         public GolemMode mode() {
@@ -261,6 +302,9 @@ public final class GolemNetworks extends SavedData {
             for (BlockPos link : net.links) {
                 linkNet.remove(link.asLong());
             }
+            for (BlockPos tablet : net.tablets) {
+                tabletNet.remove(tablet.asLong());
+            }
             nets.remove(net.id);
             aliases.values().removeIf(target -> target.equals(net.id));
         }
@@ -353,6 +397,46 @@ public final class GolemNetworks extends SavedData {
         }
     }
 
+    /**
+     * Moves the link at {@code from} to {@code to}, one inventory found to have changed where it is linked (a Create
+     * vault rebuilt, so another block is its controller). Its place in the priority list, its chain, card and claim
+     * go with it; if another network already links {@code to}, this network just lets go of {@code from}.
+     */
+    public void moveLink(Net net, BlockPos from, BlockPos to) {
+        if (!net.links.contains(from) || from.equals(to)) {
+            return;
+        }
+        Net owner = netAt(to, null);
+        Long oldKey = from.asLong(), newKey = to.asLong();
+        if (owner == null) {
+            net.links.remove(from);
+            linkNet.remove(from.asLong(), net.id);
+            link(net, to);
+            int at = net.priority.indexOf(oldKey);
+            if (at >= 0 && !net.priority.contains(newKey)) {
+                net.priority.set(at, newKey);
+                net.priorityVersion++;
+            }
+            for (int i = 0; i < net.chains.size(); i++) {
+                if (net.chains.get(i).contains(oldKey)) {
+                    net.chains.set(i, net.chains.get(i).stream().map(key -> key.equals(oldKey) ? newKey : key).toList());
+                    net.priorityVersion++;
+                }
+            }
+            String icon = net.icons.remove(oldKey);
+            if (icon != null) {
+                net.icons.putIfAbsent(newKey, icon);
+            }
+            String claim = net.claims.remove(oldKey);
+            if (claim != null) {
+                net.claims.putIfAbsent(newKey, claim);
+            }
+        } else {
+            unlink(net, from);
+        }
+        changed(net);
+    }
+
     private void link(Net net, BlockPos pos) {
         net.links.add(pos.immutable());
         linkNet.put(pos.asLong(), net.id);
@@ -361,6 +445,113 @@ public final class GolemNetworks extends SavedData {
     private void unlink(Net net, BlockPos pos) {
         net.links.remove(pos);
         linkNet.remove(pos.asLong(), net.id);
+        // linked again later, it goes to the bottom of the priority list
+        if (net.priority.remove(Long.valueOf(pos.asLong()))) {
+            net.priorityVersion++;
+        }
+        net.icons.remove(pos.asLong());
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Golem tablets and the priority list
+
+    /** The network the golem tablet at {@code pos} is linked to, or null. */
+    @Nullable
+    public Net netOfTablet(BlockPos pos) {
+        UUID id = tabletNet.get(pos.asLong());
+        return id == null ? null : nets.get(id);
+    }
+
+    /**
+     * Links the golem tablet at {@code pos} to {@code net}, or unlinks it if it was already. A tablet must be within a
+     * golem's reach, like storage, but doesn't count towards the network's links.
+     */
+    public LinkResult toggleTablet(Net net, BlockPos pos) {
+        Net owner = netOfTablet(pos);
+        if (owner == net) {
+            removeTablet(pos);
+            return LinkResult.UNLINKED;
+        }
+        if (owner != null) {
+            return LinkResult.TAKEN;
+        }
+        if (!net.reaches(pos)) {
+            return LinkResult.OUT_OF_REACH;
+        }
+        net.tablets.add(pos.immutable());
+        tabletNet.put(pos.asLong(), net.id);
+        net.priorityVersion++;
+        changed(net);
+        return LinkResult.LINKED;
+    }
+
+    /** Unlinks the golem tablet at {@code pos} (broken, or unlinked by a pebble); returns the network it was in. */
+    @Nullable
+    public Net removeTablet(BlockPos pos) {
+        Net net = netOfTablet(pos);
+        tabletNet.remove(pos.asLong());
+        if (net == null) {
+            return null;
+        }
+        net.tablets.remove(pos);
+        net.priorityVersion++;
+        changed(net);
+        return net;
+    }
+
+    /**
+     * Brings {@code net}'s priority list up to date with the inventories linked now ({@code linked}, by key): new ones
+     * at the bottom; with {@code prune} (every link loaded, so every key known), gone ones dropped.
+     */
+    public void syncPriority(Net net, Collection<Long> linked, boolean prune) {
+        if (PriorityList.sync(net.priority, linked, prune)) {
+            net.priorityVersion++;
+            setDirty();
+        }
+    }
+
+    /** Moves {@code block} (a card, or a chain) to just before {@code before} (null: the bottom). */
+    public boolean reorder(Net net, List<Long> block, @Nullable Long before) {
+        if (!PriorityList.move(net.priority, block, before)) {
+            return false;
+        }
+        PriorityList.gather(net.priority, net.chains);
+        net.priorityVersion++;
+        setDirty();
+        return true;
+    }
+
+    /** Replaces the priority list (a revert); the chains are pulled together again. */
+    public void setPriority(Net net, List<Long> order) {
+        List<Long> old = new ArrayList<>(net.priority);
+        net.priority.clear();
+        net.priority.addAll(order);
+        PriorityList.gather(net.priority, net.chains);
+        if (!old.equals(net.priority)) {
+            net.priorityVersion++;
+            setDirty();
+        }
+    }
+
+    /** The inventories now chained in {@code net}'s list; each chain is pulled together under its highest member. */
+    public void setChains(Net net, List<List<Long>> chains) {
+        boolean changed = !net.chains.equals(chains);
+        if (changed) {
+            net.chains.clear();
+            chains.forEach(chain -> net.chains.add(List.copyOf(chain)));
+        }
+        changed |= PriorityList.gather(net.priority, net.chains);
+        if (changed) {
+            net.priorityVersion++;
+            setDirty();
+        }
+    }
+
+    /** Remembers what block (as an item id) the inventory {@code key} is, for its card while it isn't loaded. */
+    public void rememberIcon(Net net, long key, String item) {
+        if (!item.equals(net.icons.put(key, item))) {
+            setDirty();
+        }
     }
 
     /** How many inventories a network has linked: a double chest's two halves count once. */
@@ -623,6 +814,61 @@ public final class GolemNetworks extends SavedData {
                     to.claims.putIfAbsent(claim.getKey(), claim.getValue());
                 }
             }
+            // golem tablets, as links: to the network that reaches them, the one they were linked to first
+            for (BlockPos tablet : net.tablets) {
+                Net to = next == null ? null : fresh.get(next);
+                if (to == null || !to.reaches(tablet)) {
+                    for (Net candidate : fresh.values()) {
+                        if (candidate.reaches(tablet) && !candidate.members.values().iterator().next().refused()) {
+                            to = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (to == null) {
+                    to = next == null ? null : fresh.get(next);
+                }
+                if (to == null) {
+                    tabletNet.remove(tablet.asLong(), net.id);
+                    continue;
+                }
+                to.tablets.add(tablet);
+                tabletNet.put(tablet.asLong(), to.id);
+            }
+            Net iconsTo = next == null ? null : fresh.get(next);
+            if (iconsTo != null) {
+                net.icons.forEach(iconsTo.icons::putIfAbsent);
+            }
+        }
+        // priority lists: each new network keeps the order of the one whose id it took, then the others' that brought
+        // it links, each kept to the storage it now has linked (chains are worked out again on its next sort)
+        for (Net to : fresh.values()) {
+            List<Long> primary = List.of();
+            List<List<Long>> others = new ArrayList<>();
+            for (Net net : old.values()) {
+                if (net.id.equals(to.id)) {
+                    primary = net.priority;
+                } else if (!net.priority.isEmpty() && net.links.stream().anyMatch(to.links::contains)) {
+                    others.add(net.priority);
+                }
+            }
+            Set<Long> linked = new HashSet<>();
+            to.links.forEach(link -> linked.add(link.asLong()));
+            for (long key : PriorityList.merge(primary, others)) {
+                // a key standing for more than a block (ender drawers' frequencies) can't be told from here: kept
+                if (linked.contains(key) || (key & GolemStorage.FREQUENCY_KEY) == GolemStorage.FREQUENCY_KEY) {
+                    to.priority.add(key);
+                }
+            }
+            Net was = old.get(to.id);
+            if (was != null) {
+                to.priorityVersion = was.priorityVersion + 1;
+                for (List<Long> chain : was.chains) {
+                    if (chain.stream().filter(to.priority::contains).count() >= 2) {
+                        to.chains.add(chain);
+                    }
+                }
+            }
         }
         // swap them in, keeping the others' order
         Map<UUID, Net> rebuilt = new LinkedHashMap<>();
@@ -686,6 +932,16 @@ public final class GolemNetworks extends SavedData {
             CompoundTag claims = new CompoundTag();
             net.claims.forEach((key, group) -> claims.putString(Long.toString(key), group));
             entry.put("claims", claims);
+            entry.put("tablets", new LongArrayTag(net.tablets.stream().mapToLong(BlockPos::asLong).toArray()));
+            entry.put("priority", new LongArrayTag(net.priority.stream().mapToLong(Long::longValue).toArray()));
+            ListTag chains = new ListTag();
+            for (List<Long> chain : net.chains) {
+                chains.add(new LongArrayTag(chain.stream().mapToLong(Long::longValue).toArray()));
+            }
+            entry.put("chains", chains);
+            CompoundTag icons = new CompoundTag();
+            net.icons.forEach((key, item) -> icons.putString(Long.toString(key), item));
+            entry.put("icons", icons);
             list.add(entry);
         }
         tag.put("networks", list);
@@ -727,6 +983,28 @@ public final class GolemNetworks extends SavedData {
             for (String key : claims.getAllKeys()) {
                 try {
                     net.claims.put(Long.parseLong(key), claims.getString(key));
+                } catch (NumberFormatException ignored) {
+                    // not one of ours
+                }
+            }
+            for (long tablet : entry.getLongArray("tablets")) {
+                net.tablets.add(BlockPos.of(tablet));
+                data.tabletNet.put(tablet, net.id);
+            }
+            for (long key : entry.getLongArray("priority")) {
+                net.priority.add(key);
+            }
+            for (Tag ct : entry.getList("chains", Tag.TAG_LONG_ARRAY)) {
+                List<Long> chain = new ArrayList<>();
+                for (long key : ((LongArrayTag) ct).getAsLongArray()) {
+                    chain.add(key);
+                }
+                net.chains.add(List.copyOf(chain));
+            }
+            CompoundTag icons = entry.getCompound("icons");
+            for (String key : icons.getAllKeys()) {
+                try {
+                    net.icons.put(Long.parseLong(key), icons.getString(key));
                 } catch (NumberFormatException ignored) {
                     // not one of ours
                 }

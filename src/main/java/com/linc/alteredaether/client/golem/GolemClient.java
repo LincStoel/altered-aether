@@ -24,15 +24,19 @@ import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,11 +57,23 @@ public final class GolemClient {
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(AARegistries.GRAVITITE_GOLEM.get(), GravititeGolemRenderer::new);
             event.registerEntityRenderer(AARegistries.THROWN_PEBBLE.get(), ThrownItemRenderer::new);
+            event.registerBlockEntityRenderer(AARegistries.GOLEM_TABLET_BLOCK_ENTITY.get(), GolemTabletRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void registerKeys(RegisterKeyMappingsEvent event) {
+            TabletKeys.register(event);
+        }
+
+        @SubscribeEvent
+        public static void registerTooltips(RegisterClientTooltipComponentFactoriesEvent event) {
+            event.register(ContentsTooltip.class, ContentsTooltip.Client::new);
         }
 
         @SubscribeEvent
         public static void registerScreens(RegisterMenuScreensEvent event) {
             event.register(AARegistries.GOLEM_NETWORK_MENU.get(), GolemNetworkScreen::new);
+            event.register(AARegistries.GOLEM_TABLET_MENU.get(), GolemTabletScreen::new);
         }
 
         @SubscribeEvent
@@ -148,6 +164,22 @@ public final class GolemClient {
         public static int hums() {
             Minecraft mc = Minecraft.getInstance();
             return (int) HUMS.values().stream().filter(sound -> mc.getSoundManager().isActive(sound)).count();
+        }
+
+        /** A key pressed on the Golem Chest Network screen, before anything (JEI) can take it. */
+        @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+        public static void onScreenKey(ScreenEvent.KeyPressed.Pre event) {
+            if (event.getScreen() instanceof GolemNetworkScreen) {
+                GolemNetworkScreen.keyArrived();
+            }
+        }
+
+        /** ...and after: whether anything took it, so the character it types may start a search there or not. */
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+        public static void onScreenKeyDone(ScreenEvent.KeyPressed.Post event) {
+            if (event.getScreen() instanceof GolemNetworkScreen) {
+                GolemNetworkScreen.keyLeft(event.isCanceled());
+            }
         }
 
         @SubscribeEvent
