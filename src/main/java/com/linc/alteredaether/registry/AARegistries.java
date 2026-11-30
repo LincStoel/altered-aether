@@ -54,6 +54,7 @@ import com.linc.alteredaether.worldgen.density.ConfigValue;
 import com.linc.alteredaether.worldgen.feature.BasinFillFeature;
 import com.linc.alteredaether.worldgen.feature.BasinSealFeature;
 import com.linc.alteredaether.worldgen.feature.GroveFeature;
+import com.linc.alteredaether.worldgen.feature.RiverFillFeature;
 import com.linc.alteredaether.worldgen.feature.HangingRootsFeature;
 import com.linc.alteredaether.worldgen.feature.UnderstoryFeature;
 import com.linc.alteredaether.worldgen.feature.CampFeature;
@@ -406,6 +407,8 @@ public final class AARegistries {
             FEATURES.register("basin_fill", BasinFillFeature::new);
     public static final DeferredHolder<Feature<?>, BasinSealFeature> BASIN_SEAL =
             FEATURES.register("basin_seal", BasinSealFeature::new);
+    public static final DeferredHolder<Feature<?>, RiverFillFeature> RIVER_FILL =
+            FEATURES.register("river_fill", RiverFillFeature::new);
     public static final DeferredHolder<Feature<?>, GroveFeature> GROVE =
             FEATURES.register("grove", GroveFeature::new);
     public static final DeferredHolder<Feature<?>, HangingRootsFeature> HANGING_ROOTS =

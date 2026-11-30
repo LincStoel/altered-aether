@@ -49,6 +49,14 @@ public final class AABiomeModifierProvider extends JsonDataProvider {
         fill.addProperty("features", AAFeatureProvider.BASIN_FILL);
         fill.addProperty("step", "lakes");
         data(FOLDER, AlteredAether.id("basin_fill"), fill);
+        // The rivers' fill likewise, right after the basins': a river runs through whatever biomes lie in its way, and
+        // through the pools on it, whose water is in by then. Chunks with no river cost one cache lookup.
+        JsonObject river = new JsonObject();
+        river.addProperty("type", "neoforge:add_features");
+        river.addProperty("biomes", IS_AETHER);
+        river.addProperty("features", AAFeatureProvider.RIVER_FILL);
+        river.addProperty("step", "lakes");
+        data(FOLDER, AlteredAether.id("river_fill"), river);
         // The Aether's dungeons are placed at the last step, after the fill, and may open under a basin; the seal runs
         // after them at that step and plugs what they cut.
         JsonObject seal = new JsonObject();

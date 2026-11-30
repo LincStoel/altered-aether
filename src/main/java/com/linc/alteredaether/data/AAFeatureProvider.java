@@ -30,6 +30,8 @@ public final class AAFeatureProvider extends JsonDataProvider {
     static final String BASIN_FILL = NS + "basin_fill";
     /** Plugs what the dungeons cut under the basins' water after the fill. */
     static final String BASIN_SEAL = NS + "basin_seal";
+    /** Fills and dresses the rivers, in every biome a river may run through. */
+    static final String RIVER_FILL = NS + "river_fill";
     /** The landmark builder, and the decoration placed at landmarks' points, in the order they run. */
     static final String LANDMARK = NS + "landmark/build";
     static final String ESSENCE_ORBS = NS + "essence/orbs";
@@ -204,6 +206,8 @@ public final class AAFeatureProvider extends JsonDataProvider {
         placed("basin_fill", NS + "basin_fill", new JsonArray());
         configured("basin_seal", NS + "basin_seal", new JsonObject());
         placed("basin_seal", NS + "basin_seal", new JsonArray());
+        configured("river_fill", NS + "river_fill", new JsonObject());
+        placed("river_fill", NS + "river_fill", new JsonArray());
     }
 
     /**

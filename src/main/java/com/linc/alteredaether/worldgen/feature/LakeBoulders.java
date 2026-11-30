@@ -197,13 +197,25 @@ final class LakeBoulders {
      */
     private static void shore(WorldGenLevel level, ChunkPos chunk, BasinSite site, Block sylicite, RandomSource random,
                               int x, int z, int radius) {
+        shore(level, chunk, site.waterLevel(), at -> sylicite.defaultBlockState(), random, x, z, radius,
+                "sylicite_shore");
+    }
+
+    /**
+     * A small boulder of any blocks resting on a shore over water standing at {@code water}, as {@link #shore} places
+     * the sylicite ones; the rivers' boulders are placed this way too.
+     *
+     * @return whether one was placed
+     */
+    static boolean shore(WorldGenLevel level, ChunkPos chunk, int water,
+                         java.util.function.Function<BlockPos, BlockState> block, RandomSource random, int x, int z,
+                         int radius, String stat) {
         if (x >> 4 != chunk.x || z >> 4 != chunk.z) {
-            return;
+            return false;
         }
-        int water = site.waterLevel();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, water + 12, z);
         if (!replaceable(level.getBlockState(pos))) {
-            return;
+            return false;
         }
         while (pos.getY() > water && replaceable(level.getBlockState(pos))) {
             pos.move(0, -1, 0);
@@ -211,21 +223,22 @@ final class LakeBoulders {
         BlockState ground = level.getBlockState(pos);
         if (pos.getY() <= water || ground.is(BlockTags.LOGS) || ground.is(BlockTags.LEAVES)
                 || !ground.getFluidState().isEmpty() || !level.getBlockState(pos.above()).getFluidState().isEmpty()) {
-            return;
+            return false;
         }
         double squash = 0.6 + 0.3 * random.nextDouble();
         double height = BoulderShape.height(radius, squash);
         BlockPos center = pos.above((int) Math.round(height * 0.2));
         List<double[]> lobes = BoulderShape.lobes(random, radius, height, squash);
         Map<BlockPos, BlockState> shape = BoulderShape.carve(random, lobes, center, center, radius * 2 + 2, radius,
-                at -> replaceable(level.getBlockState(at)), at -> sylicite.defaultBlockState());
+                at -> replaceable(level.getBlockState(at)), block::apply);
         if (shape.isEmpty()) {
-            return;
+            return false;
         }
         for (Map.Entry<BlockPos, BlockState> entry : shape.entrySet()) {
             level.setBlock(entry.getKey(), entry.getValue(), Block.UPDATE_CLIENTS);
         }
-        FeatureStats.placed("sylicite_shore");
+        FeatureStats.placed(stat);
+        return true;
     }
 
     private static boolean replaceable(BlockState state) {

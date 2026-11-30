@@ -127,6 +127,23 @@ public final class RiverSite {
             return level[i];
         }
 
+        public double x(int i) {
+            return x[i];
+        }
+
+        public double z(int i) {
+            return z[i];
+        }
+
+        public double half(int i) {
+            return half[i];
+        }
+
+        /** How many of the samples stand on ground (an edge arm has one more past the lip). */
+        public int grounded() {
+            return grounded;
+        }
+
         /** Whether the water is still at a sample: no fall at or next to it, and not running out to an edge. */
         boolean still(int i) {
             if (fall[i] > 0 || i + 1 < fall.length && fall[i + 1] > 0 || i > 0 && fall[i - 1] > 0) {
