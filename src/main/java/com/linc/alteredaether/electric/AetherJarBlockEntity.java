@@ -265,7 +265,7 @@ public class AetherJarBlockEntity extends BlockEntity {
     /** Whether the jar is electrifying copper right now. */
     public boolean live() {
         AetherJarBlockEntity owner = owner();
-        return owner != null && !owner.copper.isEmpty();
+        return owner != null && !owner.copper.isEmpty() && energy() > 0;
     }
 
     public int liveCopper() {
@@ -356,15 +356,15 @@ public class AetherJarBlockEntity extends BlockEntity {
 
     /** The whole jar's copper, glow and comparator, kept by its controller. */
     private void controllerTick(ServerLevel level, BlockPos pos, BlockState state, Direction facing, long time) {
+        // The copper is looked for even while the jar is empty, so a jar that runs dry and is charged again
+        // (drained as fast as it fills, say) keeps its floor instead of searching it out again every tick.
         List<BlockPos> bottoms = new ArrayList<>(width * width);
-        if (energy() > 0) {
-            Direction[] across = JarMultiblock.across(multiFacing());
-            for (int a = 0; a < width; a++) {
-                for (int b = 0; b < width; b++) {
-                    BlockPos under = pos.relative(across[0], a).relative(across[1], b).relative(facing.getOpposite());
-                    if (level.getBlockState(under).is(AATags.CHARGED_COPPER)) {
-                        bottoms.add(under);
-                    }
+        Direction[] across = JarMultiblock.across(multiFacing());
+        for (int a = 0; a < width; a++) {
+            for (int b = 0; b < width; b++) {
+                BlockPos under = pos.relative(across[0], a).relative(across[1], b).relative(facing.getOpposite());
+                if (level.getBlockState(under).is(AATags.CHARGED_COPPER)) {
+                    bottoms.add(under);
                 }
             }
         }
@@ -438,6 +438,11 @@ public class AetherJarBlockEntity extends BlockEntity {
     private void electrify(ServerLevel level, BlockPos pos, List<BlockPos> bottoms, long time) {
         if (copper.isEmpty() || (time + pos.asLong()) % COPPER_RESCAN == 0) {
             scanCopper(level, bottoms);
+        }
+        if (energy() <= 0) {
+            // a dry jar keeps its floor but leaves it dead until it is charged again
+            copperOwed = 0;
+            return;
         }
         copperOwed += AACommonConfig.COPPER_DRAIN.get() * copper.size();
         int owed = (int) copperOwed;

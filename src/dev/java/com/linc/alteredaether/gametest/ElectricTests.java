@@ -481,6 +481,32 @@ public final class ElectricTests {
         helper.succeedWhen(() -> helper.assertValueEqual(jar.liveCopper(), cap, "copper blocks live"));
     }
 
+    /**
+     * A jar that runs dry on copper keeps the floor it found, dead until it is charged again, so a jar drained as fast
+     * as it fills doesn't search its floor out again every tick.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aJarRunDryOnCopperKeepsItsFloor(GameTestHelper helper) {
+        for (int x = 0; x < 4; x++) {
+            helper.setBlock(new BlockPos(2 + x, 2, 2), Blocks.CUT_COPPER);
+        }
+        BlockPos jarPos = new BlockPos(2, 3, 2);
+        AetherJarBlockEntity jar = jar(helper, jarPos);
+        jar.charge(1_000);
+        helper.runAfterDelay(5, () -> {
+            helper.assertValueEqual(jar.liveCopper(), 4, "copper blocks live");
+            jar.draw(jar.energy(), false);
+        });
+        helper.runAfterDelay(8, () -> {
+            helper.assertFalse(jar.live(), "a dry jar still electrifies its copper");
+            helper.assertValueEqual(jar.liveCopper(), 4, "copper blocks kept by the dry jar");
+            jar.charge(1_000);
+            // live again at once, with no search for the floor in between
+            helper.assertTrue(jar.live(), "the jar charged again is not live at once");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void liveCopperShocksWhatStandsOnIt(GameTestHelper helper) {
         for (int x = 0; x < 5; x++) {
