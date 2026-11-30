@@ -48,6 +48,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         plinth();
         items();
         infusion();
+        quintessence();
         tags();
         particles();
     }
@@ -63,6 +64,9 @@ public final class AAEssenceProvider extends JsonDataProvider {
         lang.put(block + "essence_plinth", "Essence Plinth");
         lang.put(item + "quintessence_phial", "Quintessence Phial");
         lang.put(item + "dowsing_rod", "Dowsing Rod");
+        lang.put(block + "quintessence", "Liquid Quintessence");
+        lang.put(item + "quintessence_bucket", "Quintessence Bucket");
+        lang.put(tip + "quintessence_bucket", "Pours out only in the Aether; anywhere else it boils away");
         lang.put("effect." + AlteredAether.MOD_ID + ".quintessence", "Quintessence");
         lang.put(tip + "phial.channel", "Drawn from an Essence Channel");
         lang.put(tip + "phial.wellspring", "Drawn from an Essence Wellspring");
@@ -223,6 +227,8 @@ public final class AAEssenceProvider extends JsonDataProvider {
     private void infusion() {
         infusion("holystone_to_celezite", "aether:holystone", M + "celezite", 2_000, false);
         infusion("quintessence_phial", "minecraft:glass_bottle", M + "quintessence_phial", 100_000, true);
+        // four phials' worth
+        infusion("quintessence_bucket", "minecraft:bucket", M + "quintessence_bucket", 400_000, false);
     }
 
     private void infusion(String name, String input, String output, int cost, boolean keepSource) {
@@ -238,6 +244,42 @@ public final class AAEssenceProvider extends JsonDataProvider {
             json.addProperty("keep_source", true);
         }
         data("recipe", AlteredAether.id("essence_infusion/" + name), json);
+    }
+
+    /**
+     * Liquid Quintessence: the block's model only gives its particles a texture (the fluid renderer draws it), the
+     * bucket is NeoForge's fluid container, and four phials pour into a bucket, giving their bottles back.
+     */
+    private void quintessence() {
+        JsonObject model = new JsonObject();
+        JsonObject textures = new JsonObject();
+        textures.addProperty("particle", M + "block/quintessence_still");
+        model.add("textures", textures);
+        asset("models/block", AlteredAether.id("quintessence"), model);
+        JsonObject variants = new JsonObject();
+        variants.add("", modelRef("quintessence"));
+        blockstate("quintessence", variants);
+
+        JsonObject bucket = new JsonObject();
+        bucket.addProperty("parent", "neoforge:item/bucket");
+        bucket.addProperty("loader", "neoforge:fluid_container");
+        bucket.addProperty("fluid", M + "quintessence");
+        asset("models/item", AlteredAether.id("quintessence_bucket"), bucket);
+
+        JsonObject json = new JsonObject();
+        json.addProperty("type", "minecraft:crafting_shapeless");
+        json.addProperty("category", "misc");
+        JsonArray ingredients = new JsonArray();
+        ingredients.add(item("minecraft:bucket"));
+        for (int i = 0; i < 4; i++) {
+            ingredients.add(item(M + "quintessence_phial"));
+        }
+        json.add("ingredients", ingredients);
+        JsonObject result = new JsonObject();
+        result.addProperty("id", M + "quintessence_bucket");
+        result.addProperty("count", 1);
+        json.add("result", result);
+        data("recipe", AlteredAether.id("quintessence_bucket"), json);
     }
 
     private void tags() {

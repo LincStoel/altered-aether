@@ -1,0 +1,11 @@
+{
+  "type": "altered_aether:essence_infusion",
+  "cost": 400000,
+  "ingredient": {
+    "item": "minecraft:bucket"
+  },
+  "result": {
+    "count": 1,
+    "id": "altered_aether:quintessence_bucket"
+  }
+}

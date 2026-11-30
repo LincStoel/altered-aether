@@ -22,7 +22,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Quintessence, from a Quintessence Phial: an essence circle's blessing carried away. It heals a heart and mends what
- * the drinker holds as a Channel's circle does; at amplifier 1 (a Wellspring's phial) twice as often.
+ * the drinker holds as a Channel's circle does; at amplifier 1 (a Wellspring's phial) twice as often. Liquid Quintessence
+ * gives it too, while anything is in it and for a while after (see {@link QuintessenceFluid}).
  */
 public class QuintessenceEffect extends MobEffect {
     public QuintessenceEffect() {
@@ -33,13 +34,17 @@ public class QuintessenceEffect extends MobEffect {
         return Math.max(1, AACommonConfig.CHANNEL_REGEN_TICKS.get() >> Math.min(amplifier, 4));
     }
 
+    /** Every tick: the cadence follows the entity's own clock, as Liquid Quintessence keeps topping the duration up. */
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        return duration % interval(amplifier) == 0;
+        return true;
     }
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (entity.tickCount % interval(amplifier) != 0) {
+            return true;
+        }
         if (entity.getHealth() < entity.getMaxHealth()) {
             entity.heal(1.0F);
         }

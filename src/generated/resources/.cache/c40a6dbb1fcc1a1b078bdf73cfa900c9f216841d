@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-26T08:49:45.1298437	Altered Aether features
+// 1.21.1	2026-11-29T23:12:17.0011831	Altered Aether features
 59ea928160ba488ba3a41b9357860d56bb169e7a data/altered_aether/worldgen/configured_feature/basin_fill.json
 35786d5f2b4993f3ca204f022d3eaf408b02496b data/altered_aether/worldgen/configured_feature/basin_seal.json
 048bcac4965ec415488e729b151895ef9c9538e1 data/altered_aether/worldgen/configured_feature/camp/aether_camp.json
@@ -14,6 +14,7 @@ e73aaba044310485fc1356945f37b1f2a3895357 data/altered_aether/worldgen/configured
 b438923038fba16e3175cc05b1fcf4fb0254af08 data/altered_aether/worldgen/configured_feature/landmark/build.json
 a0739b2aa09adab4d3fee0458709df930b0f72a0 data/altered_aether/worldgen/configured_feature/landmark/islet_meadow.json
 9c2ac55e10f4b4fc6512f60d033bb7c3592602e5 data/altered_aether/worldgen/configured_feature/plateau/stone_heads.json
+8551c1e585360a11184ba773862d8652cdca4358 data/altered_aether/worldgen/configured_feature/river_fill.json
 5bb7f7634e00bd8b634c1b8d648fd27b5d347840 data/altered_aether/worldgen/configured_feature/waterfall/poison.json
 1e0bcb4258d0a5090d6804a2b3f91b99a14a4de4 data/altered_aether/worldgen/configured_feature/waterfall/water.json
 db9519f6292b265f64c32572dcfbb637f05bf0d0 data/altered_aether/worldgen/placed_feature/basin_fill.json
@@ -41,6 +42,7 @@ b5c1e7f83d6336e29f086122dccf58cf5190fe50 data/altered_aether/worldgen/placed_fea
 3342939ab7c03fb0d52638def6582d79d8fb7ba5 data/altered_aether/worldgen/placed_feature/landmark/spire_drifts.json
 3a8cd0c972040dc8f9cc38bb760bd2009cc7aed5 data/altered_aether/worldgen/placed_feature/landmark/tempest_ring.json
 f8b621f4c7f4c5f5322c573a3a8e0f25ca5eb29d data/altered_aether/worldgen/placed_feature/plateau/stone_heads.json
+98e414972843c15bbac53c3e559cec353fd09e46 data/altered_aether/worldgen/placed_feature/river_fill.json
 a1f02a2c38fc421200ed574beddabc010501505a data/altered_aether/worldgen/placed_feature/waterfall/cascading.json
 67ea0af20e89bf7daf050eb2d82f96d6ad05923a data/altered_aether/worldgen/placed_feature/waterfall/plateau.json
 b0f14c113fb568046df5d1da573c164ead518832 data/altered_aether/worldgen/placed_feature/waterfall/vexing.json

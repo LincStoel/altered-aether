@@ -23,6 +23,7 @@ import com.linc.alteredaether.config.AAClientConfig;
 import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.essence.EssenceRegistries;
+import com.linc.alteredaether.essence.QuintessenceFluid;
 import com.linc.alteredaether.registry.AARegistries;
 import com.linc.alteredaether.worldgen.region.AlteredRegion;
 import com.linc.alteredaether.worldgen.surface.AASurfaceRules;
@@ -67,6 +68,7 @@ public final class AlteredAether {
                 Regions.register(new AlteredRegion(weight));
             }
             AASurfaceRules.register();
+            QuintessenceFluid.registerInteractions();
         });
     }
 

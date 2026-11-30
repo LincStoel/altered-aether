@@ -19,14 +19,21 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 
-/** The essence plinth's items, on every side: hoppers, chutes and funnels put in and take out. */
+/**
+ * The essence plinth's items, on every side: hoppers, chutes and funnels put in and take out. And the Quintessence
+ * Bucket's fluid, which NeoForge only gives buckets of exactly vanilla's class: pipes, tanks and the boiling away
+ * outside the Aether all read it.
+ */
 @EventBusSubscriber(modid = AlteredAether.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class EssenceCapabilities {
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, EssenceRegistries.PLINTH_BLOCK_ENTITY.get(),
                 (plinth, side) -> plinth.items());
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack),
+                EssenceRegistries.QUINTESSENCE_BUCKET.get());
     }
 
     private EssenceCapabilities() {

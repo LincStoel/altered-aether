@@ -49,6 +49,15 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * Essence Channels and Wellsprings: the orbs, the capstones and plinth that gather them, the infusion they work, the
@@ -70,6 +79,10 @@ public final class EssenceRegistries {
             DeferredRegister.create(Registries.MOB_EFFECT, AlteredAether.MOD_ID);
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, AlteredAether.MOD_ID);
+
+    public static final DeferredRegister<FluidType> FLUID_TYPES =
+            DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, AlteredAether.MOD_ID);
+    public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, AlteredAether.MOD_ID);
 
     /** Which kind of source made an infused item, for those that keep it (the Quintessence Phial). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<EssenceKind>> ESSENCE_SOURCE =
@@ -115,7 +128,37 @@ public final class EssenceRegistries {
             () -> new TooltipBlockItem(ESSENCE_PLINTH.get(), new Item.Properties()));
 
     public static final DeferredItem<QuintessencePhialItem> QUINTESSENCE_PHIAL = ITEMS.register("quintessence_phial",
-            () -> new QuintessencePhialItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+            () -> new QuintessencePhialItem(new Item.Properties().stacksTo(16)
+                    .craftRemainder(Items.GLASS_BOTTLE).rarity(Rarity.UNCOMMON)));
+    /** Liquid Quintessence; see {@link QuintessenceFluid}. */
+    public static final DeferredHolder<FluidType, QuintessenceFluidType> QUINTESSENCE_TYPE =
+            FLUID_TYPES.register("quintessence", () -> new QuintessenceFluidType(FluidType.Properties.create()
+                    .descriptionId("block." + AlteredAether.MOD_ID + ".quintessence")
+                    .canSwim(true).canDrown(true).canPushEntity(true).canExtinguish(true).supportsBoating(true)
+                    .canConvertToSource(false).fallDistanceModifier(0.0F).motionScale(0.014D)
+                    .rarity(Rarity.UNCOMMON)
+                    .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                    .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+                    .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)));
+    public static final DeferredHolder<Fluid, QuintessenceFluid.Source> QUINTESSENCE_FLUID =
+            FLUIDS.register("quintessence", () -> new QuintessenceFluid.Source(quintessence()));
+    public static final DeferredHolder<Fluid, QuintessenceFluid.Flowing> FLOWING_QUINTESSENCE =
+            FLUIDS.register("flowing_quintessence", () -> new QuintessenceFluid.Flowing(quintessence()));
+    public static final DeferredBlock<LiquidBlock> LIQUID_QUINTESSENCE = BLOCKS.registerBlock("quintessence",
+            properties -> new LiquidBlock(QUINTESSENCE_FLUID.get(), properties), BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW).replaceable().noCollission().strength(100.0F)
+                    .pushReaction(PushReaction.DESTROY).noLootTable().liquid().sound(SoundType.EMPTY));
+    public static final DeferredItem<BucketItem> QUINTESSENCE_BUCKET = ITEMS.register("quintessence_bucket",
+            () -> new TooltipBucketItem(QUINTESSENCE_FLUID.get(), new Item.Properties().craftRemainder(Items.BUCKET)
+                    .stacksTo(1).rarity(Rarity.UNCOMMON)));
+
+    /** Spreads like water: four blocks out on the flat, a tick rate of five. */
+    private static BaseFlowingFluid.Properties quintessence() {
+        return new BaseFlowingFluid.Properties(QUINTESSENCE_TYPE, QUINTESSENCE_FLUID, FLOWING_QUINTESSENCE)
+                .bucket(QUINTESSENCE_BUCKET).block(LIQUID_QUINTESSENCE).slopeFindDistance(4).levelDecreasePerBlock(1)
+                .tickRate(5).explosionResistance(100.0F);
+    }
+
     public static final DeferredItem<DowsingRodItem> DOWSING_ROD = ITEMS.register("dowsing_rod",
             () -> new DowsingRodItem(new Item.Properties().stacksTo(1)));
 
@@ -163,6 +206,19 @@ public final class EssenceRegistries {
         }
     }
 
+    /** A bucket with what it does on its tooltip ({@code tooltip.altered_aether.<item>}). */
+    public static final class TooltipBucketItem extends BucketItem {
+        TooltipBucketItem(Fluid fluid, Properties properties) {
+            super(fluid, properties);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+            tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + "."
+                    + BuiltInRegistries.ITEM.getKey(this).getPath()).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
     /** An orb's item: placed, the orb rolls a fresh grade, so a random flow in the configured range. */
     public static final class OrbItem extends TooltipBlockItem {
         OrbItem(Block block, Properties properties) {
@@ -187,9 +243,12 @@ public final class EssenceRegistries {
         output.accept(ESSENCE_PLINTH_ITEM.get());
         output.accept(DOWSING_ROD.get());
         output.accept(QUINTESSENCE_PHIAL.get());
+        output.accept(QUINTESSENCE_BUCKET.get());
     }
 
     public static void register(IEventBus modBus) {
+        FLUID_TYPES.register(modBus);
+        FLUIDS.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITY_TYPES.register(modBus);

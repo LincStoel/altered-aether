@@ -150,6 +150,7 @@
   "block.altered_aether.polished_sylicite_slab": "Polished Sylicite Slab",
   "block.altered_aether.polished_sylicite_stairs": "Polished Sylicite Stairs",
   "block.altered_aether.polished_sylicite_wall": "Polished Sylicite Wall",
+  "block.altered_aether.quintessence": "Liquid Quintessence",
   "block.altered_aether.raw_gravitite_block": "Block of Raw Gravitite",
   "block.altered_aether.squall_generator": "Squall Generator",
   "block.altered_aether.squall_insulator": "Squall Insulator",
@@ -234,6 +235,7 @@
   "item.altered_aether.gleamberries": "Gleamberries",
   "item.altered_aether.gravitite_dust": "Gravitite Dust",
   "item.altered_aether.gravitite_golem_spawn_egg": "Gravitite Golem Spawn Egg",
+  "item.altered_aether.quintessence_bucket": "Quintessence Bucket",
   "item.altered_aether.quintessence_phial": "Quintessence Phial",
   "item.altered_aether.raw_gravitite": "Raw Gravitite",
   "item.altered_aether.rumour_map.blazing_archwood_grove": "Rumour of a Blazing Archwood Grove",
@@ -435,6 +437,7 @@
   "tooltip.altered_aether.essence_wellspring": "Creative only: hangs an Essence Wellspring with a random flow in the configured range",
   "tooltip.altered_aether.phial.channel": "Drawn from an Essence Channel",
   "tooltip.altered_aether.phial.wellspring": "Drawn from an Essence Wellspring",
+  "tooltip.altered_aether.quintessence_bucket": "Pours out only in the Aether; anywhere else it boils away",
   "tooltip.altered_aether.squall_generator": "Burns ambrosium or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top",
   "tooltip.altered_aether.squall_insulator": "Catch a squall: let its lightning strike the bowl, or wear it down and use this on it",
   "tooltip.altered_aether.static_boots": "Grounded: resists knockback, sinks faster, jumps no higher than plain"
