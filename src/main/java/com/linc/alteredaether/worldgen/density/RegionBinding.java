@@ -22,6 +22,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.basin.RiverField;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.grove.BreakField;
 import com.linc.alteredaether.worldgen.grove.GroveField;
@@ -262,6 +263,11 @@ public final class RegionBinding {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             SOLVERS.remove(level.dimension());
+            // searches queued ahead for this world's fields go with them
+            SiteWarmer.forget(BasinField.get(level.dimension()));
+            SiteWarmer.forget(RiverField.get(level.dimension()));
+            SiteWarmer.forget(LandmarkField.get(level.dimension()));
+            SiteWarmer.forget(EssenceField.get(level.dimension()));
             IslandBase.bind(level.getChunkSource().randomState(), null);
             BiomeEdgeField.put(level.dimension(), null);
             ColumnMassField.put(level.dimension(), null);

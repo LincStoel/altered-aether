@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.worldgen.CellCache;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.grove.GroveField;
 import com.linc.alteredaether.worldgen.landmark.LandmarkField;
@@ -159,14 +160,20 @@ public final class RiverField {
 
     /**
      * Whether a point is in a river's water, asking only about rivers already found: safe on the server thread (a
-     * spawn rule), where a search must never run.
+     * spawn rule), where a search must never run. A cell not yet searched is searched ahead, and is dry until then.
      */
     public boolean inRiverIfKnown(int x, int y, int z) {
         if (chance <= 0) {
             return false;
         }
-        Optional<RiverSite> site = rivers.getIfPresent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)));
-        return site != null && site.isPresent() && site.get().inWater(x, y, z);
+        int cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
+        Optional<RiverSite> site = rivers.getIfPresent(key(cx, cz));
+        if (site == null) {
+            // not searched yet this session (its chunks were loaded from disk): search it ahead for next time
+            SiteWarmer.warm(this, "river", key(cx, cz), () -> river(cx, cz));
+            return false;
+        }
+        return site.isPresent() && site.get().inWater(x, y, z);
     }
 
     public Optional<RiverSite> riverInCell(int cx, int cz) {
@@ -213,51 +220,32 @@ public final class RiverField {
 
     /** How far ahead of the chunks being asked about cells are searched in the background. */
     private static final int PREFETCH_MARGIN = 384;
-    /** Cells queued or being searched in the background, so each is asked for once. */
-    private final Set<Long> prefetching = ConcurrentHashMap.newKeySet();
-
-    private void prefetchAround(int minX, int minZ, int maxX, int maxZ) {
-        for (int cx = Math.floorDiv(minX - PREFETCH_MARGIN, CELL); cx <= Math.floorDiv(maxX + PREFETCH_MARGIN, CELL); cx++) {
-            for (int cz = Math.floorDiv(minZ - PREFETCH_MARGIN, CELL); cz <= Math.floorDiv(maxZ + PREFETCH_MARGIN, CELL); cz++) {
-                long key = key(cx, cz);
-                if (rivers.getIfPresent(key) != null || !prefetching.add(key)) {
-                    continue;
-                }
-                int fx = cx, fz = cz;
-                try {
-                    Prefetch.EXECUTOR.execute(() -> {
-                        try {
-                            river(fx, fz);
-                        } catch (RuntimeException ignored) {
-                            // Whoever needs the cell searches it itself.
-                        } finally {
-                            prefetching.remove(key);
-                        }
-                    });
-                } catch (java.util.concurrent.RejectedExecutionException full) {
-                    prefetching.remove(key);
-                }
-            }
-        }
-    }
+    /** Per thread, the cell rectangle last prefetched round, so a run of calls in one place queues it once. */
+    private static final ThreadLocal<long[]> LAST_PREFETCH =
+            ThreadLocal.withInitial(() -> new long[]{Long.MIN_VALUE, 0});
 
     /**
-     * One low-priority thread of its own, with a small bounded queue that drops what it can't take: on the shared
-     * worldgen pool the searches would queue ahead of the terrain the features step waits for.
+     * Queues the searches of the cells near the rectangle on {@link SiteWarmer}'s thread: a search takes up to a second
+     * or so, and on the shared worldgen pool it would queue ahead of the terrain the features step waits for.
      */
-    private static final class Prefetch {
-        static final java.util.concurrent.ThreadPoolExecutor EXECUTOR;
-
-        static {
-            AtomicInteger count = new AtomicInteger();
-            EXECUTOR = new java.util.concurrent.ThreadPoolExecutor(1, 1, 30, java.util.concurrent.TimeUnit.SECONDS,
-                    new java.util.concurrent.ArrayBlockingQueue<>(16), runnable -> {
-                Thread thread = new Thread(runnable, "Altered Aether river prefetch " + count.incrementAndGet());
-                thread.setDaemon(true);
-                thread.setPriority(Thread.MIN_PRIORITY);
-                return thread;
-            }, new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
-            EXECUTOR.allowCoreThreadTimeOut(true);
+    private void prefetchAround(int minX, int minZ, int maxX, int maxZ) {
+        int x0 = Math.floorDiv(minX - PREFETCH_MARGIN, CELL), x1 = Math.floorDiv(maxX + PREFETCH_MARGIN, CELL);
+        int z0 = Math.floorDiv(minZ - PREFETCH_MARGIN, CELL), z1 = Math.floorDiv(maxZ + PREFETCH_MARGIN, CELL);
+        long[] last = LAST_PREFETCH.get();
+        long from = key(x0, z0), to = key(x1, z1);
+        if (last[0] == from && last[1] == to) {
+            return;
+        }
+        last[0] = from;
+        last[1] = to;
+        for (int cx = x0; cx <= x1; cx++) {
+            for (int cz = z0; cz <= z1; cz++) {
+                long key = key(cx, cz);
+                if (rivers.getIfPresent(key) == null) {
+                    int fx = cx, fz = cz;
+                    SiteWarmer.warm(this, "river", key, () -> river(fx, fz));
+                }
+            }
         }
     }
 

@@ -16,10 +16,10 @@ package com.linc.alteredaether.essence;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AAServerConfig;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.essence.EssenceField;
 import com.linc.alteredaether.worldgen.landmark.Landmark;
 import com.linc.alteredaether.worldgen.landmark.LandmarkField;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,22 +33,17 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Where the essence sources are: the Channels on Highlands islets ({@link EssenceField}) and the Wellsprings over the
  * landmarks ({@link LandmarkField}), as world generation lays them out. {@link #nearest} looks only at what has already
  * been worked out, so it never stalls the server; to have it worked out ahead, the channel cells round each player
- * holding a Dowsing Rod are searched on a background thread when they cross into a new cell (the landmarks' cells are
+ * holding a Dowsing Rod are searched on SiteWarmer's thread when they cross into a new cell (the landmarks' cells are
  * warmed by the rumour maps' own look-ahead, loot/RumourWarmup).
  */
 @EventBusSubscriber(modid = AlteredAether.MOD_ID)
 public final class EssenceSites {
     private static final int INTERVAL = 20;
-    /** Background searches at once at most; they share the pool chunks generate on. */
-    private static final int MAX_RUNNING = 1;
-    private static final AtomicInteger RUNNING = new AtomicInteger();
     /** Per player, the channel cell last warmed round, packed; touched only on the server thread. */
     private static final Map<UUID, Long> WARMED = new HashMap<>();
 
@@ -107,19 +102,11 @@ public final class EssenceSites {
             long here = ((long) Math.floorDiv(x, EssenceField.CELL) << 32)
                     ^ (Math.floorDiv(z, EssenceField.CELL) & 0xFFFFFFFFL);
             Long warmed = WARMED.get(player.getUUID());
-            if (warmed != null && warmed == here || RUNNING.get() >= MAX_RUNNING) {
+            if (warmed != null && warmed == here) {
                 continue;
             }
             WARMED.put(player.getUUID(), here);
-            RUNNING.incrementAndGet();
-            CompletableFuture.runAsync(() -> warm(field, x, z, range), Util.backgroundExecutor())
-                    .whenComplete((done, error) -> {
-                        RUNNING.decrementAndGet();
-                        if (error != null) {
-                            AlteredAether.LOGGER.warn("Couldn't look ahead for essence channels near {}, {}", x, z,
-                                    error);
-                        }
-                    });
+            warm(field, x, z, range);
         }
     }
 
@@ -128,12 +115,15 @@ public final class EssenceSites {
                 || player.getOffhandItem().is(EssenceRegistries.DOWSING_ROD.get());
     }
 
-    /** Works out every channel cell within {@code range} of (x, z) not yet known. */
+    /** Queues a search of every channel cell within {@code range} of (x, z) not yet known, on SiteWarmer's thread. */
     private static void warm(EssenceField field, int x, int z, int range) {
         int cell = EssenceField.CELL;
         for (int cx = Math.floorDiv(x - range, cell); cx <= Math.floorDiv(x + range, cell); cx++) {
             for (int cz = Math.floorDiv(z - range, cell); cz <= Math.floorDiv(z + range, cell); cz++) {
-                field.site(cx, cz);
+                if (field.siteIfKnown(cx, cz) == null) {
+                    int fx = cx, fz = cz;
+                    SiteWarmer.warm(field, "channel", ((long) cx << 32) ^ (cz & 0xFFFFFFFFL), () -> field.site(fx, fz));
+                }
             }
         }
     }
