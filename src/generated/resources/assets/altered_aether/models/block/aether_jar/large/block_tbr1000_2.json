@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "children": {
+    "part0": {
+      "parent": "altered_aether:block/aether_jar/large/wall_north_0_top"
+    },
+    "part1": {
+      "parent": "altered_aether:block/aether_jar/large/foil_2_north_0_band"
+    },
+    "part10": {
+      "parent": "altered_aether:block/aether_jar/large/lid_6"
+    },
+    "part11": {
+      "parent": "altered_aether:block/aether_jar/large/base_6"
+    },
+    "part12": {
+      "parent": "altered_aether:block/aether_jar/large/lid_7"
+    },
+    "part13": {
+      "parent": "altered_aether:block/aether_jar/large/base_7"
+    },
+    "part14": {
+      "parent": "altered_aether:block/aether_jar/large/neck_bottom"
+    },
+    "part2": {
+      "parent": "altered_aether:block/aether_jar/large/lid_0"
+    },
+    "part3": {
+      "parent": "altered_aether:block/aether_jar/large/base_0"
+    },
+    "part4": {
+      "parent": "altered_aether:block/aether_jar/large/lid_2"
+    },
+    "part5": {
+      "parent": "altered_aether:block/aether_jar/large/base_2"
+    },
+    "part6": {
+      "parent": "altered_aether:block/aether_jar/large/lid_3"
+    },
+    "part7": {
+      "parent": "altered_aether:block/aether_jar/large/base_3"
+    },
+    "part8": {
+      "parent": "altered_aether:block/aether_jar/large/lid_4"
+    },
+    "part9": {
+      "parent": "altered_aether:block/aether_jar/large/base_4"
+    }
+  },
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "aether:block/construction/aerogel"
+  }
+}

@@ -312,95 +312,103 @@ public final class AAElectricProvider extends JsonDataProvider {
     }
 
     /**
-     * A jar's blockstate: the single model when the block is a jar on its own, else the large jar's pieces, for each
-     * facing turned like the single one. {@code singles} and {@code foils} are by charge.
+     * A jar's blockstate: the single model when the block is a jar on its own, else a large jar block's model, for
+     * each facing turned like the single one. {@code singles} and {@code foils} are by charge.
+     *
+     * <p>Plain variants, each naming one composite model of the pieces it needs, and not a multipart: 1.21.1 builds
+     * every multipart condition afresh for every state when it bakes, and with ~1,300 parts over 3,840 states that ran
+     * a client out of memory.
      */
-    private static JsonObject jarStates(String[] singles, String[] foils) {
-        JsonArray parts = new JsonArray();
+    private JsonObject jarStates(String[] singles, String[] foils) {
+        JsonObject variants = new JsonObject();
         for (Map.Entry<String, int[]> facing : FACINGS.entrySet()) {
             int x = facing.getValue()[0], y = facing.getValue()[1];
             for (int charge = 0; charge <= 4; charge++) {
-                JsonObject when = when(facing.getKey(), "top", "true", "bottom", "true", "charge", String.valueOf(charge));
-                for (String side : SIDES) {
-                    when.addProperty("wall_" + side, "true");
-                }
-                parts.add(part(when, singles[charge], x, y));
-            }
-            // a large jar's block: not a jar on its own
-            JsonObject large = new JsonObject();
-            JsonArray any = new JsonArray();
-            for (String key : new String[]{"top", "bottom", "wall_north", "wall_east", "wall_south", "wall_west"}) {
-                JsonObject open = new JsonObject();
-                open.addProperty(key, "false");
-                any.add(open);
-            }
-            large.add("OR", any);
-            for (int side = 0; side < 4; side++) {
-                for (int ends = 0; ends < 4; ends++) {
-                    String lowWall = "wall_" + ENDS[side][0], highWall = "wall_" + ENDS[side][1];
-                    String low = String.valueOf((ends & 1) != 0), high = String.valueOf((ends & 2) != 0);
-                    String piece = SIDES[side] + "_" + ends;
-                    parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
-                            highWall, high, "top", "false")), LARGE + "wall_" + piece, x, y));
-                    parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
-                            highWall, high, "top", "true")), LARGE + "wall_" + piece + "_top", x, y));
-                    for (int charge = 0; charge <= 4; charge++) {
-                        parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
-                                highWall, high, "top", "false", "charge", String.valueOf(charge))),
-                                foils[charge] + piece, x, y));
-                        parts.add(part(and(large, when(facing.getKey(), "wall_" + SIDES[side], "true", lowWall, low,
-                                highWall, high, "top", "true", "bottom", "true", "charge", String.valueOf(charge))),
-                                foils[charge] + piece + "_band", x, y));
+                for (int flags = 0; flags < 128; flags++) {
+                    boolean top = (flags & 1) != 0, bottom = (flags & 2) != 0, rod = (flags & 4) != 0;
+                    boolean[] walls = new boolean[4];
+                    for (int i = 0; i < 4; i++) {
+                        walls[i] = (flags & (8 << i)) != 0;
                     }
-                }
-            }
-            for (int tile = 0; tile < TILES.length; tile++) {
-                for (String layer : new String[]{"top", "bottom"}) {
-                    JsonObject when = when(facing.getKey(), layer, "true");
-                    for (String side : TILES[tile]) {
-                        when.addProperty("wall_" + side, "false");
+                    boolean single = top && bottom && walls[0] && walls[1] && walls[2] && walls[3];
+                    String model = single ? singles[charge] : largeModelFor(foils[charge], top, bottom, rod, walls);
+                    StringBuilder key = new StringBuilder("bottom=" + bottom + ",charge=" + charge + ",facing="
+                            + facing.getKey() + ",rod=" + rod + ",top=" + top);
+                    for (int i = 0; i < 4; i++) {
+                        key.append(",wall_").append(SIDES[i]).append('=').append(walls[i]);
                     }
-                    parts.add(part(and(large, when), LARGE + (layer.equals("top") ? "lid_" : "base_") + tile, x, y));
+                    variants.add(key.toString(), modelRef(model, x, y));
                 }
             }
-            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "false", "bottom", "false")),
-                    LARGE + "rod", x, y));
-            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "false", "bottom", "true")),
-                    LARGE + "rod_bottom", x, y));
-            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "true", "bottom", "false")),
-                    LARGE + "neck", x, y));
-            parts.add(part(and(large, when(facing.getKey(), "rod", "true", "top", "true", "bottom", "true")),
-                    LARGE + "neck_bottom", x, y));
         }
         JsonObject json = new JsonObject();
-        json.add("multipart", parts);
+        json.add("variants", variants);
         return json;
     }
 
-    private static JsonObject when(String facing, String... pairs) {
-        JsonObject when = new JsonObject();
-        when.addProperty("facing", facing);
-        for (int i = 0; i < pairs.length; i += 2) {
-            when.addProperty(pairs[i], pairs[i + 1]);
-        }
-        return when;
-    }
+    private final java.util.Set<String> largeModels = new java.util.HashSet<>();
 
-    private static JsonObject and(JsonObject... conditions) {
-        JsonArray all = new JsonArray();
-        for (JsonObject condition : conditions) {
-            all.add(condition);
+    /** The composite model of a large jar block's pieces, written the first time it is asked for; returns its name. */
+    private String largeModelFor(String foil, boolean top, boolean bottom, boolean rod, boolean[] walls) {
+        List<String> pieces = new java.util.ArrayList<>();
+        boolean foiled = !top || bottom;
+        for (int side = 0; side < 4; side++) {
+            if (!walls[side]) {
+                continue;
+            }
+            int ends = (walls[List.of(SIDES).indexOf(ENDS[side][0])] ? 1 : 0)
+                    | (walls[List.of(SIDES).indexOf(ENDS[side][1])] ? 2 : 0);
+            String piece = SIDES[side] + "_" + ends;
+            pieces.add(LARGE + "wall_" + piece + (top ? "_top" : ""));
+            if (foiled) {
+                pieces.add(foil + piece + (top ? "_band" : ""));
+            }
         }
-        JsonObject and = new JsonObject();
-        and.add("AND", all);
-        return and;
-    }
-
-    private static JsonObject part(JsonObject when, String model, int x, int y) {
-        JsonObject part = new JsonObject();
-        part.add("when", when);
-        part.add("apply", modelRef(model, x, y));
-        return part;
+        for (int tile = 0; tile < TILES.length; tile++) {
+            boolean open = true;
+            for (String side : TILES[tile]) {
+                open &= !walls[List.of(SIDES).indexOf(side)];
+            }
+            if (open && top) {
+                pieces.add(LARGE + "lid_" + tile);
+            }
+            if (open && bottom) {
+                pieces.add(LARGE + "base_" + tile);
+            }
+        }
+        if (rod) {
+            pieces.add(LARGE + (top ? "neck" : "rod") + (bottom ? "_bottom" : ""));
+        }
+        StringBuilder name = new StringBuilder(LARGE + "block_");
+        name.append(top ? 't' : '-').append(bottom ? 'b' : '-').append(rod ? 'r' : '-');
+        for (boolean wall : walls) {
+            name.append(wall ? '1' : '0');
+        }
+        if (foiled) {
+            // the foil models' prefix ends in its charge or "creative" and an underscore
+            String tag = foil.substring(LARGE.length() + "foil_".length());
+            name.append('_').append(tag, 0, tag.length() - 1);
+        }
+        String model = name.toString();
+        if (largeModels.add(model)) {
+            JsonObject children = new JsonObject();
+            for (int i = 0; i < pieces.size(); i++) {
+                JsonObject child = new JsonObject();
+                child.addProperty("parent", M + "block/" + pieces.get(i));
+                children.add("part" + i, child);
+            }
+            JsonObject json = new JsonObject();
+            json.addProperty("loader", "neoforge:composite");
+            json.addProperty("parent", "minecraft:block/block");
+            json.addProperty("render_type", "minecraft:translucent");
+            json.addProperty("ambientocclusion", false);
+            JsonObject textures = new JsonObject();
+            textures.addProperty("particle", AEROGEL);
+            json.add("textures", textures);
+            json.add("children", children);
+            asset("models/block", AlteredAether.id(model), json);
+        }
+        return model;
     }
 
     private static JsonObject jarModel(String foilTexture, boolean lit) {

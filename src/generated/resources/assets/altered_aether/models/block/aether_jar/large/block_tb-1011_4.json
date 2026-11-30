@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "children": {
+    "part0": {
+      "parent": "altered_aether:block/aether_jar/large/wall_north_1_top"
+    },
+    "part1": {
+      "parent": "altered_aether:block/aether_jar/large/foil_4_north_1_band"
+    },
+    "part2": {
+      "parent": "altered_aether:block/aether_jar/large/wall_south_1_top"
+    },
+    "part3": {
+      "parent": "altered_aether:block/aether_jar/large/foil_4_south_1_band"
+    },
+    "part4": {
+      "parent": "altered_aether:block/aether_jar/large/wall_west_3_top"
+    },
+    "part5": {
+      "parent": "altered_aether:block/aether_jar/large/foil_4_west_3_band"
+    },
+    "part6": {
+      "parent": "altered_aether:block/aether_jar/large/lid_0"
+    },
+    "part7": {
+      "parent": "altered_aether:block/aether_jar/large/base_0"
+    },
+    "part8": {
+      "parent": "altered_aether:block/aether_jar/large/lid_2"
+    },
+    "part9": {
+      "parent": "altered_aether:block/aether_jar/large/base_2"
+    }
+  },
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "aether:block/construction/aerogel"
+  }
+}
