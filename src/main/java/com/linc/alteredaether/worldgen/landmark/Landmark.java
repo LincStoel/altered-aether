@@ -26,8 +26,9 @@ import java.util.List;
  */
 public interface Landmark {
     /**
-     * The point an essence Wellspring hangs over: the landmark's highest point, its y the least height the orb may
-     * hang at. The orb goes a few blocks over whatever stands there up to 40 blocks higher. The Great Fracture has none.
+     * The point an essence Wellspring hangs over: the landmark's highest point. The orb hangs 2 to 6 blocks over the
+     * highest block of any kind in that column up to 40 blocks above this y (or over this y if the column is empty). The
+     * Great Fracture has none.
      */
     String ORB = "orb";
 

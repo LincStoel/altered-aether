@@ -37,16 +37,14 @@ import java.util.Optional;
  * cell's spot ({@link EssenceField}), and an Essence Wellspring over each landmark's highest point (its {@code orb}
  * point). Runs last of the decoration, so the trees and everything else on the islet or landmark are in place. A
  * channel hangs {@value #CHANNEL_MIN} to {@value #CHANNEL_MAX} blocks over the solid ground in its own column, seeing
- * through trees and plants (it may sit among the leaves); a wellspring goes a few blocks above the highest thing near
- * its column, looking only at this chunk's own columns, which every chunk has generated alike by now.
+ * through trees and plants (it may sit among the leaves); a wellspring hangs {@value #WELLSPRING_MIN} to
+ * {@value #WELLSPRING_MAX} blocks over the highest block of any kind in its own column, leaves and plants included.
  */
 public final class EssenceOrbFeature extends Feature<NoneFeatureConfiguration> {
-    /** How far above the ground or treetops below it a wellspring hangs. */
-    private static final int CLEARANCE = 3;
+    /** How far above the highest block below it, solid or not, a wellspring hangs. */
+    private static final int WELLSPRING_MIN = 2, WELLSPRING_MAX = 6;
     /** How far above the solid ground below it, trees not counted, a channel hangs. */
     private static final int CHANNEL_MIN = 3, CHANNEL_MAX = 5;
-    /** How far round its column an orb looks for what is below it. */
-    private static final int LOOK = 2;
     /** How far above where an orb is meant to hang it looks for what stands there; higher up is someone else's. */
     private static final int REACH = 40;
     /** A channel whose islet's top reads this far below the field's estimate has drifted off it: trust the estimate. */
@@ -83,8 +81,10 @@ public final class EssenceOrbFeature extends Feature<NoneFeatureConfiguration> {
                     if (!inChunk(chunk, point.getX(), point.getZ())) {
                         continue;
                     }
-                    int y = Math.max(point.getY(),
-                            groundNear(level, chunk, point.getX(), point.getZ(), point.getY() + REACH) + CLEARANCE);
+                    int below = topBelow(level, point.getX(), point.getZ(), point.getY() + REACH);
+                    int rise = WELLSPRING_MIN
+                            + context.random().nextInt(WELLSPRING_MAX - WELLSPRING_MIN + 1);
+                    int y = (below > level.getMinBuildHeight() ? below : point.getY()) + rise;
                     placed |= hang(level, point.atY(y), EssenceRegistries.ESSENCE_WELLSPRING.get().defaultBlockState());
                     FeatureStats.placed("essence/wellspring");
                 }
@@ -98,38 +98,27 @@ public final class EssenceOrbFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * The top of the highest block round (x, z) no higher than {@code ceiling}, over this chunk's own columns (so a
-     * Highlands islet floating far over a landmark doesn't count). Read off the blocks, top down a section at a time
-     * past the empty ones, since the world-generation heightmaps still hold the ground as the noise left it: they don't
-     * see the landmarks built since, or the trees.
+     * The top of the highest block of any kind (not air) in column (x, z) no higher than {@code ceiling}, or the bottom
+     * of the world if there is none. Read off the blocks, top down a section at a time past the empty ones, since the
+     * world-generation heightmaps still hold the ground as the noise left it: they don't see the landmarks built since,
+     * or the trees.
      */
-    private static int groundNear(WorldGenLevel level, ChunkPos chunk, int x, int z, int ceiling) {
-        ChunkAccess access = level.getChunk(chunk.x, chunk.z);
+    private static int topBelow(WorldGenLevel level, int x, int z, int ceiling) {
+        ChunkAccess access = level.getChunk(x >> 4, z >> 4);
         LevelChunkSection[] sections = access.getSections();
-        int top = level.getMinBuildHeight();
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int index = sections.length - 1; index >= 0; index--) {
             LevelChunkSection section = sections[index];
-            if (section.hasOnlyAir()) {
-                continue;
-            }
             int base = access.getSectionYFromSectionIndex(index) << 4;
-            if (base > ceiling) {
+            if (section.hasOnlyAir() || base > ceiling) {
                 continue;
             }
             for (int dy = Math.min(15, ceiling - base); dy >= 0; dy--) {
-                for (int dx = -LOOK; dx <= LOOK; dx++) {
-                    for (int dz = -LOOK; dz <= LOOK; dz++) {
-                        if (inChunk(chunk, x + dx, z + dz)
-                                && !section.getBlockState((x + dx) & 15, dy, (z + dz) & 15).isAir()) {
-                            at.set(x + dx, base + dy, z + dz);
-                            return at.getY() + 1;
-                        }
-                    }
+                if (!section.getBlockState(x & 15, dy, z & 15).isAir()) {
+                    return base + dy + 1;
                 }
             }
         }
-        return top;
+        return level.getMinBuildHeight();
     }
 
     /**
