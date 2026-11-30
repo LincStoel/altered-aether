@@ -131,7 +131,8 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
             int col = cell % COLUMNS, row = cell / COLUMNS;
             float x = -(FACE_W - 2 / 16F) / 2 + cellW * (col + 0.5F);
             float y = (FACE_H - 2 / 16F) / 2 - cellH * (row + 0.5F);
-            Vector3f at = new Vector3f(centre).add(new Vector3f(r).mul(x)).add(new Vector3f(u).mul(y));
+            // one scratch vector for every cell: each is drawn before the next is placed
+            Vector3f at = AT.set(centre).add(r.x * x + u.x * y, r.y * x + u.y * y, r.z * x + u.z * y);
             if (still) {
                 // lit in the stone, and still
                 char glyph = letter(hash(seed, cell, 0));
@@ -199,7 +200,7 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
             draw(poseStack, buffers, glyph, at, turn, alpha, size, fill, true);
             return;
         }
-        FormattedCharSequence text = Component.literal(String.valueOf(glyph)).withStyle(ALT).getVisualOrderText();
+        FormattedCharSequence text = text(glyph);
         poseStack.pushPose();
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(turn);
@@ -212,6 +213,15 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
     }
 
     /** One glyph centred on {@code at} (in block space), turned by {@code turn}, faded to {@code alpha}. */
+    /** Each glyph's text, made once (render thread only); and the cell position's scratch vector. */
+    private static final java.util.Map<Character, FormattedCharSequence> GLYPHS = new java.util.HashMap<>();
+    private static final Vector3f AT = new Vector3f();
+
+    private static FormattedCharSequence text(char glyph) {
+        return GLYPHS.computeIfAbsent(glyph,
+                c -> Component.literal(String.valueOf(c)).withStyle(ALT).getVisualOrderText());
+    }
+
     private void draw(PoseStack poseStack, MultiBufferSource buffers, char glyph, Vector3f at, Quaternionf turn,
                       float alpha, float size, int rgb, boolean onFace) {
         int a = (int) (alpha * 255);
@@ -219,7 +229,7 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
             // the font takes a nearly clear colour as opaque
             return;
         }
-        FormattedCharSequence text = Component.literal(String.valueOf(glyph)).withStyle(ALT).getVisualOrderText();
+        FormattedCharSequence text = text(glyph);
         poseStack.pushPose();
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(turn);
