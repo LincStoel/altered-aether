@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.grove.Understory;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -32,7 +33,7 @@ public final class UnderstoryFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        double density = AACommonConfig.UNDERSTORY.get();
+        double density = WorldgenConfig.get(AACommonConfig.UNDERSTORY);
         if (density <= 0) {
             return false;
         }

@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
@@ -124,8 +125,8 @@ public final class RiverField {
         this.basins = basins;
         this.landmarks = landmarks;
         this.groves = groves;
-        this.chance = AACommonConfig.BASIN_ENABLED.get("river").get()
-                ? BASE_CHANCE / AACommonConfig.BASIN_RARITY.get("river").get() : 0;
+        this.chance = WorldgenConfig.get(AACommonConfig.BASIN_ENABLED.get("river"))
+                ? BASE_CHANCE / WorldgenConfig.get(AACommonConfig.BASIN_RARITY.get("river")) : 0;
     }
 
     // ---------------------------------------------------------------------------------------------- queries --

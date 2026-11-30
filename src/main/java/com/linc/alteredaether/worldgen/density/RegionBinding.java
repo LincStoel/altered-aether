@@ -17,6 +17,7 @@ package com.linc.alteredaether.worldgen.density;
 import com.linc.alteredaether.worldgen.surface.IslandBase;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
@@ -123,7 +124,7 @@ public final class RegionBinding {
         BiomeSource source = level.getChunkSource().getGenerator().getBiomeSource();
         if (source instanceof MultiNoiseBiomeSource multiNoise
                 && multiNoise.parameters() instanceof IExtendedParameterList<?> parameters) {
-            RegionMask.Solver solver = new RegionMask.Solver(parameters, AACommonConfig.REGION_FALLOFF.get());
+            RegionMask.Solver solver = new RegionMask.Solver(parameters, WorldgenConfig.get(AACommonConfig.REGION_FALLOFF));
             bindings.forEach(binding -> binding.bind(solver));
             SOLVERS.put(level.dimension(), solver);
             AlteredAether.LOGGER.info("Bound Altered Aether's region mask for {}", level.dimension().location());

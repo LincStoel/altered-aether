@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.region.BiomeGroups;
 
 import java.util.Set;
@@ -97,9 +98,9 @@ public enum BasinType {
 
     /** This type's chance per cell, with the config's enable switch and rarity multiplier applied. */
     double chance() {
-        if (!AACommonConfig.BASIN_ENABLED.get(configName).get()) {
+        if (!WorldgenConfig.get(AACommonConfig.BASIN_ENABLED.get(configName))) {
             return 0;
         }
-        return chance / AACommonConfig.BASIN_RARITY.get(configName).get();
+        return chance / WorldgenConfig.get(AACommonConfig.BASIN_RARITY.get(configName));
     }
 }

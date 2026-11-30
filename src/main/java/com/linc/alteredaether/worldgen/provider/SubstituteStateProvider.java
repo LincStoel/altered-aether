@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.provider;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -91,7 +92,7 @@ public final class SubstituteStateProvider extends BlockStateProvider {
     public BlockState resolved() {
         BlockState state = resolved;
         if (state == null) {
-            List<Candidate> usable = AACommonConfig.DEEP_AETHER_FALLBACKS.get() ? candidates : candidates.subList(0, 1);
+            List<Candidate> usable = WorldgenConfig.get(AACommonConfig.DEEP_AETHER_FALLBACKS) ? candidates : candidates.subList(0, 1);
             state = usable.stream()
                     .map(Candidate::resolve)
                     .flatMap(Optional::stream)

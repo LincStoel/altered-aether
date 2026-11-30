@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.grove;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.grove.shape.Blob;
 import com.linc.alteredaether.worldgen.grove.shape.Carve;
 import com.linc.alteredaether.worldgen.grove.shape.Part;
@@ -179,7 +180,7 @@ final class FallenColossus {
      */
     private static int pond(Sketch s, double cx, double cz, double radius, int ground) {
         if (GroveBuilder.hash(0x9E3779B97F4A7C15L, Mth.floor(cx), ground, Mth.floor(cz))
-                >= AACommonConfig.FLOODED_CRATER_CHANCE.get()) {
+                >= WorldgenConfig.get(AACommonConfig.FLOODED_CRATER_CHANCE)) {
             return Integer.MIN_VALUE;
         }
         int water = ground - 1;

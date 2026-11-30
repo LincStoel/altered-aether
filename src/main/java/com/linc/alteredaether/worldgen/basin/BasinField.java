@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.AABiomes;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.SiteWarmer;
@@ -154,7 +155,7 @@ public final class BasinField {
         for (BasinType type : BasinType.values()) {
             chances[type.ordinal()] = type.chance();
         }
-        this.atollSize = AACommonConfig.ATOLL_SIZE.get();
+        this.atollSize = WorldgenConfig.get(AACommonConfig.ATOLL_SIZE);
         this.atollCell = (int) Math.round(ATOLL_CELL * atollSize);
         this.minorCell = (int) Math.round(MINOR_CELL * atollSize);
         this.doubleCell = (int) Math.round(DOUBLE_CELL * atollSize);
@@ -763,7 +764,7 @@ public final class BasinField {
     @Nullable
     private AtollSite findDouble(int cx, int cz) {
         AtollSettings settings = atoll;
-        double rarity = AACommonConfig.LANDMARK_RARITY.get();
+        double rarity = WorldgenConfig.get(AACommonConfig.LANDMARK_RARITY);
         if (settings == null || rarity <= 0 || chances[BasinType.ATOLL_LAGOON.ordinal()] <= 0) {
             return null;
         }

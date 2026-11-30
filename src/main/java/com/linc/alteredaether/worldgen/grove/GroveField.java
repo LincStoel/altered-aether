@@ -18,6 +18,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.basin.BasinField;
@@ -116,7 +117,7 @@ public final class GroveField {
         this.probe = probe;
         this.vertical = vertical;
         this.buildTop = buildTop;
-        this.cell = (int) Math.round(CELL * AACommonConfig.GIANT_SPACING.get());
+        this.cell = (int) Math.round(CELL * WorldgenConfig.get(AACommonConfig.GIANT_SPACING));
         this.maxLink = cell * LINK_CELLS;
     }
 
@@ -151,7 +152,7 @@ public final class GroveField {
     /** The fallen giant and roots across a break. */
     Optional<Giant> bridge(BreakField.Site site) {
         return cached(bridges, BreakField.key(site), () -> Optional.ofNullable(BreakBridge.sketch(probe,
-                random(BreakField.key(site), 7), vertical, buildTop, site, AACommonConfig.GOLDEN_HEART_CHANCE.get())));
+                random(BreakField.key(site), 7), vertical, buildTop, site, WorldgenConfig.get(AACommonConfig.GOLDEN_HEART_CHANCE))));
     }
 
     /** The world's breaks, if it has any. */
@@ -297,7 +298,7 @@ public final class GroveField {
             // Now and then a stump holds a spring. The roll draws on a stream of its own, so every other stump is
             // drawn just as before.
             if (type == GiantType.COLOSSAL_STUMP && random(key(cx, cz) * 4 + attempt, 5).nextDouble()
-                    < AACommonConfig.SPRING_STUMP_CHANCE.get()) {
+                    < WorldgenConfig.get(AACommonConfig.SPRING_STUMP_CHANCE)) {
                 type = GiantType.SPRING_STUMP;
             }
             Sketch sketch = draw(type, cx, cz, attempt, x, z, ground, biome, random);
@@ -323,10 +324,10 @@ public final class GroveField {
                 buildTop, x, z, ground);
         sketch.palette = palette(x, z, biome);
         sketch.arching = type.crowned();
-        sketch.tended = random.nextDouble() < AACommonConfig.TENDED_FRACTION.get();
-        sketch.campChance = AACommonConfig.CAMP_CHANCE.get();
-        sketch.secretChance = AACommonConfig.SECRET_CHANCE.get();
-        double heart = AACommonConfig.GOLDEN_HEART_CHANCE.get();
+        sketch.tended = random.nextDouble() < WorldgenConfig.get(AACommonConfig.TENDED_FRACTION);
+        sketch.campChance = WorldgenConfig.get(AACommonConfig.CAMP_CHANCE);
+        sketch.secretChance = WorldgenConfig.get(AACommonConfig.SECRET_CHANCE);
+        double heart = WorldgenConfig.get(AACommonConfig.GOLDEN_HEART_CHANCE);
         switch (type) {
             case HOLLOW_ELDER -> HollowElder.sketch(sketch);
             case TUNNEL_GIANT -> TunnelGiant.sketch(sketch);
@@ -347,7 +348,7 @@ public final class GroveField {
         boolean spring = type == GiantType.SPRING_STUMP;
         if (type.crowned() || spring) {
             RandomSource wet = random(key(cx, cz) * 4 + attempt, 4);
-            if (wet.nextDouble() < (spring ? 1 : AACommonConfig.MIRE_CHANCE.get())) {
+            if (wet.nextDouble() < (spring ? 1 : WorldgenConfig.get(AACommonConfig.MIRE_CHANCE))) {
                 sketch.mire = planMire(sketch, wet);
                 if (sketch.mire != null) {
                     sketch.mireRoots(sketch.mire, wet, spring);
@@ -361,13 +362,13 @@ public final class GroveField {
         // spring, whose ground is wet.
         if (sketch.mire == null && !type.biome.isEmpty() && type != GiantType.SPRING_STUMP) {
             RandomSource burrow = random(key(cx, cz) * 4 + attempt, 8);
-            if (burrow.nextDouble() < AACommonConfig.TREE_BURROW_CHANCE.get()) {
+            if (burrow.nextDouble() < WorldgenConfig.get(AACommonConfig.TREE_BURROW_CHANCE)) {
                 Burrow.sketch(sketch, burrow);
             }
         }
         // Roots under the island draw on a stream of their own, so turning them off changes nothing else.
         RandomSource roots = random(key(cx, cz) * 4 + attempt, 3);
-        if (roots.nextDouble() < AACommonConfig.UNDER_ROOT_CHANCE.get()) {
+        if (roots.nextDouble() < WorldgenConfig.get(AACommonConfig.UNDER_ROOT_CHANCE)) {
             UnderRoots.sketch(sketch, roots, roots.nextDouble() < 0.3 ? 2 : 1, REACH);
         }
         return sketch;
@@ -394,7 +395,7 @@ public final class GroveField {
             return GrovePalette.CRYSTAL;
         }
         if (!ModList.get().isLoaded("deep_aether") || !AACommonConfig.compat("deep_aether")
-                || GrovePalette.DEEP.isEmpty() || roll < 1 - AACommonConfig.DEEP_AETHER_WOOD_CHANCE.get()) {
+                || GrovePalette.DEEP.isEmpty() || roll < 1 - WorldgenConfig.get(AACommonConfig.DEEP_AETHER_WOOD_CHANCE)) {
             return GrovePalette.SKYROOT;
         }
         return GrovePalette.DEEP.get(random.nextInt(GrovePalette.DEEP.size()));
@@ -489,7 +490,7 @@ public final class GroveField {
         double isletRadius = s.footRadius * 1.05 + Mth.lerp(random.nextDouble(), 2, 4);
         double most = (mireReach() - Mire.BANK_WIDTH - 2) / Mire.MAX_WOBBLE;
         double radius = Math.min(most, Math.max(isletRadius + 10,
-                Mth.lerp(random.nextDouble(), 16, 26) * cell / CELL * AACommonConfig.MIRE_SIZE.get()));
+                Mth.lerp(random.nextDouble(), 16, 26) * cell / CELL * WorldgenConfig.get(AACommonConfig.MIRE_SIZE)));
         double depth = Math.max(1.5, Mth.lerp(random.nextDouble(), 1.6, 3.0) * vertical);
         return planMire(probe, vertical, s.x, s.z, s.ground, isletRadius, radius, depth,
                 (int) Math.round(Math.max(4, 6 * vertical)), random);
@@ -695,7 +696,7 @@ public final class GroveField {
                 boolean cathedral = a.get().type().crowned() && b.type().crowned();
                 Giant link = Link.sketch(probe, vertical, buildTop, a.get(), b,
                         random(Math.min(self, other) * 31 + Math.max(self, other), 1), cathedral ? BRIDGE_CHANCE : 0,
-                        AACommonConfig.TENDED_FRACTION.get());
+                        WorldgenConfig.get(AACommonConfig.TENDED_FRACTION));
                 if (link != null) {
                     owned.add(link);
                 }

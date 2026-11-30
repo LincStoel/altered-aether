@@ -346,7 +346,9 @@ on cold aerclouds.
 
 ## Configuration
 
-`config/altered_aether-common.toml`. Every value is commented with its default and range.
+`config/altered_aether-common.toml`. Every value is commented with its default and range. World generation settings
+take effect after a restart, in chunks generated from then on; editing them while a world is running changes nothing
+until then, so what is already generated and what comes next always agree.
 
 - `[region]`: the region's weight and each biome on or off.
 - `[terrain]`: landform strengths, rift fracture size and drift, dune height and wind, atoll size,

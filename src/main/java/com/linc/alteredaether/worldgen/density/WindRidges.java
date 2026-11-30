@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.density;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -47,7 +48,8 @@ public record WindRidges(Optional<Double> direction, double wavelength, double l
 
     @Override
     public double compute(FunctionContext context) {
-        double bearing = Math.toRadians(direction.orElseGet(AACommonConfig.DUNE_WIND_DIRECTION::get));
+        double bearing = Math.toRadians(direction.orElseGet(
+                () -> WorldgenConfig.get(AACommonConfig.DUNE_WIND_DIRECTION)));
         // Bearing clockwise from north (-z): the wind blows toward (sin, -cos); position along it is u.
         double x = context.blockX(), z = context.blockZ();
         double u = x * Math.sin(bearing) - z * Math.cos(bearing)

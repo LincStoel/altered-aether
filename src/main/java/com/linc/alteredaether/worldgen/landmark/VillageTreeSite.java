@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.landmark;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.grove.Giant;
 import com.linc.alteredaether.worldgen.grove.GroveBuilder;
@@ -76,10 +77,10 @@ record VillageTreeSite(int x, int z, Giant giant, List<RuinPlan> ruins, List<Rui
         if (held < 14) {
             return null;
         }
-        boolean nitwit = random.nextDouble() < AACommonConfig.VILLAGE_NITWIT_CHANCE.get();
+        boolean nitwit = random.nextDouble() < WorldgenConfig.get(AACommonConfig.VILLAGE_NITWIT_CHANCE);
         // The swamp's roll draws on a stream of its own, so the tree and its ruins come out the same either way.
         boolean swamp = new XoroshiroRandomSource(x * 0x9E3779B9L + 17, z).nextDouble()
-                < AACommonConfig.VILLAGE_MIRE_CHANCE.get();
+                < WorldgenConfig.get(AACommonConfig.VILLAGE_MIRE_CHANCE);
         Giant giant = VillageTree.sketch(probe, random, field.vertical(), field.buildTop(), x, z, low, nitwit,
                 swamp);
         // The stone houses of before, fallen round the foot: mostly cottages, now and then a keep, spaced apart.

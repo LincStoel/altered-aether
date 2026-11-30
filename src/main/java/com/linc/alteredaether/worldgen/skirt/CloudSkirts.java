@@ -17,6 +17,7 @@ package com.linc.alteredaether.worldgen.skirt;
 import com.aetherteam.aether.block.AetherBlockStateProperties;
 import com.aetherteam.aether.block.AetherBlocks;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.feature.WriteBounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,7 @@ public final class CloudSkirts {
 
     @Nullable
     public static SkirtField field(WorldGenLevel level) {
-        if (!AACommonConfig.CLOUD_SKIRTS.get()) {
+        if (!WorldgenConfig.get(AACommonConfig.CLOUD_SKIRTS)) {
             return null;
         }
         return SkirtField.get(level.getLevel().dimension());

@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.AABiomes;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.basin.RiverField;
@@ -458,7 +459,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
         final BlockState holystone, mossy, icestone;
 
         Palette() {
-            Block deepMud = AACommonConfig.COMPAT_ENABLED.get("deep_aether").get()
+            Block deepMud = WorldgenConfig.get(AACommonConfig.COMPAT_ENABLED.get("deep_aether"))
                     ? block("deep_aether:aether_mud", null) : null;
             dirt = GrovePalette.natural(block("aether:aether_dirt", Blocks.DIRT).defaultBlockState());
             mud = deepMud != null ? GrovePalette.natural(deepMud.defaultBlockState()) : dirt;

@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.landmark;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
@@ -81,7 +82,7 @@ public final class LandmarkField {
         this.basins = basins;
         this.vertical = vertical;
         this.buildTop = buildTop;
-        this.fractureScale = Math.max(1, AACommonConfig.RIFT_FRACTURE_SIZE.get());
+        this.fractureScale = Math.max(1, WorldgenConfig.get(AACommonConfig.RIFT_FRACTURE_SIZE));
         for (LandmarkType type : LandmarkType.values()) {
             if (type.gridded()) {
                 cells.put(type, new CellCache<>(1 << 12));
@@ -347,7 +348,7 @@ public final class LandmarkField {
     }
 
     private static double rarity() {
-        return AACommonConfig.LANDMARK_RARITY.get();
+        return WorldgenConfig.get(AACommonConfig.LANDMARK_RARITY);
     }
 
     private RandomSource random(LandmarkType type, int cx, int cz) {
