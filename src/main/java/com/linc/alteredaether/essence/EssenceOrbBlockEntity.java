@@ -75,7 +75,7 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     public static final double RADIUS = 6.5;
     /** How far above the orb the blessings reach. */
     public static final int HEADROOM = 3;
-    /** The most charging jars told to players, for the motes. */
+    /** The most charging jars told to players, for the flows to their rods. */
     private static final int SHOWN_JARS = 16;
     private static final int CIRCLE_SCAN = 20, JAR_SCAN = 40, POUR = 10, QUICKEN_SCAN = 100;
 
@@ -520,8 +520,8 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         if (working == 0) {
             return;
         }
-        List<Vec3> targets = new ArrayList<>(8 + charging.size());
-        List<Vec3> streams = new ArrayList<>(2);
+        List<Vec3> targets = new ArrayList<>(8);
+        List<Vec3> streams = new ArrayList<>(1 + charging.size());
         for (int point = 0; point < 8; point++) {
             if ((working >> point & 1) == 1 && capstones[point] != null) {
                 targets.add(Vec3.atCenterOf(capstones[point]));
@@ -541,15 +541,11 @@ public class EssenceOrbBlockEntity extends BlockEntity {
                 streams.add(top.add(0, 0.05, 0));
             }
         }
+        // every charging jar draws a steady flow to the rod on its top, wherever it stands
         for (BlockPos jar : charging) {
-            Vec3 tip = rodTip(level, jar);
-            if (jar.getX() == pos.getX() && jar.getZ() == pos.getZ()) {
-                streams.add(tip);
-            } else {
-                targets.add(tip);
-            }
+            streams.add(rodTip(level, jar));
         }
-        // a mote to each about every three seconds, but no more than a couple a second however many there are
+        // a mote to each capstone about every three seconds, but no more than a couple a second however many there are
         float chance = Math.min(1 / 60.0F, 1.5F / 20.0F / Math.max(1, targets.size()));
         for (Vec3 target : targets) {
             if (random.nextFloat() < chance) {
