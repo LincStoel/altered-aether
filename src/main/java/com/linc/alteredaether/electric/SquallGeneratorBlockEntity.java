@@ -41,6 +41,14 @@ public class SquallGeneratorBlockEntity extends BlockEntity implements SquallGen
         }
     }
 
+    /** Turning the generator moves its front, where it takes no power; cables cache that, so tell them to look again. */
+    @Override
+    public void setBlockState(BlockState state) {
+        BlockState old = getBlockState();
+        super.setBlockState(state);
+        ElectricCapabilities.refreshIfChanged(level, worldPosition, old, state, SquallGeneratorBlock.FACING);
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);

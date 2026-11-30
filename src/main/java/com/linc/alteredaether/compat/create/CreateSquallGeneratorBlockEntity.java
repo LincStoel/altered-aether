@@ -15,6 +15,7 @@
 package com.linc.alteredaether.compat.create;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.electric.ElectricCapabilities;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.FlashBlasting;
 import com.linc.alteredaether.electric.SquallGeneratorBlock;
@@ -151,6 +152,14 @@ public class CreateSquallGeneratorBlockEntity extends SmartBlockEntity implement
         handler.handleProcessingOnItem(item, TransportedResult.convertTo(made));
         holding = AACommonConfig.GENERATOR_ZAP_INTERVAL.get();
         return ProcessingResult.PASS;
+    }
+
+    /** Turning the generator moves its front, where it takes no power; cables cache that, so tell them to look again. */
+    @Override
+    public void setBlockState(BlockState state) {
+        BlockState old = getBlockState();
+        super.setBlockState(state);
+        ElectricCapabilities.refreshIfChanged(level, worldPosition, old, state, SquallGeneratorBlock.FACING);
     }
 
     @Override

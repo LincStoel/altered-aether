@@ -49,6 +49,7 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -128,6 +129,38 @@ public final class ElectricTests {
         from.charge(AetherJarBlockEntity.capacity());
         helper.succeedWhen(() -> helper.assertTrue(from.energy() < AetherJarBlockEntity.capacity(),
                 "the jar gave the generator nothing"));
+    }
+
+    /**
+     * A cable caches the face it found. When a second jar merges on top, the lower jar's top is no longer a face, and
+     * a cable on it must see that without waiting for the chunk to reload.
+     */
+    @GameTest(template = "arena", timeoutTicks = 60)
+    public static void aCableSeesAJarsTopGoWhenAnotherJarMergesOnIt(GameTestHelper helper) {
+        BlockPos lower = floor(helper, new BlockPos(5, 2, 5));
+        jar(helper, lower, Direction.UP);
+        BlockCapabilityCache<IEnergyStorage, Direction> cable = BlockCapabilityCache.create(
+                Capabilities.EnergyStorage.BLOCK, helper.getLevel(), helper.absolutePos(lower), Direction.UP);
+        helper.assertTrue(cable.getCapability() != null, "a single jar has no top face");
+        jar(helper, lower.above(), Direction.UP);
+        helper.runAfterDelay(3, () -> {
+            helper.assertValueEqual(((AetherJarBlockEntity) helper.getBlockEntity(lower)).volume(), 2,
+                    "the two jars' volume once merged");
+            helper.assertTrue(cable.getCapability() == null, "the cable still sees the old top on the lower jar");
+            helper.succeed();
+        });
+    }
+
+    /** Turning a generator moves its front, which takes no power; a cable at the old front must find a port now. */
+    @GameTest(template = "arena")
+    public static void aCableSeesAGeneratorsFrontMoveWhenItTurns(GameTestHelper helper) {
+        BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.EAST);
+        BlockCapabilityCache<IEnergyStorage, Direction> cable = BlockCapabilityCache.create(
+                Capabilities.EnergyStorage.BLOCK, helper.getLevel(), helper.absolutePos(pos), Direction.EAST);
+        helper.assertTrue(cable.getCapability() == null, "the generator takes power at its front");
+        helper.setBlock(pos, helper.getBlockState(pos).setValue(SquallGeneratorBlock.FACING, Direction.NORTH));
+        helper.assertTrue(cable.getCapability() != null, "the cable still sees the old front after turning");
+        helper.succeed();
     }
 
     // -- large jars --

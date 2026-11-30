@@ -15,7 +15,12 @@
 package com.linc.alteredaether.electric;
 
 import com.linc.alteredaether.AlteredAether;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import org.jetbrains.annotations.Nullable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -39,6 +44,23 @@ public final class ElectricCapabilities {
                         ? host.core().energy(side, entity.getBlockState().getValue(SquallGeneratorBlock.FACING)) : null);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ElectricRegistries.SQUALL_GENERATOR_BLOCK_ENTITY.get(),
                 (entity, side) -> entity instanceof SquallGeneratorHost host ? host.core().items() : null);
+    }
+
+    /**
+     * Tells neighbours' capability caches to look again when any of {@code faces} differs between the two states. The
+     * faces above depend on the block state, but NeoForge only drops its caches when a block entity comes or goes.
+     */
+    public static void refreshIfChanged(@Nullable Level level, BlockPos pos, BlockState old, BlockState now,
+                                        Property<?>... faces) {
+        if (level == null || level.isClientSide || old == now || !old.is(now.getBlock())) {
+            return;
+        }
+        for (Property<?> face : faces) {
+            if (old.hasProperty(face) && now.hasProperty(face) && !old.getValue(face).equals(now.getValue(face))) {
+                level.invalidateCapabilities(pos);
+                return;
+            }
+        }
     }
 
     private ElectricCapabilities() {

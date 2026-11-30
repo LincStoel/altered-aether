@@ -518,6 +518,15 @@ public class AetherJarBlockEntity extends BlockEntity {
         above = null;
     }
 
+    /** Re-forming or turning a jar moves its power faces; cables cache them, so tell them to look again. */
+    @Override
+    public void setBlockState(BlockState state) {
+        BlockState old = getBlockState();
+        super.setBlockState(state);
+        ElectricCapabilities.refreshIfChanged(level, worldPosition, old, state,
+                AetherJarBlock.TOP, AetherJarBlock.BOTTOM, AetherJarBlock.FACING);
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
