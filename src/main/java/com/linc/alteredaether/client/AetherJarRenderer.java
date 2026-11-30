@@ -42,8 +42,8 @@ import org.joml.Vector3f;
 
 /**
  * The neck and stopper of a large Aether Jar more than one block wide, drawn from its controller, centred over the
- * jar's top and as much wider than the single jar's as the jar's body is: a block model can't do it, since no one block
- * knows how wide its jar is. It sits on the lid ({@link AetherJarBlock#LID}) with the stopper's top level with the
+ * jar's top and as much wider than the single jar's as the jar's body is, or wider still so a rod on any of its top
+ * blocks stands on it: a block model can't do it, since no one block knows how wide its jar is. It sits on the lid ({@link AetherJarBlock#LID}) with the stopper's top level with the
  * top of the block, where lightning rods stand. Textures are tiled a block at a time, not stretched.
  */
 public class AetherJarRenderer implements BlockEntityRenderer<AetherJarBlockEntity> {
@@ -53,6 +53,8 @@ public class AetherJarRenderer implements BlockEntityRenderer<AetherJarBlockEnti
     /** The single jar's body, neck and stopper widths, in pixels: the wide top keeps their proportions. */
     private static final float BODY = 10, NECK = 4, STOPPER = 6;
     private static final float NECK_TOP = 13, STOPPER_TOP = 16;
+    /** How wide a lightning rod's foot is, in pixels. */
+    private static final float ROD_FOOT = 4;
 
     public AetherJarRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -75,8 +77,11 @@ public class AetherJarRenderer implements BlockEntityRenderer<AetherJarBlockEnti
                 .relative(across[1], width / 2);
         int topLight = LevelRenderer.getLightColor(jar.getLevel(), middle.relative(facing));
 
+        // as much wider than the single jar's as the body is, but always out past the foot of a rod on the outermost
+        // blocks (their middles are 8 px a block out from the jar's middle; a rod's foot is 4 px across)
         float scale = (16 * width - 2 * (float) AetherJarBlock.INSET) / BODY;
-        float neck = NECK * scale / 2, stopper = STOPPER * scale / 2;
+        float stopper = Math.max(STOPPER * scale / 2, 8 * (width - 1) + ROD_FOOT / 2 + 1);
+        float neck = stopper * NECK / STOPPER;
         var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS));
 
