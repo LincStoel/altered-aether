@@ -418,6 +418,15 @@ loads it, but the released jar is built from `src/main` alone, and `.\gradlew bu
 - GitHub Actions (`.github/workflows/build.yml`) builds and runs the unit tests, checks `runData` leaves
   `src/generated` unchanged, and runs the GameTests twice: with no optional mods, and with Deep Aether and Lithium.
 
+Before a release, after any change of Minecraft or NeoForge version:
+
+- `.\gradlew runServer -PaaUnload=6,auto,3,2` checks the stuck-chunk-unload fix (`fixes.defer_stuck_unloads`). It
+  runs six rounds of loading fresh ground, dropping it while it still generates and loading more elsewhere (Aether to
+  Aether, Aether to Overworld, Overworld to Aether), as a long teleport or a portal does; `UNLOAD` lines should show
+  no stalled round, and the server should shut down cleanly instead of hanging at "Saving worlds". The fix
+  wraps a call inside a vanilla lambda found by name and is allowed to match nothing, so a game that renamed it would
+  only show here (with the fix off, most rounds stall).
+
 Worldgen tools, all on the dev server:
 
 - `-PaaBench=radius[,biome|x:z|landmark:<type>|giant:<type>|giant:mire|break:<edge|chasm>|core:<biome>]` generates
