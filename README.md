@@ -125,8 +125,11 @@ Energy under another name: other mods' cables and machines connect to these bloc
   touches it is shocked, as in a storm aercloud. The **Creative Aether Jar**, purple-banded, gives out endless Æ.
 - **Large jars.** Jars facing the same way merge into one large jar the way Create's fluid tanks do: a square up to
   3 wide, stacked up to 32 long along the way they face. It holds, takes in and gives out as much as all its jars
-  together, through every bottom and top face. A neck and stopper show wherever a lightning rod stands on its top, and
-  each rod works as it does on a single jar. A jar broken out of it takes its share of the charge.
+  together, through every bottom and top face. It always has a neck and stopper, as wide as the jar, and the copper
+  shows inside wherever a lightning rod stands on its top; each rod works as it does on a single jar. A jar broken
+  out of it takes its share of the charge, and jars set beside it never split it up.
+- **Stacked jars.** A jar stood on another jar facing the same way that it can't merge with (a wide jar on a narrow
+  one, say) charges the jar below at its own out rate, instead of the lower one pushing up into it.
 - **Live copper.** Stand a charged jar on copper and up to 64 joined copper blocks come alive: whatever stands on
   them takes a heart of damage and is thrown back the way it came. Leather and gem boots insulate, as they do against
   the storms. A full 64-block floor drains a jar in about 20 minutes, a single block in about 20 hours.

@@ -235,6 +235,31 @@ public final class ElectricTests {
         });
     }
 
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aJarStoodOnAnotherFeedsTheOneBelow(GameTestHelper helper) {
+        // a 2x2 on a single jar: they can't merge, so the 2x2 charges the jar under its corner
+        BlockPos corner = new BlockPos(4, 4, 4);
+        for (int x = 0; x <= 1; x++) {
+            for (int z = 0; z <= 1; z++) {
+                jar(helper, corner.offset(x, 0, z), Direction.UP).charge(100_000);
+            }
+        }
+        helper.runAfterDelay(2, () -> jar(helper, corner.below(), Direction.UP));
+        helper.runAfterDelay(4, () -> {
+            AetherJarBlockEntity below = (AetherJarBlockEntity) helper.getBlockEntity(corner.below());
+            helper.assertTrue(AetherJarBlock.single(helper.getBlockState(corner.below())), "the jar below merged");
+            helper.assertValueEqual(((AetherJarBlockEntity) helper.getBlockEntity(corner)).maxEnergy(),
+                    4 * AetherJarBlockEntity.capacity(), "the 2x2 above");
+        });
+        helper.runAfterDelay(10, () -> {
+            AetherJarBlockEntity below = (AetherJarBlockEntity) helper.getBlockEntity(corner.below());
+            AetherJarBlockEntity above = (AetherJarBlockEntity) helper.getBlockEntity(corner);
+            helper.assertTrue(below.energy() > 0, "the jar below got nothing");
+            helper.assertTrue(above.energy() < 400_000, "the jar above gave nothing");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "arena", timeoutTicks = 60)
     public static void aLargeJarGrowsWhenJarsMakeItBigger(GameTestHelper helper) {
         BlockPos corner = floor(helper, new BlockPos(4, 2, 4));

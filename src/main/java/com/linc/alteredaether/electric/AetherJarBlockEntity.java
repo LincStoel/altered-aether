@@ -319,6 +319,39 @@ public class AetherJarBlockEntity extends BlockEntity {
                 liveRod(level, pos.relative(facing));
             }
         }
+        if (state.getValue(AetherJarBlock.BOTTOM)) {
+            feedBelow(level, pos, facing, owner);
+        }
+    }
+
+    /**
+     * A jar stood on another jar it can't merge with (another width, say) feeds it, top down: what it gives out, held
+     * to its own out limit, goes into the jar below through the faces that touch. (The jar below doesn't push up into
+     * it in turn; see {@link #stackedOn}.)
+     */
+    private void feedBelow(ServerLevel level, BlockPos pos, Direction facing, AetherJarBlockEntity owner) {
+        if (energy() <= 0 || !(level.getBlockEntity(pos.relative(facing.getOpposite())) instanceof AetherJarBlockEntity below)
+                || !stackedOn(below, facing)) {
+            return;
+        }
+        AetherJarBlockEntity lower = below.owner();
+        if (lower == null || lower == owner) {
+            return;
+        }
+        int offer = output.extractEnergy(Integer.MAX_VALUE, true);
+        if (offer > 0) {
+            int accepted = below.input().receiveEnergy(offer, false);
+            if (accepted > 0) {
+                output.extractEnergy(accepted, false);
+            }
+        }
+    }
+
+    /** Whether {@code below} is a jar's top block facing {@code facing}, so a jar above it stands on it. */
+    private static boolean stackedOn(AetherJarBlockEntity below, Direction facing) {
+        BlockState state = below.getBlockState();
+        return state.getBlock() instanceof AetherJarBlock && state.getValue(AetherJarBlock.FACING) == facing
+                && state.getValue(AetherJarBlock.TOP);
     }
 
     /** The whole jar's copper, glow and comparator, kept by its controller. */
@@ -362,7 +395,11 @@ public class AetherJarBlockEntity extends BlockEntity {
 
     /** Gives this tick's output to whatever at the jar's top takes energy. */
     private void push(ServerLevel level, BlockPos pos, Direction facing) {
-        if (energy() <= 0) {
+        if (energy() <= 0 || !creative() && level.getBlockEntity(pos.relative(facing)) instanceof AetherJarBlockEntity up
+                && up.getBlockState().getValue(AetherJarBlock.FACING) == facing
+                && up.getBlockState().getValue(AetherJarBlock.BOTTOM)) {
+            // a jar stood on this one feeds it instead (see feedBelow); only the creative jar, which takes nothing in,
+            // still fills a jar on it
             return;
         }
         if (above == null || aboveFacing != facing) {
