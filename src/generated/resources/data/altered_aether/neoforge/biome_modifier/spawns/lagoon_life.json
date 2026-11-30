@@ -1,6 +1,24 @@
 {
   "type": "neoforge:add_spawns",
-  "biomes": "#aether:is_aether",
+  "biomes": {
+    "type": "neoforge:and",
+    "values": [
+      "#aether:is_aether",
+      {
+        "type": "neoforge:not",
+        "value": [
+          "altered_aether:frozen_crags",
+          "altered_aether:tempest_peaks",
+          "altered_aether:shattered_rift",
+          "altered_aether:windswept_dunes",
+          "altered_aether:sky_tundra",
+          "altered_aether:skyroot_cathedral",
+          "altered_aether:nurselog_hollow",
+          "altered_aether:shrouded_forest"
+        ]
+      }
+    ]
+  },
   "spawners": [
     {
       "type": "minecraft:tropical_fish",
