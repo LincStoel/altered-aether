@@ -192,7 +192,10 @@ public final class SquallGeneratorCore {
                 zap(level, pos, facing);
                 state = level.getBlockState(pos);
             }
-            owner.setChanged();
+            // saved, but nothing reads a comparator off it: skip setChanged's neighbour updates every tick
+            if (owner.getLevel() != null) {
+                owner.getLevel().blockEntityChanged(owner.getBlockPos());
+            }
         } else {
             zapTimer = 0;
         }
@@ -322,14 +325,9 @@ public final class SquallGeneratorCore {
         return out;
     }
 
-    /** Sparks along the line from {@code from} to {@code to}, and a crackle. */
+    /** Sparks along the line from {@code from} to {@code to} (one packet, drawn by each client), and a crackle. */
     public static void arc(ServerLevel level, Vec3 from, Vec3 to) {
-        int steps = Math.max(6, (int) Math.ceil(from.distanceTo(to) * 4));
-        Vec3 step = to.subtract(from).scale(1.0 / steps);
-        for (int i = 1; i <= steps; i++) {
-            Vec3 at = from.add(step.scale(i));
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0.02);
-        }
+        ArcPayload.send(level, from, to);
         level.playSound(null, to.x, to.y, to.z, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.5F,
                 1.7F + level.random.nextFloat() * 0.3F);
     }

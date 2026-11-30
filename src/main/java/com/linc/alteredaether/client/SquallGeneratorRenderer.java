@@ -89,9 +89,10 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
         }
         float time = level.getGameTime() + partialTick;
         boolean lit = state.getValue(SquallGeneratorBlock.LIT);
-        Quaternionf facing = facingRotation(state.getValue(SquallGeneratorBlock.FACING));
+        int side = state.getValue(SquallGeneratorBlock.FACING).ordinal();
+        Quaternionf facing = FACINGS[side];
         Look look = looks.computeIfAbsent(entity, key -> new Look());
-        look.update(level.getGameTime(), target(entity.getBlockPos(), facing, look.yaw));
+        look.update(level.getGameTime(), target(entity.getBlockPos(), UNFACINGS[side], look.yaw));
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(facing);
@@ -114,14 +115,14 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
      * one to look at (or the player straight along the bowl's up). The face is the model's -z, so a turn of {@code a}
      * points it along (-sin a, -cos a) in the bowl's frame.
      */
-    private static float target(BlockPos pos, Quaternionf facing, float current) {
+    private static float target(BlockPos pos, Quaternionf unfacing, float current) {
         Player player = Minecraft.getInstance().player;
         if (player == null || player.isInvisible()) {
             return current;
         }
-        Vector3f local = new Vector3f((float) (player.getX() - pos.getX() - 0.5),
+        Vector3f local = LOCAL.set((float) (player.getX() - pos.getX() - 0.5),
                 (float) (player.getEyeY() - pos.getY() - 0.5), (float) (player.getZ() - pos.getZ() - 0.5));
-        facing.conjugate(new Quaternionf()).transform(local);
+        unfacing.transform(local);
         if (local.x * local.x + local.z * local.z < 0.01F) {
             return current;
         }
@@ -148,6 +149,17 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
             }
             tick = now;
             seen = true;
+        }
+    }
+
+    /** Per facing, the turn below and its inverse, made once; and scratch for {@link #target} (render thread only). */
+    private static final Quaternionf[] FACINGS = new Quaternionf[6], UNFACINGS = new Quaternionf[6];
+    private static final Vector3f LOCAL = new Vector3f();
+
+    static {
+        for (Direction direction : Direction.values()) {
+            FACINGS[direction.ordinal()] = facingRotation(direction);
+            UNFACINGS[direction.ordinal()] = facingRotation(direction).conjugate();
         }
     }
 

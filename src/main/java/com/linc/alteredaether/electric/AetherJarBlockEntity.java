@@ -181,6 +181,11 @@ public class AetherJarBlockEntity extends BlockEntity {
 
     /** Sets what this block is in its jar: called only by {@link JarMultiblock}. */
     void becomeJar(@Nullable BlockPos controller, int width, int length, Direction facing, int energy) {
+        if (java.util.Objects.equals(this.controller, controller) && this.width == width && this.length == length
+                && this.multiFacing == facing && this.energy == energy) {
+            // already this: re-forming a jar beside it leaves it as it was, with nothing to send
+            return;
+        }
         this.controller = controller == null ? null : controller.immutable();
         this.width = width;
         this.length = length;
@@ -513,8 +518,15 @@ public class AetherJarBlockEntity extends BlockEntity {
         copperOwed = 0;
     }
 
+    /**
+     * Marks the charge changed for saving, without the comparator neighbour updates {@link #setChanged()} also does:
+     * charge moves every tick a cable, floor or wheel draws on it, and the controller already tells comparators when
+     * the signal changes (see controllerTick).
+     */
     private void changed() {
-        setChanged();
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
     }
 
     @Override

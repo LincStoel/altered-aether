@@ -136,7 +136,8 @@ public class CreateSquallGeneratorBlockEntity extends SmartBlockEntity implement
     }
 
     private ProcessingResult whileHeld(TransportedItemStack item, TransportedItemStackHandlerBehaviour handler) {
-        if (!working() || !FlashBlasting.canProcess(level, item.stack)) {
+        // the recipe was checked when the item arrived (onItemEnter); convert finds it again only when it is due
+        if (!working()) {
             return ProcessingResult.PASS;
         }
         if (!(level instanceof ServerLevel server)) {

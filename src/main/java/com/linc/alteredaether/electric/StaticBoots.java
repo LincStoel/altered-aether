@@ -61,7 +61,8 @@ public final class StaticBoots {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onJump(LivingEvent.LivingJumpEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!wearing(entity)) {
+        // only players wear them: skip the accessory lookup for every mob's jump
+        if (!(entity instanceof Player) || !wearing(entity)) {
             return;
         }
         Vec3 motion = entity.getDeltaMovement();
