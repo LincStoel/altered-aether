@@ -466,6 +466,60 @@ public final class GolemTabletTests {
         }).thenSucceed();
     }
 
+    /** Revert puts the list back as this player saw it when the screen opened, even after another player's move. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void revertGoesBackToTheOpeningOrder(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-revert");
+        FakePlayer other = player(helper, "tablet-other");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            long a = key(helper, at[0]), b = key(helper, at[1]), c = key(helper, at[2]);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            // the first send is when the screen takes its opening order
+            menu.broadcastChanges();
+            ServerLevel level = helper.getLevel();
+            GolemNetworks networks = GolemNetworks.get(level);
+            GolemNetworks.Net net = net(helper, golem);
+            GolemTabletMenu.server(2, other, helper.absolutePos(TABLET), net.color()).serverReorder(List.of(c), a);
+            menu.serverReorder(List.of(b), null);
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(c, a, b)),
+                    "the moves gave " + GolemTablets.order(level, networks, net));
+            menu.serverRevert();
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(a, b, c)),
+                    "revert gave " + GolemTablets.order(level, networks, net));
+        }).thenSucceed();
+    }
+
+    /** A screen's moves are held to a few a tick, however many a client sends. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void movesAreHeldToAFewATick(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-spam");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            selectionStage(helper, golem);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks networks = GolemNetworks.get(level);
+            GolemNetworks.Net net = net(helper, golem);
+            int moved = 0;
+            for (int i = 0; i < 10; i++) {
+                List<Long> before = GolemTablets.order(level, networks, net);
+                // the bottom chest to the top, over and over: each lands unless it was dropped
+                long bottom = before.getLast(), top = before.getFirst();
+                menu.serverReorder(List.of(bottom), top);
+                moved += GolemTablets.order(level, networks, net).equals(before) ? 0 : 1;
+            }
+            helper.assertValueEqual(moved, 4, "moves that landed in one tick");
+        }).thenSucceed();
+    }
+
     /**
      * The Golem Chest Network screen's Ctrl+Z: Clear (a replace with nothing) can be undone, and the picks come back
      * as they were, colours and storage picked on a tablet included, glowing again; the depth goes out with the picks.

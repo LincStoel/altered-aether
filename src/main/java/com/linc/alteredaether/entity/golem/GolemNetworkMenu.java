@@ -45,8 +45,11 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
     public static final Component TITLE = Component.translatable("container." + AlteredAether.MOD_ID + ".golem_network");
     /** How far from the golem the screen stays open, as a chest's does. */
     private static final double REACH = 8.0;
-    /** Ticks between sends while the storage keeps changing. */
-    private static final int SEND_INTERVAL = 10;
+    /**
+     * Ticks between sends while the storage keeps changing: once a second, as golems sorting change it with every
+     * landing and each send is the whole network's contents.
+     */
+    private static final int SEND_INTERVAL = 20;
     /** Ticks between sends when the network isn't running, so changes can't be told. */
     private static final int SEND_UNTRACKED = 40;
 

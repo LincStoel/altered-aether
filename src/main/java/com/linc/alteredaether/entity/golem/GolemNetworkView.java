@@ -232,7 +232,7 @@ public final class GolemNetworkView {
 
     /** One loaded inventory as the screens show it: its name, block, and what it is kept for. */
     static Chest chest(ServerLevel level, GolemNetworks.Net net, BlockPos pos, long key, GolemStorage.Role role) {
-        GolemStorage.Pins pins = GolemStorage.pins(level, pos);
+        GolemStorage.Pins pins = GolemStorage.pinsForView(level, pos);
         String pinned = "";
         if (!pins.isEmpty()) {
             ItemStack first = pins.items().isEmpty() ? pins.filters().getFirst() : pins.items().getFirst();

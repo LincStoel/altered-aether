@@ -83,6 +83,13 @@ public record ScreenPalette(int tint, int window, int slotTint, int text, int ca
      * taken darker, as far as {@link #DARKEST}.
      */
     static int readable(int background) {
+        // pure, and asked every frame for some cards: worked out once per background (render thread only)
+        return READABLE.computeIfAbsent(background, ScreenPalette::pickReadable);
+    }
+
+    private static final java.util.Map<Integer, Integer> READABLE = new java.util.HashMap<>();
+
+    private static int pickReadable(int background) {
         boolean preferLight = ratio(LIGHT, background) > ratio(DARK, background);
         int dark = toward(DARK, DARKEST, background);
         int light = toward(LIGHT, LIGHTEST, background);

@@ -171,6 +171,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
 
     @Override
     protected void init() {
+        NAMES.clear();
         imageWidth = WIDTH;
         tallest = 0;
         lastBarRows = -1;
@@ -526,9 +527,15 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
     }
 
+    /** An item's name for sorting by, lower-cased; kept per item kind, as a sort asks for each many times. */
     private static String name(ItemStack stack) {
-        return stack.getHoverName().getString().toLowerCase(Locale.ROOT);
+        return NAMES.computeIfAbsent(stack, key -> key.getHoverName().getString().toLowerCase(Locale.ROOT));
     }
+
+    /** Sort names, cleared when the screen opens (the language may have changed). Render thread only. */
+    private static final Map<ItemStack, String> NAMES =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap<>(
+                    net.minecraft.world.item.ItemStackLinkedSet.TYPE_AND_TAG);
 
     /** What a container is kept for, as its divider says it: its family's last word, the item pinned to it, or its name. */
     private static Component keptFor(GolemNetworkView.Chest chest) {
@@ -873,13 +880,23 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     /** What the network holds of {@code stack}'s kind, or null if none. */
     @Nullable
     private GolemNetworkView.Entry entry(ItemStack stack) {
-        for (GolemNetworkView.Entry entry : menu.contents().entries()) {
-            if (ItemStack.isSameItemSameComponents(entry.item(), stack)) {
-                return entry;
+        // looked up for every pick each frame: indexed once per contents that arrive
+        GolemNetworkView.Contents contents = menu.contents();
+        if (entriesOf != contents) {
+            entriesOf = contents;
+            entryIndex.clear();
+            for (GolemNetworkView.Entry entry : contents.entries()) {
+                entryIndex.putIfAbsent(entry.item(), entry);
             }
         }
-        return null;
+        return entryIndex.get(stack);
     }
+
+    @Nullable
+    private GolemNetworkView.Contents entriesOf;
+    private final Map<ItemStack, GolemNetworkView.Entry> entryIndex =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap<>(
+                    net.minecraft.world.item.ItemStackLinkedSet.TYPE_AND_TAG);
 
     /** The index of the pick in the selection bar under the mouse, or -1. */
     private int pickAt(double mouseX, double mouseY) {
@@ -1111,7 +1128,14 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     record Style(int tint, int slotTint, int slotSprite, int buttonTint, int text, int track, int thumb, int shadow,
                  int engraveDark, int engraveLight, int field, int fieldHint, int cardText, int cardDim, int barFill,
                  int barTrack) {
+        /** Each colour's style, worked out once (render thread only): the palette's contrast search is not cheap. */
+        private static final java.util.Map<Integer, Style> STYLES = new java.util.HashMap<>();
+
         static Style of(int color) {
+            return STYLES.computeIfAbsent((previewDye != null ? previewDye : color) & 0xFFFFFF, Style::make);
+        }
+
+        private static Style make(int color) {
             ScreenPalette palette = ScreenPalette.of((previewDye != null ? previewDye : color) & 0xFFFFFF);
             int tint = palette.tint();
             return new Style(tint, palette.slotTint(), palette.slotSprite(), palette.buttonTint(), palette.text(),
