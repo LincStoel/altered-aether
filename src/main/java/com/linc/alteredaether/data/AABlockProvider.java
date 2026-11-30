@@ -482,6 +482,8 @@ public final class AABlockProvider extends JsonDataProvider {
         // Create's JEI page for bulk enchanting (see compat/jei); Create names the page's fan under its own namespace
         lang.put(AlteredAether.MOD_ID + ".recipe.fan_enchanting", "Bulk Enchanting");
         lang.put("create.recipe.fan_enchanting.fan", "Fan behind Ambrosium Campfire");
+        lang.put(AlteredAether.MOD_ID + ".recipe.fan_poisoning", "Bulk Poisoning");
+        lang.put("create.recipe.fan_poisoning.fan", "Fan behind Poison");
         lang.put("key." + AlteredAether.MOD_ID + ".aerwhale_eject", "Leap off Aerwhale");
         lang.put("key.categories." + AlteredAether.MOD_ID, "Altered Aether");
         lang.put("subtitles." + AlteredAether.MOD_ID + ".storm.incoming_lightning", "Lightning gathers");

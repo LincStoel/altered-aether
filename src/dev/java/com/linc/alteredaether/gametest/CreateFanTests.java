@@ -23,7 +23,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Create's fans enchant through a lit ambrosium campfire (see CreateCompat). The checks themselves are in
+ * Create's fans enchant through a lit ambrosium campfire, and with Deep Aether poison through its poison (see
+ * CreateCompat). The checks themselves are in
  * {@link CreateFanCheck}, which names Create's types, so this holder loads without Create.
  */
 @GameTestHolder(AlteredAether.MOD_ID)
@@ -36,6 +37,19 @@ public final class CreateFanTests {
             return;
         }
         String failure = CreateFanCheck.run(helper);
+        if (failure != null) {
+            helper.fail(failure);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void fansPoisonThroughPoison(GameTestHelper helper) {
+        if (!ModList.get().isLoaded(CreateCompat.MOD) || !ModList.get().isLoaded(CreateCompat.DEEP_AETHER)) {
+            helper.succeed();
+            return;
+        }
+        String failure = CreateFanCheck.poisoning(helper);
         if (failure != null) {
             helper.fail(failure);
         }

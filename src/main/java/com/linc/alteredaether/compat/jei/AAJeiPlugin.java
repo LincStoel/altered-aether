@@ -39,7 +39,8 @@ import java.util.List;
 
 /**
  * JEI pages for what this mod adds to other mods' machines: so far Create's bulk enchanting through an ambrosium
- * campfire ({@link FanEnchantingCategory}). Nothing here names a Create type, so the plugin loads without Create. Also
+ * campfire ({@link FanEnchantingCategory}) and, with Deep Aether, bulk poisoning through its poison
+ * ({@link FanPoisoningCategory}). Nothing here names a Create type, so the plugin loads without Create. Also
  * the gravitite golem's guide, on its pebble and spawn egg, how a pebble is bought ({@link GolemPebbleCategory}), and
  * the Golem Chest Network screen's search, lookups and "+" ({@link GolemNetworkJei}), and the Squall Generator's flash
  * blasting ({@link FlashBlastingCategory}).
@@ -49,6 +50,8 @@ public final class AAJeiPlugin implements IModPlugin {
     private static final String GUIDE = "jei." + AlteredAether.MOD_ID + ".golem.guide.";
     @Nullable
     private IRecipeCategory<?> fanEnchanting;
+    @Nullable
+    private IRecipeCategory<?> fanPoisoning;
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -65,12 +68,20 @@ public final class AAJeiPlugin implements IModPlugin {
             fanEnchanting = FanEnchantingCategory.create();
             registration.addRecipeCategories(fanEnchanting);
         }
+        fanPoisoning = null;
+        if (ModList.get().isLoaded(CreateCompat.MOD) && ModList.get().isLoaded(CreateCompat.DEEP_AETHER)) {
+            fanPoisoning = FanPoisoningCategory.create();
+            registration.addRecipeCategories(fanPoisoning);
+        }
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         if (fanEnchanting != null) {
             FanEnchantingCategory.registerRecipes(fanEnchanting, registration);
+        }
+        if (fanPoisoning != null) {
+            FanPoisoningCategory.registerRecipes(fanPoisoning, registration);
         }
         GolemPebbleCategory.registerRecipes(registration);
         FlashBlastingCategory.registerRecipes(registration);
@@ -120,6 +131,9 @@ public final class AAJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         if (fanEnchanting != null) {
             FanEnchantingCategory.registerCatalysts(fanEnchanting, registration);
+        }
+        if (fanPoisoning != null) {
+            FanPoisoningCategory.registerCatalysts(fanPoisoning, registration);
         }
         GolemPebbleCategory.registerCatalysts(registration);
         FlashBlastingCategory.registerCatalysts(registration);

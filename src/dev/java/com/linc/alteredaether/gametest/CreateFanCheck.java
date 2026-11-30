@@ -14,7 +14,10 @@
  */
 package com.linc.alteredaether.gametest;
 
+import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.compat.CreateCompat;
 import com.linc.alteredaether.registry.AARegistries;
+import com.simibubi.create.api.registry.CreateBuiltInRegistries;
 import com.simibubi.create.content.kinetics.fan.processing.AllFanProcessingTypes;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
 import net.minecraft.core.BlockPos;
@@ -24,7 +27,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -67,6 +75,79 @@ final class CreateFanCheck {
             return "Dirt has no altar recipe";
         }
         return null;
+    }
+
+    /**
+     * Poison, still, flowing or in a cauldron, poisons; water still splashes. Then every poison recipe loaded, Deep
+     * Aether's, its compat packs' and ours, turns each of its ingredient's items into its result, a whole stack at once.
+     */
+    @Nullable
+    static String poisoning(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Block poison = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("deep_aether:poison"));
+        level.setBlockAndUpdate(pos, poison.defaultBlockState());
+        FanProcessingType type = FanProcessingType.getAt(level, pos);
+        if (type == null || type != type("poisoning")) {
+            return "Still poison should poison, not " + type;
+        }
+        level.setBlock(pos, poison.defaultBlockState().setValue(LiquidBlock.LEVEL, 3), Block.UPDATE_CLIENTS);
+        if (FanProcessingType.getAt(level, pos) != type) {
+            return "Flowing poison should poison too, not " + FanProcessingType.getAt(level, pos);
+        }
+        level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("deep_aether:poison_cauldron"))
+                .defaultBlockState());
+        if (FanProcessingType.getAt(level, pos) != type) {
+            return "A poison cauldron should poison, not " + FanProcessingType.getAt(level, pos);
+        }
+        level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+        if (FanProcessingType.getAt(level, pos) != AllFanProcessingTypes.SPLASHING) {
+            return "Water should still splash, not " + FanProcessingType.getAt(level, pos);
+        }
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+
+        RecipeType<?> recipeType = BuiltInRegistries.RECIPE_TYPE.get(CreateCompat.POISON_RECIPE);
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        List<RecipeHolder<?>> recipes = (List) level.getRecipeManager().getAllRecipesFor((RecipeType) recipeType);
+        if (recipes.size() < 9) {
+            return "Expected Deep Aether's poison recipes, found " + recipes.size();
+        }
+        for (RecipeHolder<?> recipe : recipes) {
+            ItemStack result = recipe.value().getResultItem(level.registryAccess());
+            for (ItemStack input : recipe.value().getIngredients().getFirst().getItems()) {
+                ItemStack stack = input.copyWithCount(Math.min(3, input.getMaxStackSize()));
+                if (!type.canProcess(stack, level)) {
+                    return recipe.id() + ": " + stack + " should be poisoned";
+                }
+                List<ItemStack> out = type.process(stack, level);
+                int total = out == null ? 0 : out.stream().mapToInt(ItemStack::getCount).sum();
+                if (out == null || out.isEmpty() || !out.stream().allMatch(o -> ItemStack.isSameItem(o, result))
+                        || total != result.getCount() * stack.getCount()) {
+                    return recipe.id() + ": " + stack + " should come out as " + stack.getCount() + " x " + result
+                            + ", got " + out;
+                }
+            }
+        }
+
+        // the gravitite rework poisons the ingot back to ore, not the block
+        if (com.linc.alteredaether.compat.GravititeRework.active()) {
+            List<ItemStack> ore = type.process(new ItemStack(item("altered_aether:enchanted_gravitite_ingot")), level);
+            if (ore == null || ore.size() != 1 || !ore.getFirst().is(item("aether:gravitite_ore"))) {
+                return "An enchanted gravitite ingot should poison back to ore, got " + ore;
+            }
+            if (type.canProcess(new ItemStack(item("aether:enchanted_gravitite")), level)) {
+                return "The rework drops the block's poisoning; enchanted gravitite shouldn't be poisoned";
+            }
+        }
+        if (type.canProcess(new ItemStack(Items.DIRT), level)) {
+            return "Dirt has no poison recipe";
+        }
+        return null;
+    }
+
+    @Nullable
+    private static FanProcessingType type(String name) {
+        return CreateBuiltInRegistries.FAN_PROCESSING_TYPE.get(AlteredAether.id(name));
     }
 
     private static net.minecraft.world.item.Item item(String id) {

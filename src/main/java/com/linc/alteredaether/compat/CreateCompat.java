@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.compat;
 
+import com.aetherteam.aether.effect.AetherEffects;
 import com.aetherteam.aether.recipe.AetherRecipeTypes;
 import com.aetherteam.aether.recipe.recipes.item.AbstractAetherCookingRecipe;
 import com.aetherteam.aether.recipe.recipes.item.AltarRepairRecipe;
@@ -23,12 +24,20 @@ import com.simibubi.create.AllRecipeTypes;
 import com.simibubi.create.api.registry.CreateRegistries;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -36,10 +45,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -49,6 +61,11 @@ import java.util.Optional;
  * carries as the Aether's altar does, by its {@code aether:enchanting} recipes. The altar's repairs, which share that
  * recipe type, stay at the altar. The campfires are {@code #altered_aether:fan_processing_catalysts/enchanting}, and
  * this outranks Create's smoking, which would otherwise claim them as campfires.
+ *
+ * <p>With Deep Aether, a fan blowing through its poison (the fluid, still or flowing, or a poison cauldron) poisons
+ * what it carries by Deep Aether's {@code deep_aether:poison_recipe}s, as dropping it in a poison pool does, with
+ * whatever datapacks add or take away (our gravitite rework's ingot among them). Deep Aether's types are found by id,
+ * so nothing here names its classes.
  *
  * <p>Loaded only when Create is: nothing outside this class names a Create type. The {@code compat.create} switch
  * turns the processing off without a restart.
@@ -62,6 +79,20 @@ public final class CreateCompat {
     /** The ambrosium's glow, for the air the fan pushes through it. */
     private static final int COLOUR = 0xF2D86B;
 
+    public static final String DEEP_AETHER = "deep_aether";
+    public static final TagKey<Block> POISONING_CATALYSTS =
+            TagKey.create(Registries.BLOCK, AlteredAether.id("fan_processing_catalysts/poisoning"));
+    public static final TagKey<Fluid> POISONING_FLUID_CATALYSTS =
+            TagKey.create(Registries.FLUID, AlteredAether.id("fan_processing_catalysts/poisoning"));
+    public static final ResourceLocation POISON_RECIPE =
+            ResourceLocation.fromNamespaceAndPath(DEEP_AETHER, "poison_recipe");
+    /** Above splashing (400), so poison still poisons should a pack tag it for splashing too. */
+    private static final int POISONING_PRIORITY = 450;
+    /** Deep Aether's poison, a dull violet. */
+    private static final int POISON_COLOUR = 0x8057B4;
+    private static final ResourceLocation POISON_BUBBLES =
+            ResourceLocation.fromNamespaceAndPath(DEEP_AETHER, "poison_bubbles");
+
     private static final DeferredRegister<FanProcessingType> FAN_TYPES =
             DeferredRegister.create(CreateRegistries.FAN_PROCESSING_TYPE, AlteredAether.MOD_ID);
 
@@ -71,6 +102,7 @@ public final class CreateCompat {
 
     static {
         FAN_TYPES.register("enchanting", Enchanting::new);
+        FAN_TYPES.register("poisoning", Poisoning::new);
         ARM_POINTS.register("essence_plinth", com.linc.alteredaether.compat.create.PlinthArmPoint::new);
     }
 
@@ -108,19 +140,8 @@ public final class CreateCompat {
             if (found.isEmpty()) {
                 return null;
             }
-            List<ItemStack> out = new ArrayList<>();
-            ItemStack result = found.get().value().assemble(new SingleRecipeInput(stack.copyWithCount(1)),
-                    level.registryAccess());
-            if (result.isEmpty()) {
-                return out;
-            }
-            int total = result.getCount() * stack.getCount();
-            while (total > 0) {
-                int count = Math.min(total, result.getMaxStackSize());
-                out.add(result.copyWithCount(count));
-                total -= count;
-            }
-            return out;
+            return wholeStack(found.get().value().assemble(new SingleRecipeInput(stack.copyWithCount(1)),
+                    level.registryAccess()), stack.getCount());
         }
 
         /** The altar's enchanting recipe for the stack. Its repairs are left to the altar. */
@@ -153,6 +174,112 @@ public final class CreateCompat {
         @Override
         public void affectEntity(Entity entity, Level level) {
         }
+    }
+
+    /** Deep Aether's poisoning, done in the fan's air stream. */
+    static final class Poisoning implements FanProcessingType {
+        @Override
+        public boolean isValidAt(Level level, BlockPos pos) {
+            if (!AACommonConfig.compat(MOD) || !ModList.get().isLoaded(DEEP_AETHER)
+                    || !AACommonConfig.compat(DEEP_AETHER)) {
+                return false;
+            }
+            return level.getFluidState(pos).is(POISONING_FLUID_CATALYSTS)
+                    || level.getBlockState(pos).is(POISONING_CATALYSTS);
+        }
+
+        @Override
+        public int getPriority() {
+            return POISONING_PRIORITY;
+        }
+
+        @Override
+        public boolean canProcess(ItemStack stack, Level level) {
+            return poisonRecipe(stack, level).isPresent();
+        }
+
+        /** The whole stack at once. */
+        @Override
+        public List<ItemStack> process(ItemStack stack, Level level) {
+            Optional<RecipeHolder<?>> found = poisonRecipe(stack, level);
+            if (found.isEmpty()) {
+                return null;
+            }
+            return wholeStack(found.get().value().getResultItem(level.registryAccess()), stack.getCount());
+        }
+
+        @Override
+        public void spawnProcessingParticles(Level level, Vec3 pos) {
+            ParticleOptions bubbles = bubbles();
+            if (bubbles != null && level.random.nextInt(8) == 0) {
+                level.addParticle(bubbles, pos.x + (level.random.nextFloat() - .5f) * .5f, pos.y + .5f,
+                        pos.z + (level.random.nextFloat() - .5f) * .5f, 0, 1 / 16f, 0);
+            }
+        }
+
+        @Override
+        public void morphAirFlow(AirFlowParticleAccess particle, RandomSource random) {
+            particle.setColor(POISON_COLOUR);
+            particle.setAlpha(1f);
+            ParticleOptions bubbles = bubbles();
+            if (bubbles != null && random.nextFloat() < 1 / 32f) {
+                particle.spawnExtraParticle(bubbles, 0.125f);
+            }
+        }
+
+        /** The poisoned air inebriates, as the poison itself does. */
+        @Override
+        public void affectEntity(Entity entity, Level level) {
+            if (!level.isClientSide && entity instanceof LivingEntity living && !(living instanceof ArmorStand)) {
+                living.addEffect(new MobEffectInstance(AetherEffects.INEBRIATION, 80, 0, false, false));
+            }
+        }
+
+        /** Deep Aether's poison bubbles, a plain particle. */
+        @Nullable
+        private static ParticleOptions bubbles() {
+            return BuiltInRegistries.PARTICLE_TYPE.get(POISON_BUBBLES) instanceof SimpleParticleType type ? type : null;
+        }
+    }
+
+    /**
+     * Deep Aether's poison recipe for the stack: the first whose ingredient takes it. Deep Aether's own pools match
+     * only an ingredient's first item; this takes any of them.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Optional<RecipeHolder<?>> poisonRecipe(ItemStack stack, Level level) {
+        if (stack.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<RecipeType<?>> type = BuiltInRegistries.RECIPE_TYPE.getOptional(POISON_RECIPE);
+        if (type.isEmpty()) {
+            return Optional.empty();
+        }
+        List<RecipeHolder<?>> all = (List) level.getRecipeManager().getAllRecipesFor((RecipeType) type.get());
+        for (RecipeHolder<?> holder : all) {
+            List<Ingredient> ingredients = holder.value().getIngredients();
+            if (!ingredients.isEmpty() && ingredients.getFirst().test(stack)
+                    && !holder.value().getResultItem(level.registryAccess()).isEmpty()
+                    && AllRecipeTypes.CAN_BE_AUTOMATED.test(holder)) {
+                return Optional.of(holder);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** As many of the recipe's result as {@code count} inputs make, in full stacks. */
+    private static List<ItemStack> wholeStack(ItemStack result, int count) {
+        List<ItemStack> out = new ArrayList<>();
+        if (result.isEmpty()) {
+            return out;
+        }
+        int total = result.getCount() * count;
+        while (total > 0) {
+            int n = Math.min(total, result.getMaxStackSize());
+            out.add(result.copyWithCount(n));
+            total -= n;
+        }
+        return out;
     }
 
     private CreateCompat() {

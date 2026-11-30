@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-29T19:26:40.8424492	Altered Aether tags
+// 1.21.1	2026-11-30T08:14:35.2094449	Altered Aether tags
 7d2776eb2dd31e5afa703d02d730e95dcd56b568 data/aether/tags/block/holystone_ore_replaceables.json
 990b335858acf336e8a538535e594723a0de3348 data/aether/tags/block/treated_as_aether_block.json
 d6fbd15e38cbc5bfe964ebfae9264827d640bc7c data/aether/tags/worldgen/biome/is_aether.json
@@ -7,6 +7,7 @@ d6fbd15e38cbc5bfe964ebfae9264827d640bc7c data/aether/tags/worldgen/biome/is_aeth
 ced54e3c0345a29f08205713ce269209a192e5b8 data/altered_aether/tags/block/charged_copper.json
 dc18018d6883948531de73415dfcbb7e51ca20b8 data/altered_aether/tags/block/familiar_spawnable_on.json
 f2f14216272df06c7c91cf06d87c59dc86a7ade4 data/altered_aether/tags/block/fan_processing_catalysts/enchanting.json
+1eb5cff6c703f2ff4d294b6adecc085fda0382e1 data/altered_aether/tags/block/fan_processing_catalysts/poisoning.json
 da43ab2bbe8355c871257730474643815250588c data/altered_aether/tags/block/frozen_crag_ore_replaceables.json
 8a23702b05296c8af5014d6aa6e9265ded85c7d9 data/altered_aether/tags/block/golem_bulk.json
 282eca1ae8ae71da5c4440e190fbf6d3e5e09784 data/altered_aether/tags/block/golem_bulk_pooled.json
@@ -20,6 +21,7 @@ a798137aa14d207b5e37876f48050e1cc614ecd3 data/altered_aether/tags/block/golem_li
 f76decdcce75cd4e962a371b9b30e0f57f123884 data/altered_aether/tags/block/scorchable.json
 103ae3d710b0ba3d9238ab8230adc473830e6b2b data/altered_aether/tags/block/tempest_peak_ore_replaceables.json
 117d4e5a0ee8cdb45131467d1ea07d6c8612150a data/altered_aether/tags/entity_type/ignores_aercloud_drag.json
+88e353a9ca06bf64d6a507eecfdd3345635d5cda data/altered_aether/tags/fluid/fan_processing_catalysts/poisoning.json
 b1fe34d2a9ffbf95392b5399248e0d0ce4eed170 data/altered_aether/tags/item/aerwhale_breeding_food.json
 54e9ace3261d185a4d3368102b6af48ed538c6f0 data/altered_aether/tags/item/aerwhale_taming_food.json
 23a391abbaed995ee6ce5bc54a1e9cd94e036a21 data/altered_aether/tags/item/aether_cobblestones.json

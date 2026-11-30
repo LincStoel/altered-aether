@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "deep_aether:poison_fluid",
+      "required": false
+    },
+    {
+      "id": "deep_aether:poison_flowing",
+      "required": false
+    }
+  ]
+}
