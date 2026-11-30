@@ -181,11 +181,21 @@ public final class JarMultiblock {
             oldJars.computeIfAbsent(removed.controllerPos(), k -> new ArrayList<>()).add(removed);
         }
         Long2IntOpenHashMap share = new Long2IntOpenHashMap();
+        // old large jars still whole: they keep together, and a new jar can only take one in whole (see fits)
+        Long2IntOpenHashMap lockOf = new Long2IntOpenHashMap();
+        lockOf.defaultReturnValue(-1);
+        List<Integer> lockSizes = new ArrayList<>();
         for (Map.Entry<BlockPos, List<AetherJarBlockEntity>> entry : oldJars.entrySet()) {
             AetherJarBlockEntity controller = removed != null && removed.getBlockPos().equals(entry.getKey()) ? removed
                     : level.getBlockEntity(entry.getKey()) instanceof AetherJarBlockEntity jar ? jar : null;
             int energy = controller == null ? 0 : controller.storedHere();
             List<AetherJarBlockEntity> jars = entry.getValue();
+            if (whole(level, controller, jars, removed)) {
+                for (AetherJarBlockEntity jar : jars) {
+                    lockOf.put(jar.getBlockPos().asLong(), lockSizes.size());
+                }
+                lockSizes.add(jars.size());
+            }
             jars.sort(Comparator.comparingLong(jar -> jar.getBlockPos().asLong()));
             int base = energy / jars.size(), rest = energy % jars.size();
             for (int i = 0; i < jars.size(); i++) {
@@ -224,6 +234,12 @@ public final class JarMultiblock {
                     if (length == 0) {
                         break;
                     }
+                    while (length > 0 && !fits(lockOf, lockSizes, corner, facing, across, width, length)) {
+                        length--;
+                    }
+                    if (length == 0) {
+                        continue;
+                    }
                     int volume = width * width * length;
                     if (volume > bestVolume) {
                         bestVolume = volume;
@@ -234,6 +250,56 @@ public final class JarMultiblock {
                 form(level, cells, share, free, corner, facing, bestWidth, bestLength);
             }
         }
+    }
+
+    /**
+     * Whether an old large jar is still all here, so it should keep together: more than one block, none of them the
+     * one being broken, and every block still facing the way it was formed.
+     */
+    private static boolean whole(Level level, @Nullable AetherJarBlockEntity controller, List<AetherJarBlockEntity> jars,
+                                 @Nullable AetherJarBlockEntity removed) {
+        if (controller == null || controller == removed || controller.volume() <= 1 || jars.size() != controller.volume()
+                || jars.contains(removed)) {
+            return false;
+        }
+        BlockState first = level.getBlockState(controller.getBlockPos());
+        if (!(first.getBlock() instanceof AetherJarBlock) || first.getValue(AetherJarBlock.FACING) != controller.multiFacing()) {
+            return false;
+        }
+        for (AetherJarBlockEntity jar : jars) {
+            if (!compatible(first, level.getBlockState(jar.getBlockPos()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether a jar from {@code corner} takes every old large jar it touches in whole, as Create's tanks do: jars set
+     * beside a large jar don't split it to make another, but can grow it (a layer on top, a wider square round it).
+     */
+    private static boolean fits(Long2IntOpenHashMap lockOf, List<Integer> lockSizes, BlockPos corner, Direction facing,
+                                Direction[] across, int width, int length) {
+        if (lockSizes.isEmpty()) {
+            return true;
+        }
+        int[] taken = new int[lockSizes.size()];
+        for (int layer = 0; layer < length; layer++) {
+            for (int a = 0; a < width; a++) {
+                for (int b = 0; b < width; b++) {
+                    int lock = lockOf.get(corner.relative(facing, layer).relative(across[0], a).relative(across[1], b).asLong());
+                    if (lock >= 0) {
+                        taken[lock]++;
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < taken.length; i++) {
+            if (taken[i] != 0 && taken[i] != lockSizes.get(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Queues every block of {@code jar}'s old jar, so the whole of it is worked out together. */

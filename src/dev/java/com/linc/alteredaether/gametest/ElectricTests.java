@@ -193,6 +193,78 @@ public final class ElectricTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 60)
+    public static void aLargeJarKeepsTogetherWhenJarsAreAddedBesideIt(GameTestHelper helper) {
+        // JJ    JJ|J and J|JJ beside it on either side, never pivoting; once one of the old four is broken, the
+        // JJ    rest re-form freely
+        BlockPos old = new BlockPos(4, 3, 4);
+        for (int x = -1; x <= 2; x++) {
+            for (int z = 0; z <= 1; z++) {
+                floor(helper, new BlockPos(4 + x, 2, 4 + z));
+            }
+        }
+        for (int x = 0; x <= 1; x++) {
+            for (int z = 0; z <= 1; z++) {
+                jar(helper, old.offset(x, 0, z), Direction.UP);
+            }
+        }
+        helper.runAfterDelay(2, () -> {
+            jar(helper, old.offset(-1, 0, 0), Direction.UP);
+            jar(helper, old.offset(-1, 0, 1), Direction.UP);
+            jar(helper, old.offset(2, 0, 0), Direction.UP);
+            jar(helper, old.offset(2, 0, 1), Direction.UP);
+        });
+        helper.runAfterDelay(4, () -> {
+            AetherJarBlockEntity corner = (AetherJarBlockEntity) helper.getBlockEntity(old);
+            helper.assertValueEqual(corner.maxEnergy(), 4 * AetherJarBlockEntity.capacity(), "the old 2x2 after jars beside it");
+            helper.assertValueEqual(((AetherJarBlockEntity) helper.getBlockEntity(old.offset(1, 0, 1))).owner(), corner,
+                    "the old 2x2's far corner");
+            for (int x : new int[]{-1, 2}) {
+                helper.assertTrue(AetherJarBlock.single(helper.getBlockState(old.offset(x, 0, 0))),
+                        "a jar added beside the 2x2 merged, at x " + x);
+            }
+            helper.getLevel().destroyBlock(helper.absolutePos(old.offset(0, 0, 1)), false);
+        });
+        helper.runAfterDelay(6, () -> {
+            // left: J  J|JJ   the old right column and the added one now make a 2x2
+            //       J   |JJ
+            AetherJarBlockEntity right = (AetherJarBlockEntity) helper.getBlockEntity(old.offset(1, 0, 0));
+            helper.assertValueEqual(right.maxEnergy(), 4 * AetherJarBlockEntity.capacity(), "the re-formed 2x2");
+            helper.assertValueEqual(((AetherJarBlockEntity) helper.getBlockEntity(old.offset(2, 0, 1))).owner(), right,
+                    "the re-formed 2x2's far corner");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 60)
+    public static void aLargeJarGrowsWhenJarsMakeItBigger(GameTestHelper helper) {
+        BlockPos corner = floor(helper, new BlockPos(4, 2, 4));
+        for (int x = 0; x <= 2; x++) {
+            for (int z = 0; z <= 2; z++) {
+                floor(helper, new BlockPos(4 + x, 2, 4 + z));
+            }
+        }
+        for (int x = 0; x <= 1; x++) {
+            for (int z = 0; z <= 1; z++) {
+                jar(helper, corner.offset(x, 0, z), Direction.UP);
+            }
+        }
+        helper.runAfterDelay(2, () -> {
+            for (int x = 0; x <= 2; x++) {
+                for (int z = 0; z <= 2; z++) {
+                    if (x == 2 || z == 2) {
+                        jar(helper, corner.offset(x, 0, z), Direction.UP);
+                    }
+                }
+            }
+        });
+        helper.runAfterDelay(4, () -> {
+            AetherJarBlockEntity jar = (AetherJarBlockEntity) helper.getBlockEntity(corner);
+            helper.assertValueEqual(jar.maxEnergy(), 9 * AetherJarBlockEntity.capacity(), "the 2x2 filled out to 3x3");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 60)
     public static void aJarBrokenOutOfALargeJarTakesItsShare(GameTestHelper helper) {
         BlockPos base = floor(helper, new BlockPos(5, 2, 5));
         jar(helper, base, Direction.UP);
