@@ -35,7 +35,7 @@ switch in the config's `[compat]` section is on).
 | Blazing, Cascading, Flourishing and Vexing Archwood Groves | Ars Nouveau's archwood forests (need Ars Nouveau) |
 | Flashing Archwood Grove | needs Ars Nouveau and Ars Elemental |
 
-**Atolls.** High among the Highlands' islets, rings of land float round sunlit lagoons, each on an islet of its own: quicksoil beaches, branching coral reefs, glowstone thickets, kelp, tropical fish and glow squid. Their grass and trees are those of the biome below. Tall Aether only.
+**Atolls.** High among the Highlands' islets, rings of land float round sunlit lagoons, each on an islet of its own: quicksoil beaches, branching coral reefs, glowstone thickets, kelp, tropical fish and glow squid. Their grass and trees are those of the biome below.
 
 Without Ars Nouveau the grove windows fall back to the Aether's own skyroot biomes. Landforms appear only inside
 the region, and blend out at its edges. The holystone under every lake, pool and lagoon bed is richer in zanite and
@@ -90,7 +90,7 @@ builds a ruin (`cottage`, `keep`, `circle` or `head`) where you stand. All three
   pouring off into the sky.
 - **Great fracture**: a canyon across the rift, its slabs grown into giant plates, one side heaved up over the other.
 - **Double atoll**: an atoll standing alone in open sky among the Highlands, ringed by small islets, with a second
-  ring in its lagoon and a golden oak on an islet at its heart. Tall Aether only.
+  ring in its lagoon and a golden oak on an islet at its heart.
 - **The Grandfather**: the Skyroot Cathedral's ancestor tree, some 140 blocks tall, every kind of giant in one: a
   tunnel through its foot, a ring of children risen from its bows, and over the tunnel, up one of the bows, a room
   lined with golden oak heartwood.
