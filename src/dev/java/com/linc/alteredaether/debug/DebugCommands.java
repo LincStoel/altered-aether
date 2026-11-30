@@ -246,6 +246,18 @@ public final class DebugCommands {
                     String.format("Basin: %s centred %d %d, radius %.1f, water at %d", site.type().name().toLowerCase(),
                             site.x(), site.z(), site.radius(), site.waterLevel())));
         }
+        com.linc.alteredaether.worldgen.basin.RiverField rivers =
+                com.linc.alteredaether.worldgen.basin.RiverField.get(level.dimension());
+        if (rivers != null) {
+            var column = new com.linc.alteredaether.worldgen.basin.RiverSite.Column();
+            for (var river : rivers.riversTouching(pos.getX(), pos.getZ(), pos.getX(), pos.getZ())) {
+                if (river.column(pos.getX(), pos.getZ(), column)) {
+                    lines.add(String.format("River: spring %d %d; here %s, water at %d, bed %d, %.1f from the edge%s%s",
+                            river.x(), river.z(), column.wet ? "in the water" : "on the bank", column.level,
+                            column.bed, column.edge, column.still ? ", still" : "", column.pool ? ", a pool" : ""));
+                }
+            }
+        }
         LandmarkField landmarks = LandmarkField.get(level.dimension());
         if (landmarks != null) {
             landmarks.touching(pos.getX(), pos.getZ(), pos.getX(), pos.getZ()).forEach(site -> lines.add(String.format(

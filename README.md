@@ -37,6 +37,8 @@ switch in the config's `[compat]` section is on).
 
 **Atolls.** High among the Highlands' islets, rings of land float round sunlit lagoons, each on an islet of its own: quicksoil beaches, branching coral reefs, glowstone thickets, kelp, tropical fish and glow squid. Their grass and trees are those of the biome below.
 
+**Rivers.** Now and then a river rises at a spring in the Aether Plateau or a Flower Bowl and winds away both ways, stepping down in short falls. Each end spills over an island's edge, runs into a lake, or widens into a pool short of a giant tree or landmark. Mud and grass shores, holystone and sylicite boulders, seagrass, kelp, lily pads and tropical fish; in the cold its still reaches freeze over.
+
 Without Ars Nouveau the grove windows fall back to the Aether's own skyroot biomes. Landforms appear only inside
 the region, and blend out at its edges. The holystone under every lake, pool and lagoon bed is richer in zanite and
 a little scattered gravitite.
