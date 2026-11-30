@@ -73,6 +73,11 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
     private static final float SYLICITE_SHARE = 0.25f;
     /** The share of shore boulders set half in the water at the bank's foot. */
     private static final float SUNK_SHARE = 0.2f;
+    /**
+     * A bed built where the island has none joins the ground if that lies within this many blocks under it, and
+     * otherwise hangs as a slab this thick: the least at the channel's sides, the most under its middle.
+     */
+    private static final int UNDERPIN_REACH = 16, UNDERPIN_MIN = 2, UNDERPIN_MAX = 5;
 
     public RiverFillFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -140,7 +145,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
         static final int SIZE = 18;
         final boolean[] touched = new boolean[SIZE * SIZE], wet = new boolean[SIZE * SIZE],
                 holds = new boolean[SIZE * SIZE], still = new boolean[SIZE * SIZE], levee = new boolean[SIZE * SIZE],
-                plain = new boolean[SIZE * SIZE];
+                plain = new boolean[SIZE * SIZE], spill = new boolean[SIZE * SIZE];
         final int[] level = new int[SIZE * SIZE], bed = new int[SIZE * SIZE];
         final double[] edge = new double[SIZE * SIZE], depth = new double[SIZE * SIZE], across = new double[SIZE * SIZE],
                 half = new double[SIZE * SIZE];
@@ -166,14 +171,15 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
                             still[i] = column.still;
                             levee[i] = column.levee;
                             plain[i] = river.style().plain();
+                            spill[i] = column.spill;
                             break;
                         }
                     }
-                    // A column holds water where the bed the carve left is there: past an edge, or over a hole in the
-                    // island, it isn't, and the water beside it spills that way. The bed is the carve's terrain, the
-                    // same whichever chunk reads it, and nothing placed before this feature stands there.
+                    // Every column of the channel holds water: where the island has no bed under it, the fill builds
+                    // one (see underpin), so that is known from the plan alone, the same whichever chunk asks. Only
+                    // past the lip at an edge does the water go where the ground does, so it pours off there.
                     if (wet[i]) {
-                        holds[i] = solid(level.getBlockState(pos.set(x, bed[i], z)));
+                        holds[i] = !spill[i] || solid(level.getBlockState(pos.set(x, bed[i], z)));
                         any = true;
                     } else if (touched[i] && lx >= 0 && lx < 16 && lz >= 0 && lz < 16) {
                         any = true;
@@ -196,6 +202,9 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         int surface = plan.level[i], bed = plan.bed[i];
+        if (!plan.spill[i]) {
+            underpin(level, plan, palette, x, z, i, pos);
+        }
         boolean frozen = plan.still[i] && cold(level.getBiome(pos.set(x, surface, z)));
         BlockState water = Blocks.WATER.defaultBlockState();
         for (int y = bed + 1; y <= surface; y++) {
@@ -234,6 +243,37 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
         plants(level, plan, basins, random, x, z, i, frozen, pos);
         FeatureStats.placed("river_column");
         return true;
+    }
+
+    /**
+     * Builds the bed where the island has none under the channel (a hole, a cave, an overhang, thin ground at a creek's
+     * grown tongue): rock from the bed down to the first ground under it, or, where there is none near, a slab hanging
+     * a few blocks under the bed, thickest under the middle. Only open blocks are filled, in the column's own chunk.
+     */
+    private static void underpin(WorldGenLevel level, Plan plan, Palette palette, int x, int z, int i,
+                                 BlockPos.MutableBlockPos pos) {
+        int bed = plan.bed[i];
+        if (solid(level.getBlockState(pos.set(x, bed, z)))) {
+            return;
+        }
+        double middle = 1 - Math.max(0, Math.min(1, plan.across[i]));
+        int slab = UNDERPIN_MIN + (int) Math.round((UNDERPIN_MAX - UNDERPIN_MIN) * middle);
+        // Down to the ground if it lies close; otherwise a slab of its own.
+        int ground = Integer.MIN_VALUE;
+        for (int y = bed - 1; y >= bed - UNDERPIN_REACH; y--) {
+            if (solid(level.getBlockState(pos.set(x, y, z)))) {
+                ground = y;
+                break;
+            }
+        }
+        int bottom = ground != Integer.MIN_VALUE ? ground + 1 : bed - slab + 1;
+        for (int y = bed; y >= bottom; y--) {
+            BlockState there = level.getBlockState(pos.set(x, y, z));
+            if (there.isAir() || there.canBeReplaced() || !there.getFluidState().isEmpty()) {
+                level.setBlock(pos, palette.rock, Block.UPDATE_CLIENTS);
+            }
+        }
+        FeatureStats.placed("river_underpin");
     }
 
     /** Seagrass in meadows over the bed, kelp in the deep middle of the wide reaches, lily pads on the still water. */
@@ -414,7 +454,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The blocks a river is dressed in, looked up once per chunk. */
     private static final class Palette {
-        final BlockState mud, dirt, grass, sylicite;
+        final BlockState mud, dirt, grass, sylicite, rock;
         final BlockState holystone, mossy, icestone;
 
         Palette() {
@@ -427,6 +467,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
             holystone = doubleDrops(block("aether:holystone", Blocks.STONE).defaultBlockState());
             mossy = doubleDrops(block("aether:mossy_holystone", Blocks.MOSSY_COBBLESTONE).defaultBlockState());
             icestone = block("aether:icestone", Blocks.PACKED_ICE).defaultBlockState();
+            rock = holystone;
         }
 
         /** The Plateau's boulder mix, block by block: holystone 4, mossy holystone 3, icestone 1. */

@@ -181,6 +181,11 @@ public final class RiverSite {
         public boolean still, pool, levee;
         /** The half width of the channel here. */
         public double half;
+        /**
+         * Past the lip at an edge arm's end, where the water pours off: the only part of a channel that may lack a
+         * bed. Everywhere else the fill builds one wherever the island has none.
+         */
+        public boolean spill;
     }
 
     private final int x, z;
@@ -350,6 +355,7 @@ public final class RiverSite {
             out.still = true;
             out.pool = true;
             out.levee = false;
+            out.spill = false;
         } else {
             Arm arm = arms[bestCode >> 16];
             int j = bestCode & 0xFFFF;
@@ -361,6 +367,7 @@ public final class RiverSite {
             out.still = arm.still(k);
             out.pool = false;
             out.levee = arm.levee[k];
+            out.spill = arm.end == End.EDGE && j >= arm.grounded - 1 && bestT > 0;
         }
         out.hi = Math.min(style.ceiling(), out.level + style.cutAbove());
         if (best < 0) {

@@ -1118,7 +1118,7 @@ public final class DebugCommands {
      * water beside a river column, over a fall or a spill, or a leak over a low bank), ice, lily pads and kelp.
      */
     private static void riverTally(ServerLevel level, List<ChunkPos> positions) {
-        int sources = 0, flowing = 0, outside = 0, ice = 0, lily = 0, kelp = 0, dryChannel = 0;
+        int sources = 0, flowing = 0, outside = 0, ice = 0, lily = 0, kelp = 0, dryChannel = 0, spill = 0, noBed = 0;
         com.linc.alteredaether.worldgen.basin.RiverSite.Column column =
                 new com.linc.alteredaether.worldgen.basin.RiverSite.Column();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -1139,7 +1139,13 @@ public final class DebugCommands {
                     if (!in) {
                         continue;
                     }
-                    if (column.wet) {
+                    if (column.wet && column.spill) {
+                        spill++;
+                    } else if (column.wet) {
+                        var bedState = level.getBlockState(pos.set(x, column.bed, z));
+                        if (bedState.isAir() || !bedState.getFluidState().isEmpty()) {
+                            noBed++;
+                        }
                         var top = level.getBlockState(pos.set(x, column.level, z));
                         if (top.is(net.minecraft.world.level.block.Blocks.ICE)) {
                             ice++;
@@ -1176,9 +1182,10 @@ public final class DebugCommands {
                 }
             }
         }
-        AlteredAether.LOGGER.info("Rivers in the benched area: {} source tops, {} iced, {} dry channel tops, {} columns "
-                        + "with flowing water, {} bank columns with flowing water, {} lily pads, {} kelp", sources, ice,
-                dryChannel, flowing, outside, lily, kelp);
+        AlteredAether.LOGGER.info("Rivers in the benched area: {} source tops, {} iced, {} dry channel tops (spill "
+                        + "columns apart), {} channel columns without a bed, {} spill columns, {} columns with flowing "
+                        + "water, {} bank columns with flowing water, {} lily pads, {} kelp", sources, ice, dryChannel,
+                noBed, spill, flowing, outside, lily, kelp);
     }
 
     /** The swamp lakes over the given chunks, what they are made of, and any of their water that has started to flow. */
