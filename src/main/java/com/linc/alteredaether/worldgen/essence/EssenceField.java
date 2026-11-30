@@ -60,11 +60,16 @@ public final class EssenceField {
 
     private final long seed;
     private final DensityFunction footprint, presence, top;
+    /** The world's atolls, whose islets stand where the Highlands' own were cleared away; null if it has none. */
+    @Nullable
+    private final BasinField atolls;
     private final CellCache<Optional<Site>> cells = new CellCache<>(1 << 12);
 
     /** The three functions must be 2D; they are read at one height. */
-    public EssenceField(long seed, DensityFunction footprint, DensityFunction presence, DensityFunction top) {
+    public EssenceField(long seed, DensityFunction footprint, DensityFunction presence, DensityFunction top,
+                        @Nullable BasinField atolls) {
         this.seed = seed;
+        this.atolls = atolls;
         this.footprint = footprint;
         this.presence = presence;
         this.top = top;
@@ -113,6 +118,10 @@ public final class EssenceField {
         for (int x = midX - SPREAD; x <= midX + SPREAD; x += COARSE) {
             for (int z = midZ - SPREAD; z <= midZ + SPREAD; z += COARSE) {
                 if (sample(footprint, x, z) < FOOTPRINT_MIN || sample(presence, x, z) < PRESENCE_MIN) {
+                    continue;
+                }
+                // An atoll clears the islets round it for its own, which the noise knows nothing of.
+                if (atolls != null && !atolls.atollsTouching(x, z, x, z).isEmpty()) {
                     continue;
                 }
                 double distance = Math.hypot(x - wantX, z - wantZ);

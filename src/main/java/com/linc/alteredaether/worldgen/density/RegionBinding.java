@@ -79,12 +79,14 @@ public final class RegionBinding {
         List<CaveCarve> caves = new ArrayList<>();
         List<PlateauStacks> stacks = new ArrayList<>();
         List<HighlandsMarker> highlands = new ArrayList<>();
+        List<RegionMask> masks = new ArrayList<>();
         RandomState randomState = level.getChunkSource().randomState();
         randomState.router().mapAll(new DensityFunction.Visitor() {
             @Override
             public DensityFunction apply(DensityFunction function) {
                 if (function instanceof RegionMask mask && mask.binding() != null) {
                     bindings.add(mask.binding());
+                    masks.add(mask);
                 } else if (function instanceof BasinCarve carve && carve.binding() != null) {
                     carves.add(carve);
                 } else if (function instanceof Atoll atoll && atoll.binding() != null) {
@@ -132,13 +134,13 @@ public final class RegionBinding {
                 masses.forEach(mass -> mass.binding().bind(field));
                 ColumnMassField.put(level.dimension(), field);
             }
-            bindFields(level, randomState, source, carves, atolls, fractures, breaks, caves, stacks);
+            bindFields(level, randomState, source, masks.getFirst(), carves, atolls, fractures, breaks, caves, stacks);
             // The Essence Channels on the Highlands, in the tall Aether, whose terrain alone carries the marker. Its
             // biome edges and island mass were bound above, with the terrain's own.
             if (!highlands.isEmpty() && level.getMinBuildHeight() < 0) {
                 HighlandsMarker marker = (HighlandsMarker) TerrainProbe.columnMemo(highlands.getFirst());
                 EssenceField.put(level.dimension(), new EssenceField(level.getSeed(), marker.footprint(),
-                        marker.presence(), marker.top()));
+                        marker.presence(), marker.top(), BasinField.get(level.dimension())));
             }
         } else {
             AlteredAether.LOGGER.warn("{} uses Altered Aether's region mask but its biome source has no TerraBlender "
@@ -151,7 +153,7 @@ public final class RegionBinding {
      * carve's argument, as wired here, is the exact uninterpolated terrain before any basin is cut, which is what
      * sites are checked against.
      */
-    private static void bindFields(ServerLevel level, RandomState randomState, BiomeSource source,
+    private static void bindFields(ServerLevel level, RandomState randomState, BiomeSource source, RegionMask region,
                                    List<BasinCarve> carves, List<Atoll> atolls, Set<VoronoiFracture.Binding> fractures,
                                    List<GroveBreak> breaks, List<CaveCarve> caves,
                                    List<PlateauStacks> stacks) {
@@ -165,18 +167,16 @@ public final class RegionBinding {
         // Sites are read off the terrain before the caves (which then keep clear of them), or, without caves, the
         // whole terrain the basins are carved from.
         DensityFunction sited = !caves.isEmpty() ? caves.getFirst().argument() : carve == null ? null : carve.argument();
-        TerrainProbe probe = new TerrainProbe(source, randomState.sampler(), sited,
-                atoll == null ? null : atoll.weight(), noise.minY(), mainTop(noise));
+        TerrainProbe probe = new TerrainProbe(source, randomState.sampler(), sited, region, noise.minY(),
+                mainTop(noise));
         // Island bases (nadirite) tell a cave's roof from an underside by the terrain before the caves.
         IslandBase.bind(randomState, probe);
         double vertical = carve != null ? carve.verticalScale() : atoll != null ? atoll.verticalScale() : 1;
         BasinField basins = null;
         if (carve != null || atoll != null) {
-            // The atolls read their height off the land as it is before any of them is laid over it.
-            TerrainProbe hosts = atoll == null ? null : new TerrainProbe(source, randomState.sampler(), atoll.argument(),
-                    atoll.weight(), noise.minY(), mainTop(noise));
-            BasinField field = new BasinField(level.getSeed(), probe, hosts, vertical,
-                    atoll == null ? null : new BasinField.AtollSettings(atoll.surface(), atoll.verticalScale()));
+            // The atolls, in the tall Aether's Highlands alone, take their height from the islets' level.
+            BasinField field = new BasinField(level.getSeed(), probe, vertical,
+                    atoll == null ? null : new BasinField.AtollSettings(atoll.level(), atoll.verticalScale()));
             carves.forEach(c -> c.binding().bind(field));
             atolls.forEach(a -> a.binding().bind(field));
             BasinField.put(level.dimension(), field);
@@ -187,7 +187,7 @@ public final class RegionBinding {
         if (!breaks.isEmpty()) {
             GroveBreak first = breaks.getFirst();
             breakField = new BreakField(level.getSeed(), new TerrainProbe(source, randomState.sampler(),
-                    first.argument(), atoll == null ? null : atoll.weight(), noise.minY(), mainTop(noise)),
+                    first.argument(), region, noise.minY(), mainTop(noise)),
                     first.verticalScale());
             BreakField bound = breakField;
             breaks.forEach(b -> b.binding().bind(bound));

@@ -18,10 +18,12 @@ import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.worldgen.AABiomes;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.TerrainProbe;
+import com.linc.alteredaether.worldgen.density.RegionBinding;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import org.jetbrains.annotations.Nullable;
 
@@ -53,7 +55,6 @@ public final class BasinField {
      * extent (32 to 43 blocks) that each can drift well off its cell's centre, so they don't read as a grid.
      */
     static final int MINOR_CELL = 136;
-    private static final double MINOR_INFLUENCE = 16;
     /** Double atolls are landmarks, on a grid of their own this times the configured atoll size. */
     static final int DOUBLE_CELL = 1024;
     /** Cells of the big lakes' grid: room for a lake's widest outline and its banks, with some left to drift in. */
@@ -74,15 +75,11 @@ public final class BasinField {
     private static final int LAKE_STEP_DOWN = 8;
     /** The chance a double-atoll cell holds one, before the landmark rarity multiplier. */
     private static final double DOUBLE_CHANCE = 0.6;
-    /** The biomes a double atoll stands in: the skyroot islands, where clearing a moat leaves open sky. */
-    private static final java.util.Set<String> DOUBLE_HOSTS = java.util.Set.of("aether:skyroot_meadow",
-            "aether:skyroot_forest", "aether:skyroot_grove", "aether:skyroot_woodland");
-    /** Points round a set-in atoll's crest where the ground is read, and how many must find it. */
-    private static final int GROUND_POINTS = 16, GROUND_NEEDED = 13;
-    /** How far from the first ground found the rest may lie, and how uneven the middle half of them may be. */
-    private static final int GROUND_RANGE = 24, UNEVEN = 10;
-    /** Spots per cell that may go on to have the ground read for a set-in atoll. */
-    private static final int SET_IN_CHECKS = 6;
+    /**
+     * The Highlands' floor, under which none of them is built, and the highest an atoll's top may stand, in the tall
+     * Aether: the only one with atolls.
+     */
+    private static final int HIGHLANDS_FLOOR = RegionBinding.MAIN_TOP, HIGHLANDS_CEILING = 232;
     /** Spots tried per cell before it is left dry. */
     private static final int ATTEMPTS = 10;
     /** Rim directions, in sixteenths of a turn, in the order they're checked. */
@@ -95,9 +92,7 @@ public final class BasinField {
             MINOR_SALT = 0x9E3779B97F4A7C15L, DOUBLE_SALT = 0x6A09E667F3BCC909L, LAKE_SALT = 0x3243F6A8885A308DL;
     /** The chance a fine-grid cell holds a small atoll, as a share of the atoll lagoon's own chance. */
     private static final double MINOR_ATOLL_CHANCE = 0.3;
-    /** The share of atolls that are rings with a river round them. */
-    private static final double RING_CHANCE = 0.3;
-    /** Spots tried per atoll cell: the host biomes are big but patchy, and a miss leaves a whole cell empty. */
+    /** Spots tried per atoll cell: the Highlands' biomes are big but patchy, and a miss leaves a whole cell empty. */
     private static final int ATOLL_ATTEMPTS = 24;
 
     private static final Map<ResourceKey<Level>, BasinField> FIELDS = new ConcurrentHashMap<>();
@@ -115,14 +110,15 @@ public final class BasinField {
         return FIELDS.get(dimension);
     }
 
-    /** The parameters of the atoll density function, when the terrain has one. */
-    public record AtollSettings(int surface, double vertical) {
+    /**
+     * The parameters of the atoll density function, when the terrain has one: {@code level}, the Highlands' islet
+     * level, a 2D function the atolls take their height from.
+     */
+    public record AtollSettings(DensityFunction level, double vertical) {
     }
 
     private final long seed;
     private final TerrainProbe probe;
-    /** The land the atolls are set into, before any atoll: what their height is read from. */
-    private final TerrainProbe hosts;
     private final boolean carves;
     private final double vertical;
     @Nullable
@@ -144,14 +140,11 @@ public final class BasinField {
     /**
      * @param probe    the terrain before basins are cut; when it has none, the world has no basin carve and only atoll
      *                 lagoons, which shape themselves, are filled
-     * @param hosts    the terrain before any atoll is laid over it, or null to read {@code probe}
      * @param vertical vertical scale for the height mode: 1 in the tall Aether
      */
-    public BasinField(long seed, TerrainProbe probe, @Nullable TerrainProbe hosts, double vertical,
-                      @Nullable AtollSettings atoll) {
+    public BasinField(long seed, TerrainProbe probe, double vertical, @Nullable AtollSettings atoll) {
         this.seed = seed;
         this.probe = probe;
-        this.hosts = hosts != null ? hosts : probe;
         this.carves = probe.terrain() != null;
         this.vertical = vertical;
         this.atoll = atoll;
@@ -282,24 +275,29 @@ public final class BasinField {
     }
 
     /**
-     * Whether a column lies in an atoll's lagoon, or on its shore within {@code margin} blocks of the water, for the
-     * lagoon's spawn rules. Only the atoll grids are asked.
+     * Whether a block lies in an atoll's lagoon, or on its shore within {@code margin} blocks of the water, for the
+     * lagoon's spawn rules and its advancement: no deeper than the lagoon's bed, and no more than {@link #LAGOON_ABOVE}
+     * over its water, so the islands far below an atoll don't count. Only the atoll grids are asked.
      */
-    public boolean nearLagoon(int x, int z, double margin) {
+    public boolean nearLagoon(int x, int y, int z, double margin) {
         if (atoll == null) {
             return false;
         }
-        return near(atoll(Math.floorDiv(x, atollCell), Math.floorDiv(z, atollCell)), x, z, margin)
-                || near(minor(Math.floorDiv(x, minorCell), Math.floorDiv(z, minorCell)), x, z, margin)
-                || near(doubleAtoll(Math.floorDiv(x, doubleCell), Math.floorDiv(z, doubleCell)), x, z, margin);
+        return near(atoll(Math.floorDiv(x, atollCell), Math.floorDiv(z, atollCell)), x, y, z, margin)
+                || near(minor(Math.floorDiv(x, minorCell), Math.floorDiv(z, minorCell)), x, y, z, margin)
+                || near(doubleAtoll(Math.floorDiv(x, doubleCell), Math.floorDiv(z, doubleCell)), x, y, z, margin);
     }
 
-    private static boolean near(Optional<AtollSite> site, int x, int z, double margin) {
+    /** How far over a lagoon's water {@link #nearLagoon} still counts: a player flying low over it. */
+    private static final int LAGOON_ABOVE = 24;
+
+    private static boolean near(Optional<AtollSite> site, int x, int y, int z, double margin) {
         if (site.isEmpty() || site.get().type() != BasinType.ATOLL_LAGOON) {
             return false;
         }
         BasinSite lagoon = site.get().lagoonBasin();
-        return lagoon.reach(x, z) <= 1 + margin / lagoon.radius();
+        return y >= lagoon.waterLevel() - lagoon.maxDepth() - 2 && y <= lagoon.waterLevel() + LAGOON_ABOVE
+                && lagoon.reach(x, z) <= 1 + margin / lagoon.radius();
     }
 
     /**
@@ -493,7 +491,7 @@ public final class BasinField {
     /**
      * The cell's big lake. The cell rolls once; each spot tried takes the lake type its centre's biome suits (the
      * poison lake first), if the roll beats that type's chance. The outline is rolled with the cell and the spot only
-     * moves it about, so the atoll check (cheap, as the atolls are found anyway) goes before any terrain is read.
+     * moves it about.
      */
     @Nullable
     private BasinSite findLake(int cx, int cz) {
@@ -527,10 +525,6 @@ public final class BasinField {
                 double tarn = Mth.lerp(r1, type.minRadius, type.maxRadius) * scale;
                 shape = new LakeShape(shapeSeed, tarn, (int) Math.round(LAKE_PLANE * vertical));
                 extent = BasinSite.lake(type, 0, 0, 0, 0, shape).extent();
-            }
-            if (!clearOfAtolls(x, z, extent)) {
-                reject("lake_atoll");
-                continue;
             }
             double depth = Mth.lerp(r2, type.minDepth, type.maxDepth) * vertical;
             BasinSite site = validateLake(type, x, z, depth, shape);
@@ -643,28 +637,6 @@ public final class BasinField {
         return BasinSite.lake(type, x, z, depth, water, shape);
     }
 
-    /** Whether a circle of {@code extent} round (x, z) keeps clear of every atoll of the three grids and its land. */
-    private boolean clearOfAtolls(int x, int z, double extent) {
-        if (atoll == null) {
-            return true;
-        }
-        return clearOf(x, z, extent, atollCell, this::atoll) && clearOf(x, z, extent, minorCell, this::minor)
-                && clearOf(x, z, extent, doubleCell, this::doubleAtoll);
-    }
-
-    private static boolean clearOf(int x, int z, double extent, int cell, AtollGrid grid) {
-        // An atoll and its land stay inside its own cell, so only cells the circle reaches can hold one touching it.
-        for (int cx = Math.floorDiv((int) (x - extent), cell); cx <= Math.floorDiv((int) (x + extent), cell); cx++) {
-            for (int cz = Math.floorDiv((int) (z - extent), cell); cz <= Math.floorDiv((int) (z + extent), cell); cz++) {
-                AtollSite site = grid.in(cx, cz).orElse(null);
-                if (site != null && Math.hypot(x - site.x(), z - site.z()) < site.extent() + extent) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
     /** Whether a circle of {@code extent} round (x, z) keeps clear of every big lake and its banks. */
     private boolean clearOfLakes(int x, int z, double extent) {
         if (!carves) {
@@ -689,9 +661,8 @@ public final class BasinField {
     }
 
     /**
-     * The cell's atoll. Its shape is rolled once for the cell: a ring with a river round it, or a single ring of land
-     * around a lagoon. It takes the height of the land it is set into, which is read for only the first few spots that
-     * otherwise fit, as reading it is the expensive part.
+     * The cell's atoll: a ring of land round a lagoon, floating among the Highlands' islets on an islet of its own.
+     * It stands wherever the Highlands may float, and takes their height there.
      */
     @Nullable
     private AtollSite findAtoll(int cx, int cz) {
@@ -702,108 +673,46 @@ public final class BasinField {
         RandomSource random = random(cx, cz, ATOLL_SALT);
         double roll = random.nextDouble();
         double r1 = random.nextDouble(), r2 = random.nextDouble(), r3 = random.nextDouble();
-        random.nextDouble(); // once a frozen lake's height; still drawn so each cell's later rolls are unchanged
         double phase1 = random.nextDouble() * Mth.TWO_PI, phase2 = random.nextDouble() * Mth.TWO_PI;
         double v = settings.vertical();
-        boolean ring = random.nextDouble() < RING_CHANCE;
-        RingPath path = ringPath(random);
-
         BasinType type = BasinType.ATOLL_LAGOON;
         if (roll >= chances[type.ordinal()]) {
             return null;
         }
-        AtollSite shape;
-        if (ring) {
-            // Half the ring's width: enough for a shore either side of the river. The line is shrunk if need be so
-            // the ring and the land it trims stay inside the cell.
-            double width = Mth.lerp(r2, 11, 16) * atollSize;
-            double room = atollCell / 2.0 - 2 - AtollSite.INFLUENCE - width;
-            RingPath line = path.furthest() > room ? path.scaled(room / path.furthest()) : path;
-            shape = new AtollSite(type, 0, 0, width, line.furthest() + width, 0, Mth.lerp(r3, 6, 9) * v, v,
-                    phase1, phase2, null, line);
-        } else {
-            double lagoon = Mth.lerp(r1, type.minRadius, type.maxRadius) * atollSize;
-            // An atoll's ring is a narrow reef of land, so the lagoon takes most of it.
-            double outer = lagoon + Mth.lerp(r2, 9, 13) * atollSize;
-            shape = new AtollSite(type, 0, 0, lagoon, outer, 0, Mth.lerp(r3, type.minDepth, type.maxDepth) * v,
-                    v, phase1, phase2, null, null);
-        }
+        double lagoon = Mth.lerp(r1, type.minRadius, type.maxRadius) * atollSize;
+        // An atoll's ring is a narrow reef of land, so the lagoon takes most of it.
+        double outer = lagoon + Mth.lerp(r2, 9, 13) * atollSize;
+        AtollSite shape = AtollSite.single(0, 0, lagoon, outer, 0, Mth.lerp(r3, type.minDepth, type.maxDepth) * v, v,
+                phase1, phase2);
         int jitter = Math.max(0, (int) (atollCell / 2.0 - shape.extent()));
-        int checks = 0;
         for (int attempt = 0; attempt < ATOLL_ATTEMPTS; attempt++) {
             int x = cx * atollCell + atollCell / 2 + random.nextInt(2 * jitter + 1) - jitter;
             int z = cz * atollCell + atollCell / 2 + random.nextInt(2 * jitter + 1) - jitter;
-            if (!type.suits(biomeAt(x, z)) || !atollFits(shape, x, z, type::suits)) {
+            if (!type.suits(biomeAt(x, z)) || !atollFits(shape, x, z)) {
                 continue;
             }
-            AtollSite site = shape.at(x, z, shape.top());
+            AtollSite site = shape.at(x, z, 0);
             if (!clearOfDoubles(site)) {
                 reject("atoll_double");
                 continue;
             }
-            if (checks++ >= SET_IN_CHECKS) {
-                return null;
-            }
-            int top = groundFor(site);
-            if (top != Integer.MIN_VALUE) {
-                return site.at(x, z, top);
-            }
+            return site.at(x, z, heightAt(x, z, AtollSite.SINGLE_DEPTH));
         }
         return null;
     }
 
     /**
-     * The height a set-in atoll takes: its top a block over the middling height of the ground round its crest, or
-     * round a ring's centre line, so its water lies just under the land and its crest just over it. MIN_VALUE where
-     * too much of that is open sky, or the ground too uneven, for the atoll to sit in it, or where it would hang out
-     * of the world.
+     * The height an atoll stands at: its top just over the Highlands' islets round it, kept clear of their floor
+     * (under which nothing of the Highlands is built) by {@code below}, the deepest its land hangs under its top.
      */
-    private int groundFor(AtollSite site) {
-        int[] heights = new int[GROUND_POINTS];
-        int found = 0, guess = Integer.MIN_VALUE;
-        for (int i = 0; i < GROUND_POINTS; i++) {
-            double px, pz;
-            if (site.isRing()) {
-                double[] point = site.ring().pointAt(i / (double) GROUND_POINTS);
-                px = point[0];
-                pz = point[1];
-            } else {
-                double angle = i * Mth.TWO_PI / GROUND_POINTS;
-                double r = (site.lagoon() + site.outer()) / 2 * BasinSite.wobble(angle, site.phase1(), site.phase2());
-                px = Math.cos(angle) * r;
-                pz = Math.sin(angle) * r;
-            }
-            int x = site.x() + (int) Math.round(px), z = site.z() + (int) Math.round(pz);
-            // The first ground found anchors the rest, so they're all read off the same island.
-            int ground = guess == Integer.MIN_VALUE ? hosts.surface(x, z)
-                    : hosts.surfaceNear(x, z, guess, guess - GROUND_RANGE, guess + GROUND_RANGE);
-            if (ground == Integer.MIN_VALUE) {
-                if (i + 1 - found > GROUND_POINTS - GROUND_NEEDED) {
-                    reject("atoll_no_ground");
-                    return Integer.MIN_VALUE;
-                }
-                continue;
-            }
-            heights[found++] = ground;
-            if (guess == Integer.MIN_VALUE) {
-                guess = ground;
-            }
-        }
-        java.util.Arrays.sort(heights, 0, found);
-        if (heights[found * 3 / 4] - heights[found / 4] > UNEVEN * site.vertical()) {
-            reject("atoll_uneven");
-            return Integer.MIN_VALUE;
-        }
-        int top = heights[found / 2] + 1;
-        double underside = top - 1 - site.depth() - site.vertical() * (AtollSite.SHELL + AtollSite.SAG);
-        if (underside < minY + 2 || top + 4 * site.vertical() >= maxY) {
-            reject("atoll_height");
-            return Integer.MIN_VALUE;
-        }
-        return top;
+    private int heightAt(int x, int z, double below) {
+        AtollSettings settings = atoll;
+        double level = settings.level().compute(new DensityFunction.SinglePointContext(x, 0, z));
+        int low = (int) Math.ceil(HIGHLANDS_FLOOR + 3 + below * settings.vertical());
+        return Mth.clamp((int) Math.round(level) + 2, low, HIGHLANDS_CEILING);
     }
 
-    /** Whether a site keeps clear of every double atoll and its moat. */
+    /** Whether a site keeps clear of every double atoll and the islets round it. */
     private boolean clearOfDoubles(AtollSite site) {
         int gx = Math.floorDiv(site.x(), doubleCell), gz = Math.floorDiv(site.z(), doubleCell);
         for (int cx = gx - 1; cx <= gx + 1; cx++) {
@@ -825,7 +734,8 @@ public final class BasinField {
 
     /**
      * A landmark: a wide lagoon holding a second ring island, with a hill of an islet at its heart, standing alone in
-     * a moat of open sky among the skyroot islands. It keeps to the atoll lagoon's switch and the landmark rarity.
+     * a moat of open sky among the Highlands, with a scatter of small islets round it. It keeps to the atoll lagoon's
+     * switch and the landmark rarity.
      */
     @Nullable
     private AtollSite findDouble(int cx, int cz) {
@@ -847,56 +757,36 @@ public final class BasinField {
                 Mth.lerp(random.nextDouble(), 5, 7) * atollSize, Mth.lerp(random.nextDouble(), 6, 8) * atollSize,
                 random.nextDouble() * Mth.TWO_PI, Mth.lerp(random.nextDouble(), 0.5, 1.5) * Mth.PI);
         AtollSite shape = new AtollSite(BasinType.ATOLL_LAGOON, 0, 0, wide, outer, 0, depth, v, phase1, phase2, inner,
-                null, AtollSite.DOUBLE_INFLUENCE);
+                islets(random, outer), AtollSite.DOUBLE_INFLUENCE);
         int jitter = Math.max(0, (int) (doubleCell / 2.0 - shape.extent()));
         for (int attempt = 0; attempt < ATOLL_ATTEMPTS; attempt++) {
             int x = cx * doubleCell + doubleCell / 2 + random.nextInt(2 * jitter + 1) - jitter;
             int z = cz * doubleCell + doubleCell / 2 + random.nextInt(2 * jitter + 1) - jitter;
-            if (DOUBLE_HOSTS.contains(biomeAt(x, z)) && atollFits(shape, x, z, DOUBLE_HOSTS::contains)) {
-                return shape.at(x, z, heightAround(shape, x, z, settings));
+            if (BasinType.ATOLL_LAGOON.suits(biomeAt(x, z)) && atollFits(shape, x, z)) {
+                return shape.at(x, z, heightAt(x, z, AtollSite.DOUBLE_DEPTH));
             }
         }
         return null;
     }
 
     /**
-     * The height a double atoll stands at: the middling height of the islands just beyond its moat, so it floats
-     * among them, or the configured height where there are too few of them to go by. Kept high enough for the cone
-     * under it.
+     * The five to eight small islets round a double atoll, spread round it at roughly even bearings across its moat:
+     * each 6 to 16 blocks clear of the atoll's furthest shore, a little above or below it, and all inside its influence.
      */
-    private int heightAround(AtollSite shape, int x, int z, AtollSettings settings) {
-        double radius = shape.outer() * BasinSite.MAX_WOBBLE + AtollSite.DOUBLE_MOAT + 12;
-        int[] heights = new int[GROUND_POINTS];
-        int found = 0;
-        for (int i = 0; i < GROUND_POINTS; i++) {
-            double angle = i * Mth.TWO_PI / GROUND_POINTS;
-            int ground = hosts.surface(x + (int) Math.round(Math.cos(angle) * radius),
-                    z + (int) Math.round(Math.sin(angle) * radius));
-            if (ground != Integer.MIN_VALUE) {
-                heights[found++] = ground;
-            }
+    private static List<AtollSite.Islet> islets(RandomSource random, double outer) {
+        int count = 5 + random.nextInt(4);
+        double start = random.nextDouble() * Mth.TWO_PI, step = Mth.TWO_PI / count;
+        List<AtollSite.Islet> islets = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            double bearing = start + step * (i + (random.nextDouble() - 0.5) * 0.6);
+            double gap = Mth.lerp(random.nextDouble(), 6, 16);
+            double radius = Math.min(Mth.lerp(random.nextDouble(), 5, 10),
+                    (AtollSite.DOUBLE_INFLUENCE - 2 - gap) / 2.5);
+            double distance = outer * BasinSite.MAX_WOBBLE + gap + radius * 1.25;
+            islets.add(new AtollSite.Islet(Math.cos(bearing) * distance, Math.sin(bearing) * distance, radius,
+                    Mth.lerp(random.nextDouble(), -8, 5), random.nextDouble() * Mth.TWO_PI));
         }
-        java.util.Arrays.sort(heights, 0, found);
-        int top = found >= 4 ? heights[found / 2] : settings.surface();
-        return Mth.clamp(top, minY + (int) Math.ceil(56 * shape.vertical()), maxY - 12);
-    }
-
-    /**
-     * A ring's centre line: anything from a small round loop to a long, twisting oval well over two hundred blocks
-     * across. Small rings are the commonest.
-     */
-    private RingPath ringPath(RandomSource random) {
-        double radius = Mth.lerp(Math.pow(random.nextDouble(), 1.4), 26, 105) * atollSize;
-        double aspect = Mth.lerp(random.nextDouble(), 1.0, 1.9);
-        double rotation = random.nextDouble() * Mth.PI;
-        double[] amplitudes = new double[RingPath.harmonics()], phases = new double[RingPath.harmonics()];
-        double[] most = {0.1, 0.13, 0.07};
-        for (int k = 0; k < amplitudes.length; k++) {
-            amplitudes[k] = random.nextDouble() * most[k];
-            phases[k] = random.nextDouble() * Mth.TWO_PI;
-        }
-        // The radius describes the oval's mean size, so a stretched ring is that much bigger along its length.
-        return new RingPath(radius / Math.sqrt(aspect), aspect, rotation, amplitudes, phases);
+        return List.copyOf(islets);
     }
 
     // ------------------------------------------------------------------------------------ small atoll sites --
@@ -906,8 +796,8 @@ public final class BasinField {
     }
 
     /**
-     * A fine-grid cell's small single atoll: a lagoon 18 to 30 blocks across in a thin ring of land, set into the land
-     * like the big ones and clear of every big atoll near it. A big ring's middle counts as clear.
+     * A fine-grid cell's small atoll: a lagoon 18 to 30 blocks across in a thin ring of land, on an islet of its own
+     * like the big ones and clear of every big atoll near it.
      */
     @Nullable
     private AtollSite findMinor(int cx, int cz) {
@@ -926,10 +816,8 @@ public final class BasinField {
         double outer = lagoon + Mth.lerp(random.nextDouble(), 4, 7) * atollSize;
         double depth = Mth.lerp(random.nextDouble(), 8, 11) * v;
         double phase1 = random.nextDouble() * Mth.TWO_PI, phase2 = random.nextDouble() * Mth.TWO_PI;
-        AtollSite shape = new AtollSite(type, 0, 0, lagoon, outer, 0, depth, v, phase1, phase2, null, null,
-                MINOR_INFLUENCE);
+        AtollSite shape = AtollSite.single(0, 0, lagoon, outer, 0, depth, v, phase1, phase2);
         int jitter = Math.max(0, (int) (minorCell / 2.0 - shape.extent()));
-        int checks = 0;
         for (int attempt = 0; attempt < ATOLL_ATTEMPTS / 2; attempt++) {
             int x = cx * minorCell + minorCell / 2 + random.nextInt(2 * jitter + 1) - jitter;
             int z = cz * minorCell + minorCell / 2 + random.nextInt(2 * jitter + 1) - jitter;
@@ -941,35 +829,22 @@ public final class BasinField {
                 reject("minor_crowded");
                 continue;
             }
-            if (!atollFits(site, x, z, type::suits)) {
+            if (!atollFits(site, x, z)) {
                 continue;
             }
-            if (checks++ >= SET_IN_CHECKS) {
-                return null;
-            }
-            int top = groundFor(site);
-            if (top != Integer.MIN_VALUE) {
-                return site.at(x, z, top);
-            }
+            return site.at(x, z, heightAt(x, z, AtollSite.SINGLE_DEPTH));
         }
         return null;
     }
 
-    /** Whether a small atoll, and the land it trims, stay clear of every big site's land. */
+    /** Whether a small atoll and its islet keep clear of every big atoll's, and the Highlands cleared round them. */
     private boolean clearOfMajors(AtollSite site) {
         int gx = Math.floorDiv(site.x(), atollCell), gz = Math.floorDiv(site.z(), atollCell);
-        double reach = site.extent() + 2 * AtollSite.MOAT;
         for (int cx = gx - 1; cx <= gx + 1; cx++) {
             for (int cz = gz - 1; cz <= gz + 1; cz++) {
                 AtollSite major = atoll(cx, cz).orElse(null);
-                if (major == null) {
-                    continue;
-                }
-                double dx = site.x() - major.x(), dz = site.z() - major.z();
-                boolean crowded = major.isRing()
-                        ? major.ring().distance(dx, dz) < major.lagoon() + reach
-                        : Math.hypot(dx, dz) < major.outer() * BasinSite.MAX_WOBBLE + reach;
-                if (crowded) {
+                if (major != null && Math.hypot(site.x() - major.x(), site.z() - major.z())
+                        < major.extent() + site.extent()) {
                     return false;
                 }
             }
@@ -978,24 +853,23 @@ public final class BasinField {
     }
 
     /**
-     * In a biome that {@code suits} on at least two of four points part way out (half way to the beach, or on a
-     * ring's centre line), and wholly inside our region; the caller checks the centre. A lake on a biome border keeps
-     * its shape and simply takes the neighbouring biome's surface where it crosses over.
+     * Wholly inside our region, and over biomes the Highlands float over all round its islet's rim (one bearing in
+     * eight may stray over another); the caller checks the centre. Where it does stray, its islet simply takes the
+     * neighbouring biome's surface.
      */
-    private boolean atollFits(AtollSite site, int x, int z, java.util.function.Predicate<String> suits) {
+    private boolean atollFits(AtollSite site, int x, int z) {
         if (probe.regionWeight(x, z) < 0.99) {
             return false;
         }
-        double check = site.isRing() ? (site.ring().nearest() + site.ring().furthest()) / 2 : site.lagoon() * 0.5;
-        double extent = site.extent();
+        double rim = site.outer() + AtollSite.pad(site.outer()), extent = site.extent();
         int outside = 0;
         for (int d = 0; d < 8; d++) {
             double angle = d * Math.PI / 4;
             double cos = Math.cos(angle), sin = Math.sin(angle);
-            if (d % 2 == 0 && !suits.test(biomeAt(x + (int) (cos * check), z + (int) (sin * check)))) {
+            if (!BasinType.ATOLL_LAGOON.suits(biomeAt(x + (int) (cos * rim), z + (int) (sin * rim)))) {
                 outside++;
             }
-            if (outside > 2 || probe.regionWeight(x + (int) (cos * extent), z + (int) (sin * extent)) < 0.99) {
+            if (outside > 1 || probe.regionWeight(x + (int) (cos * extent), z + (int) (sin * extent)) < 0.99) {
                 reject("atoll_edge");
                 return false;
             }

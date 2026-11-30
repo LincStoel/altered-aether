@@ -384,14 +384,6 @@ public final class AADecorationProvider extends FeatureData {
         }
         addFeature("cloud/layer_sterling", List.of(IS_AETHER), "top_layer_modification", "deep_aether");
 
-        // The snowline, among the Highlands' highest islets: snow on any ground above y 215 (tall), give or take.
-        JsonObject snowline = new JsonObject();
-        snowline.addProperty("tall_line", 215);
-        snowline.addProperty("wander", 6);
-        configured("snowline", "snowline", snowline);
-        placed("snowline", "snowline", Placement.list());
-        addFeature("snowline", List.of(IS_AETHER), "top_layer_modification");
-
         // The pools on top of the plateau's sea stacks.
         configured("stack_pool", "stack_pool", new JsonObject());
         placed("stack_pool", "stack_pool", Placement.list());

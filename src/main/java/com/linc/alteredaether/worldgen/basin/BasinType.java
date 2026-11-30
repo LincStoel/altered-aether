@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.region.BiomeGroups;
 
 import java.util.Set;
 
@@ -30,11 +31,10 @@ public enum BasinType {
     FROZEN_POOL("frozen_pool", 0.6, 4, 7, 3, 5, Fluid.FROZEN, "frozen_crags"),
     POISON_POOL("poison_pool", 0.5, 4, 8, 3, 5, Fluid.POISON, "vexing_archwood_grove"),
     /**
-     * An atoll's lagoon, inside the ring of land the atoll density function sets into the forests and the plateau.
-     * Double atolls are landmarks on a grid of their own, and stand anywhere in the skyroot biomes.
+     * An atoll's lagoon, inside the ring of land the atoll density function builds among the Highlands' islets, over
+     * any biome they float over (see {@link #suits}). Double atolls are landmarks on a grid of their own.
      */
-    ATOLL_LAGOON("atoll_lagoon", 0.35, 30, 42, 9, 13, Fluid.WATER, "aether:skyroot_grove", "aether:skyroot_forest",
-            "aether:skyroot_woodland", "aether_plateau"),
+    ATOLL_LAGOON("atoll_lagoon", 0.35, 30, 42, 9, 13, Fluid.WATER),
     /**
      * A big lake after the Aether II's: a noise-shaped sheet of water planed into the island, on a grid of its own. The
      * radii bound its outline ({@link LakeShape#radius()}), not the water itself, which mostly stops well short.
@@ -89,6 +89,9 @@ public enum BasinType {
     }
 
     boolean suits(String biome) {
+        if (this == ATOLL_LAGOON) {
+            return BiomeGroups.HIGHLANDS.classify(biome) == 1;
+        }
         return biomes.contains(biome);
     }
 

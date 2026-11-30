@@ -23,7 +23,7 @@ switch in the config's `[compat]` section is on).
 
 | Biome | Terrain |
 |---|---|
-| Aether Plateau | a tall tableland of stepped mesas, its ground near y 96 in the tall Aether, with lakes, pools and the odd waterfall off a cliff |
+| Aether Plateau | a tall tableland of stepped mesas, its ground near y 96, with lakes, pools and the odd waterfall off a cliff |
 | Frozen Crags | floating mountain massifs along ridgelines, tarns, snow drifts, ice spikes; with the Sky Tundra round them, they stand about 30 blocks above the islands nearby, which climb to meet them |
 | Sky Tundra | snowfield plates ringing the crags, with great wind drifts and buried trees |
 | Tempest Peaks | rare, broad ranges standing alone in the open sky, apart from the cold lands: needle spires, branching native copper crystals with spidery roots of greening copper spreading through the rock, strike craters, storms |
@@ -35,7 +35,7 @@ switch in the config's `[compat]` section is on).
 | Blazing, Cascading, Flourishing and Vexing Archwood Groves | Ars Nouveau's archwood forests (need Ars Nouveau) |
 | Flashing Archwood Grove | needs Ars Nouveau and Ars Elemental |
 
-**Atolls.** Scattered through the Skyroot Grove, Forest and Woodland and over the Aether Plateau, rings of land are set into the islands round sunlit lagoons: quicksoil beaches, branching coral reefs, glowstone thickets, kelp, tropical fish and glow squid. Some are rings, oval or twisting, with a river round the crown. Each takes the height of the land it sits in, and its underside blends into the island below.
+**Atolls.** High among the Highlands' islets, rings of land float round sunlit lagoons, each on an islet of its own: quicksoil beaches, branching coral reefs, glowstone thickets, kelp, tropical fish and glow squid. Their grass and trees are those of the biome below. Tall Aether only.
 
 Without Ars Nouveau the grove windows fall back to the Aether's own skyroot biomes. Landforms appear only inside
 the region, and blend out at its edges. The holystone under every lake, pool and lagoon bed is richer in zanite and
@@ -89,8 +89,8 @@ builds a ruin (`cottage`, `keep`, `circle` or `head`) where you stand. All three
 - **Grand cascade**: a staircase of pools stepping down to an island's edge, each spilling into the next, the last
   pouring off into the sky.
 - **Great fracture**: a canyon across the rift, its slabs grown into giant plates, one side heaved up over the other.
-- **Double atoll**: an atoll standing alone in open sky among the skyroot islands, with a second ring in its lagoon
-  and a golden oak on an islet at its heart.
+- **Double atoll**: an atoll standing alone in open sky among the Highlands, ringed by small islets, with a second
+  ring in its lagoon and a golden oak on an islet at its heart. Tall Aether only.
 - **The Grandfather**: the Skyroot Cathedral's ancestor tree, some 140 blocks tall, every kind of giant in one: a
   tunnel through its foot, a ring of children risen from its bows, and over the tunnel, up one of the bows, a room
   lined with golden oak heartwood.
@@ -160,7 +160,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
   `[electricity]` config section.
 
 **Essence Channels and Wellsprings.** Small white orbs of light, endless springs of Æ that can't be broken or moved.
-Channels hang over Highlands islets, uncommon and never within 256 blocks of each other (tall Aether only); each
+Channels hang over Highlands islets, uncommon and never within 256 blocks of each other; each
 landmark but the Great Fracture has a stronger Wellspring over its highest point. A **Dowsing Rod** glows icy blue when
 pointed toward the nearest one within 256 blocks.
 - **The circle.** Set an **Essence Capstone** level with the orb at each of the eight compass points (3 to 6 blocks out
@@ -271,7 +271,7 @@ Stone breaks off the islands above and falls. Some of it did long ago, and some 
   Sable's physics. It hurts what it hits, heavily but not always fatally, and when it comes to rest it is ordinary
   blocks again, set on the block grid; whatever doesn't fit is dropped as an item. It rarely falls over the void, and
   with Create Simulated it falls through the "end sea" that holds ships up while everything else is treated as before
-  (the tall Aether moves that sea down to the world's floor). A boulder someone breaks a block of is let go and is just
+  (Altered Aether moves that sea down to the world's floor). A boulder someone breaks a block of is let go and is just
   another Sable body. Watching one land earns the *Rockfall* advancement.
 - **What is in them.** Mostly holystone, sometimes icestone and, with Deep Aether, aseterite and clorite. Each carries
   one ore: one of the Aether's own, or more often one that another Aether biome generates and the one it lands in
@@ -288,15 +288,12 @@ slowing or breaking them. The clouds they touch, and those a block around, turn 
 one: anyone else still stands, bounces and drifts on it as usual, so the crew on an open deck isn't pushed off as the
 ship sails through, while a player on the cloud beside it doesn't fall. Clouds built into a ship collide as any block does.
 
-## The tall Aether
+## A taller Aether
 
-The built-in datapack **Altered Aether: Tall Aether** (on by default) makes the Aether -64..319 like the Overworld,
-with deeper islands and room for the tallest landmarks. Turn it off in the Data Packs screen when creating a world
-for the stock 0..255 Aether. The height can't change once a world's Aether has been generated.
+Altered Aether makes the Aether -64..319 like the Overworld, with deeper islands and room for the tallest landmarks.
+Other mods' Aether structures and ores are moved to the matching heights automatically.
 
-With the tall pack, other mods' Aether structures and ores are moved to the matching heights automatically.
-
-The tall Aether also has a **cloud sea**: a rolling sheet of cold aercloud at about y -35..-8 under every region's
+The Aether also has a **cloud sea**: a rolling sheet of cold aercloud at about y -35..-8 under every region's
 plain islands, level with the dunes. The bigger islands plunge through it, sky lakes and holes break it up, and it
 gives way to our landforms. Falling water washes its own way down through the cloud. About one in five of the
 Highlands' islets wears a **cloud skirt**, a collar of the same cloud round its rim.
@@ -326,7 +323,7 @@ Highlands' islets wears a **cloud skirt**, a collar of the same cloud round its 
 | Integrated Villages | its airship village in the Aether, and no longer in the overworld (configurable)                                                                                                                                                                      |
 | Aether: Beyond Parity | its ambrosium campfire is replaced                                                                                                                                                                                                                    |
 | Sable | falling boulders; ships pass through aerclouds; gravitite lifts (enchanted gravitite only while powered)                                                                                                                                                  |
-| Create Simulated (Create Aeronautics) | falling boulders pass through its void-holding "end sea" while ships don't; the tall Aether's end sea is lowered to the world's floor                                                                                                              |
+| Create Simulated (Create Aeronautics) | falling boulders pass through its void-holding "end sea" while ships don't; the Aether's end sea is lowered to the world's floor                                                                                                              |
 | FTB Chunks | falling boulders keep out of claims protected from griefing                                                                                                                                                                                          |
 
 Mobs added to the Aether from other mods spawn only in the Aether by default (each has an `aether_exclusive`
@@ -361,7 +358,7 @@ on cold aerclouds.
   `[features]`.
 - `[phased_aerclouds]`: how many seconds a cloud a Sable body passed through takes to fade back in (`fade_seconds`,
   15 by default).
-- `[tall_mode]`: structures the tall Aether should leave at their own heights.
+- `[tall_mode]`: structures that should keep their own heights instead of being moved to match the taller Aether.
 - `[compat]`: one switch per optional mod, the Beyond Parity campfire swap, and `disable_overworld_archwood`.
 - `[fixes]`: `defer_stuck_unloads`, the fix for chunks that stop loading after a long teleport or a change of
   dimension until you relog.

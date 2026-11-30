@@ -577,8 +577,8 @@ public final class DebugCommands {
                 AlteredAether.LOGGER.info("Worldgen benchmark: centred on {} at {} (extent {})", type.id(),
                         origin.toShortString(), String.format("%.0f", site.extent()));
             } else if (biome != null && biome.startsWith("atoll:")) {
-                // The nearest atoll-grid site of a type (atoll_lagoon), optionally "ring" or "double"
-                // (atolls only; doubles have a grid of their own).
+                // The nearest atoll-grid site of a type (atoll_lagoon), optionally "double" (doubles have a grid of
+                // their own).
                 String[] spec = biome.substring(6).split("/");
                 BasinType type = BasinType.valueOf(spec[0].toUpperCase(java.util.Locale.ROOT));
                 String shape = spec.length > 1 ? spec[1] : "";
@@ -593,8 +593,7 @@ public final class DebugCommands {
                                 continue;
                             }
                             found = twin ? field.doubleInCell(cx, cz).filter(s -> s.type() == type).orElse(null)
-                                    : field.atollInCell(cx, cz).filter(s -> s.type() == type
-                                    && (shape.isEmpty() || shape.equals("ring") == s.isRing())).orElse(null);
+                                    : field.atollInCell(cx, cz).filter(s -> s.type() == type).orElse(null);
                         }
                     }
                 }
@@ -602,7 +601,7 @@ public final class DebugCommands {
                     AlteredAether.LOGGER.error("Worldgen benchmark: no {} found", biome);
                     return;
                 }
-                origin = new BlockPos(found.x(), 64, found.z());
+                origin = new BlockPos(found.x(), found.top(), found.z());
                 AlteredAether.LOGGER.info("Worldgen benchmark: centred on {} at {}: {}", biome, origin.toShortString(),
                         found);
             } else if (biome != null && biome.equals("stack")) {
@@ -1291,23 +1290,13 @@ public final class DebugCommands {
 
     /**
      * A sample column through the water, from a block over the surface down past the bed, at a point half way out
-     * (the middle of a ring's river), so the tally shows what each basin is made of.
+     * so the tally shows what each basin is made of.
      */
     private static String column(ServerLevel level, BasinSite site) {
         StringBuilder column = new StringBuilder();
-        double[] reaches = site.isRiver() ? new double[]{0} : new double[]{0.15, 0.5, 0.8};
+        double[] reaches = {0.15, 0.5, 0.8};
         for (double reach : reaches) {
             int x = site.x() + (int) Math.round(site.radius() * reach), z = site.z();
-            if (site.isRiver()) {
-                // The river's middle, due east of the centre.
-                for (int d = 0, best = Integer.MAX_VALUE; d < site.extent(); d++) {
-                    double r = site.reach(site.x() + d, z);
-                    if (r < 1 && (best == Integer.MAX_VALUE || r < site.reach(best, z))) {
-                        best = site.x() + d;
-                        x = best;
-                    }
-                }
-            }
             column.append("[").append(String.format("%.2f", reach)).append("] ");
             column.append(level.hasChunk(x >> 4, z >> 4) ? column(level, site, x, z) : "not generated").append(' ');
         }

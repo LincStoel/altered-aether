@@ -19,6 +19,7 @@ import com.linc.alteredaether.registry.AARegistries;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.landmark.Landmark;
 import com.linc.alteredaether.worldgen.landmark.LandmarkField;
+import com.linc.alteredaether.worldgen.landmark.LandmarkType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -61,14 +62,21 @@ public final class LandmarkVisits {
             int x = player.getBlockX(), z = player.getBlockZ();
             if (landmarks != null) {
                 for (Landmark site : landmarks.touching(x, z, x, z)) {
+                    // A double atoll floats in the Highlands: the islands far under it don't count.
+                    if (site.type() == LandmarkType.DOUBLE_ATOLL && player.getBlockY() < site.visitY() - DOUBLE_BELOW) {
+                        continue;
+                    }
                     AARegistries.VISIT_LANDMARK.get().trigger(player, site.type().id());
                 }
             }
-            if (basins != null && basins.nearLagoon(x, z, SHORE)) {
+            if (basins != null && basins.nearLagoon(x, player.getBlockY(), z, SHORE)) {
                 AARegistries.VISIT_LANDMARK.get().trigger(player, ATOLL);
             }
         }
     }
+
+    /** How far under a double atoll's visit height still counts as finding it: down past the cone under it. */
+    private static final int DOUBLE_BELOW = 90;
 
     private LandmarkVisits() {
     }

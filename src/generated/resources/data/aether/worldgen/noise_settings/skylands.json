@@ -58,30 +58,24 @@
                       "low": {
                         "type": "minecraft:add",
                         "argument1": {
-                          "type": "altered_aether:atoll",
-                          "argument": {
-                            "type": "altered_aether:choose",
-                            "high": "altered_aether:terrain/plateau_terraced",
-                            "low": {
-                              "type": "altered_aether:shift_y",
-                              "argument": {
+                          "type": "altered_aether:choose",
+                          "high": "altered_aether:terrain/plateau_terraced",
+                          "low": {
+                            "type": "altered_aether:shift_y",
+                            "argument": {
+                              "type": "altered_aether:choose",
+                              "high": "altered_aether:terrain/crags",
+                              "low": {
                                 "type": "altered_aether:choose",
-                                "high": "altered_aether:terrain/crags",
-                                "low": {
-                                  "type": "altered_aether:choose",
-                                  "high": "altered_aether:terrain/rift",
-                                  "low": "altered_aether:terrain/island_tundra",
-                                  "mask": "altered_aether:terrain/rift_weight"
-                                },
-                                "mask": "altered_aether:terrain/crag_weight"
+                                "high": "altered_aether:terrain/rift",
+                                "low": "altered_aether:terrain/island_tundra",
+                                "mask": "altered_aether:terrain/rift_weight"
                               },
-                              "offset": "altered_aether:terrain/cold_lift"
+                              "mask": "altered_aether:terrain/crag_weight"
                             },
-                            "mask": "altered_aether:terrain/plateau_weight"
+                            "offset": "altered_aether:terrain/cold_lift"
                           },
-                          "surface": 69,
-                          "vertical_scale": 0.6666666666666666,
-                          "weight": "altered_aether:terrain/region_mask"
+                          "mask": "altered_aether:terrain/plateau_weight"
                         },
                         "argument2": {
                           "type": "minecraft:mul",

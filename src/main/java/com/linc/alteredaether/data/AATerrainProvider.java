@@ -79,7 +79,7 @@ public final class AATerrainProvider extends JsonDataProvider {
     private static final Set<String> HEIGHT_DEPENDENT =
             Set.of("crag_3d_noise", "jag", "crags", "tempest", "tempest_spires", "dune_ridges", "dune_centre", "dune_sheet",
                     "plateau", "plateau_terraced", "island", "tall_base_3d_noise", "rift",
-                    "grove_land", "grove_land_broken", "cloud_sheet", "island_mass", "highlands", "highlands_top", "caves", "tundra_land", "bowl_land", "cold_lift");
+                    "grove_land", "grove_land_broken", "cloud_sheet", "island_mass", "highlands", "highlands_level", "highlands_top", "caves", "tundra_land", "bowl_land", "cold_lift");
 
     /**
      * The tall Aether's island floor: where the Aether's own island noise starts to fade in, its stock y 8. Raised from
@@ -433,7 +433,10 @@ public final class AATerrainProvider extends JsonDataProvider {
         df("highlands_excess", flatCache(add(terrain("highlands_footprint"),
                 add(-0.42, mul(-1.0, max(mul(0.40, landBelow), mul(0.52, terrain("plateau_weight"))))))));
         JsonObject core = flatCache(ramp(terrain("highlands_excess"), 0.0, 5.0));
-        JsonObject isletLevel = add(mode.y(200), mul(mode.height(26), flatCache(shiftedNoise(NS + "highlands_level", 1.0, 0.0))));
+        // The islets' level, which the atolls among them take their height from too.
+        df("highlands_level", add(mode.y(200), mul(mode.height(26),
+                flatCache(shiftedNoise(NS + "highlands_level", 1.0, 0.0)))));
+        JsonElement isletLevel = terrain("highlands_level");
         df("highlands_top", add(isletLevel, mul(mode.height(7), core)));
         JsonObject isletBottom = add(isletLevel, mul(-mode.height(1), add(8.0, mul(22.0, mul(core,
                 add(0.7, mul(0.3, column(shiftedNoise(NS + "highlands_root", 1.0, 0.0)))))))));
@@ -589,25 +592,27 @@ public final class AATerrainProvider extends JsonDataProvider {
         JsonObject lifted = Df.type(NS + "shift_y");
         lifted.add("argument", withCrags);
         lifted.add("offset", terrain("cold_lift"));
-        // Atolls are set into whatever tier is beneath them, each kept wholly inside our region by its site check.
-        JsonObject atoll = Df.type(NS + "atoll");
         JsonObject landforms = Df.choose(terrain("plateau_weight"), lifted, terrain("plateau_terraced"));
-        atoll.add("argument", landforms);
-        atoll.add("weight", terrain("region_mask"));
-        // Set-in atolls and double atolls take their height from the islands round them; this is a double atoll's
-        // where there are none.
-        atoll.addProperty("surface", mode.y(40));
-        atoll.addProperty("vertical_scale", vertical());
         // Caves in the thick island bodies, cut last so everything sited on the land is sited on rock.
         JsonObject caves = Df.type(NS + "cave_carve");
         // The land thinned away round the dunes and the tempest, and then the two set into the sky so opened.
-        JsonObject faded = add(atoll, mul(-12.0, terrain("isolation_fade")));
+        JsonObject faded = add(landforms, mul(-12.0, terrain("isolation_fade")));
         JsonObject withDunes = Df.choose(terrain("dune_weight"), faded, terrain("dune_sheet"));
         JsonObject withTempest = Df.choose(terrain("tempest_weight"), withDunes, terrain("tempest"));
         caves.add("argument", withTempest);
         caves.add("caves", terrain("caves"));
         caves.add("entrance", terrain("cave_entrance"));
-        blend.add("argument", Df.rangeChoice(Df.y(), mode.y(HIGHLANDS_FLOOR), 4096, terrain("highlands"), caves));
+        // The atolls float among the Highlands' islets, in the tall Aether alone, each on an islet of its own and kept
+        // wholly inside our region by its site check.
+        JsonElement highlands = terrain("highlands");
+        if (mode == HeightMode.TALL) {
+            JsonObject atoll = Df.type(NS + "atoll");
+            atoll.add("argument", highlands);
+            atoll.add("level", terrain("highlands_level"));
+            atoll.addProperty("vertical_scale", vertical());
+            highlands = atoll;
+        }
+        blend.add("argument", Df.rangeChoice(Df.y(), mode.y(HIGHLANDS_FLOOR), 4096, highlands, caves));
         // Basins are cut last, outside the interpolation, so their bowls and water lines are exact to the block.
         // The plateau's sea stacks, stood in the open sky beside its cliffs: outside the interpolation, like the
         // basins, since a column a few blocks across is finer than the noise cells.

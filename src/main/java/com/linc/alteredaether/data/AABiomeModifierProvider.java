@@ -118,17 +118,12 @@ public final class AABiomeModifierProvider extends JsonDataProvider {
         campModifier("gleamberry_farm", AAFeatureProvider.GLEAMBERRY_FARM, strings("altered_aether:skyroot_cathedral",
                 "altered_aether:nurselog_hollow"));
 
-        // The atolls' lagoon life, in every biome an atoll stands in. Their spawn rules (see SpawnPlacementEvents) keep
-        // them to the lagoons, so the forests' other water stays as it was. Values follow vanilla's warm ocean; each
-        // mob's category is its own.
+        // The atolls' lagoon life, in every Aether biome, as an atoll may float over any the Highlands do. Their spawn
+        // rules (see SpawnPlacementEvents) keep them to the lagoons, so all other water stays as it was. Values follow
+        // vanilla's warm ocean; each mob's category is its own.
         JsonObject lagoon = new JsonObject();
         lagoon.addProperty("type", "neoforge:add_spawns");
-        JsonArray hosts = new JsonArray();
-        for (String biome : List.of("aether:skyroot_meadow", "aether:skyroot_forest", "aether:skyroot_grove",
-                "aether:skyroot_woodland", "altered_aether:aether_plateau")) {
-            hosts.add(biome);
-        }
-        lagoon.add("biomes", hosts);
+        lagoon.addProperty("biomes", IS_AETHER);
         JsonArray spawners = new JsonArray();
         spawners.add(spawner("minecraft:tropical_fish", 25, 8, 8));
         spawners.add(spawner("minecraft:glow_squid", 10, 2, 4));

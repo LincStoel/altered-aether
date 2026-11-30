@@ -24,32 +24,27 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 
 /**
- * Atolls laid over {@code argument}: at each atoll site a ring of land around a lagoon is set into the terrain, or a
- * double atoll stands alone in a moat of open sky (see {@link AtollSite}). Sites come from the world's
- * {@link BasinField}, which reads their height off {@code argument}; {@code weight} is the region mask, which the field
- * uses to keep every atoll wholly inside Altered Aether's region, and {@code surface} is the height a double atoll
- * stands at where there are no islands round it to match.
+ * Atolls laid over {@code argument}, the tall Aether's Highlands: at each atoll site a ring of land around a lagoon is
+ * set into an islet of its own, or a double atoll stands alone in a moat of open sky with small islets round it (see
+ * {@link AtollSite}). Sites come from the world's {@link BasinField}; {@code level} is the Highlands' islet level, a 2D
+ * function they take their height from.
  */
 public final class Atoll implements DensityFunction {
     public static final MapCodec<Atoll> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(Atoll::argument),
-            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("weight").forGetter(Atoll::weight),
-            Codec.INT.fieldOf("surface").forGetter(Atoll::surface),
+            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("level").forGetter(Atoll::level),
             Codec.doubleRange(0.1, 4).optionalFieldOf("vertical_scale", 1.0).forGetter(Atoll::verticalScale)
-    ).apply(i, (argument, weight, surface, vertical) -> new Atoll(argument, weight, surface, vertical, null)));
+    ).apply(i, (argument, level, vertical) -> new Atoll(argument, level, vertical, null)));
     public static final KeyDispatchDataCodec<Atoll> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
 
     private final DensityFunction argument;
-    private final DensityFunction weight;
-    private final int surface;
+    private final DensityFunction level;
     private final double verticalScale;
     private final BasinCarve.Binding binding;
 
-    private Atoll(DensityFunction argument, DensityFunction weight, int surface, double verticalScale,
-                  BasinCarve.Binding binding) {
+    private Atoll(DensityFunction argument, DensityFunction level, double verticalScale, BasinCarve.Binding binding) {
         this.argument = argument;
-        this.weight = weight;
-        this.surface = surface;
+        this.level = level;
         this.verticalScale = verticalScale;
         this.binding = binding;
     }
@@ -58,12 +53,8 @@ public final class Atoll implements DensityFunction {
         return argument;
     }
 
-    public DensityFunction weight() {
-        return weight;
-    }
-
-    public int surface() {
-        return surface;
+    public DensityFunction level() {
+        return level;
     }
 
     public double verticalScale() {
@@ -91,8 +82,7 @@ public final class Atoll implements DensityFunction {
 
     @Override
     public DensityFunction mapAll(Visitor visitor) {
-        return visitor.apply(new Atoll(argument.mapAll(visitor), weight.mapAll(visitor), surface,
-                verticalScale, binding != null ? binding : new BasinCarve.Binding()));
+        return visitor.apply(new Atoll(argument.mapAll(visitor), level.mapAll(visitor), verticalScale, binding != null ? binding : new BasinCarve.Binding()));
     }
 
     @Override

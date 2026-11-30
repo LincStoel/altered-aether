@@ -88,8 +88,8 @@ public final class SpawnPlacementEvents {
         skySpawn(event, AetherEntityTypes.ZEPHYR.get());
         skySpawn(event, AARegistries.SQUALL.get());
 
-        // Lagoon life. The host biomes spawn it (see the lagoon_life biome modifier), but only an atoll's lagoon will
-        // have it, so the forests' other water stays empty.
+        // Lagoon life. Every Aether biome spawns it (see the lagoon_life biome modifier), but only an atoll's lagoon
+        // will have it, so all other water stays empty.
         orInAether(event, EntityType.TROPICAL_FISH, (level, pos) -> surfaceWater(level, pos)
                 && nearLagoon(level, pos, 0));
         orInAether(event, EntityType.GLOW_SQUID, (level, pos) -> inWater(level, pos)
@@ -189,7 +189,7 @@ public final class SpawnPlacementEvents {
     /** In an atoll's lagoon, or within {@code margin} blocks of its water. */
     private static boolean nearLagoon(ServerLevelAccessor level, BlockPos pos, double margin) {
         BasinField field = BasinField.get(level.getLevel().dimension());
-        return field != null && field.nearLagoon(pos.getX(), pos.getZ(), margin);
+        return field != null && field.nearLagoon(pos.getX(), pos.getY(), pos.getZ(), margin);
     }
 
     /** Animal.isBrightEnoughToSpawn: the light level passive animals need. */

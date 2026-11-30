@@ -140,10 +140,15 @@ public final class CaveField {
         return top;
     }
 
-    /** Whether a site or landmark reaches within {@link #GUARD} blocks of the grid cell round (x, z). */
+    /**
+     * Whether a site or landmark reaches within {@link #GUARD} blocks of the grid cell round (x, z). The atolls float
+     * in the Highlands, far over any cave, so they don't count.
+     */
     private boolean guarded(int x, int z) {
         int minX = x - CELL - GUARD, minZ = z - CELL - GUARD, maxX = x + CELL + GUARD, maxZ = z + CELL + GUARD;
-        return basins != null && !basins.sitesTouching(minX, minZ, maxX, maxZ).isEmpty()
-                || landmarks != null && !landmarks.touching(minX, minZ, maxX, maxZ).isEmpty();
+        return basins != null && basins.sitesTouching(minX, minZ, maxX, maxZ).stream()
+                .anyMatch(site -> !site.type().atollShaped())
+                || landmarks != null && landmarks.touching(minX, minZ, maxX, maxZ).stream()
+                .anyMatch(site -> site.type() != com.linc.alteredaether.worldgen.landmark.LandmarkType.DOUBLE_ATOLL);
     }
 }

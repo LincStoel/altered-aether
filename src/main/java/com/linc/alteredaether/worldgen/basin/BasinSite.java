@@ -18,9 +18,7 @@ import net.minecraft.util.Mth;
 
 /**
  * One body of water: a bowl of {@code radius} around (x, z), {@code depth} blocks deep at the centre, holding water up
- * to {@code waterLevel}. The shoreline wobbles with the bearing from the centre, so no two basins are round. With a
- * {@code ring} it is instead a river round a ring island: every column within {@code radius} of the ring's centre
- * line.
+ * to {@code waterLevel}. The shoreline wobbles with the bearing from the centre, so no two basins are round.
  *
  * With a {@code lake} it is one of the big lakes: the shoreline is the lake shape's contour, {@code radius} is the
  * furthest it can reach, and everything over the water and its banks is planed away up to the shape's
@@ -30,8 +28,7 @@ import net.minecraft.util.Mth;
  * into uneven ground gets a sloping shore instead of a well shaft.
  */
 public record BasinSite(BasinType type, int x, int z, double radius, double depth, int waterLevel, double phase1,
-                        double phase2, @org.jetbrains.annotations.Nullable RingPath ring,
-                        @org.jetbrains.annotations.Nullable LakeShape lake) {
+                        double phase2, @org.jetbrains.annotations.Nullable LakeShape lake) {
     /** Height of the cleared bank above the water. */
     static final int BANK_HEIGHT = 12;
     /** Blocks the bank recedes per block of height. */
@@ -47,17 +44,12 @@ public record BasinSite(BasinType type, int x, int z, double radius, double dept
 
     public BasinSite(BasinType type, int x, int z, double radius, double depth, int waterLevel, double phase1,
                      double phase2) {
-        this(type, x, z, radius, depth, waterLevel, phase1, phase2, null, null);
-    }
-
-    public BasinSite(BasinType type, int x, int z, double radius, double depth, int waterLevel, double phase1,
-                     double phase2, @org.jetbrains.annotations.Nullable RingPath ring) {
-        this(type, x, z, radius, depth, waterLevel, phase1, phase2, ring, null);
+        this(type, x, z, radius, depth, waterLevel, phase1, phase2, null);
     }
 
     /** A big lake, shaped by {@code lake}. */
     public static BasinSite lake(BasinType type, int x, int z, double depth, int waterLevel, LakeShape lake) {
-        return new BasinSite(type, x, z, lake.radius(), depth, waterLevel, 0, 0, null, lake);
+        return new BasinSite(type, x, z, lake.radius(), depth, waterLevel, 0, 0, lake);
     }
 
     /** The shoreline's radius multiplier at a bearing. Shared with the atoll, so its lagoon matches its ring. */
@@ -66,17 +58,13 @@ public record BasinSite(BasinType type, int x, int z, double radius, double dept
     }
 
     /**
-     * How far out (x, z) lies, as a fraction of the shoreline radius in its direction: below 1 is under water. On a
-     * river, the distance from its centre line as a fraction of its half width, on either bank.
+     * How far out (x, z) lies, as a fraction of the shoreline radius in its direction: below 1 is under water.
      */
     public double reach(int px, int pz) {
         if (lake != null) {
             return 1 + lake.beyond(px - x, pz - z) / radius;
         }
         double dx = px - x, dz = pz - z;
-        if (ring != null) {
-            return ring.distance(dx, dz) / radius;
-        }
         double distance = Math.sqrt(dx * dx + dz * dz);
         if (distance < 1e-6) {
             return 0;
@@ -86,9 +74,6 @@ public record BasinSite(BasinType type, int x, int z, double radius, double dept
 
     /** The furthest any column this basin touches, banks and shores included, lies from its centre. */
     public double extent() {
-        if (ring != null) {
-            return ring.furthest() + radius + SHORE_REACH;
-        }
         if (lake != null) {
             // The bank's distance is read off the field's slope, which overshoots a little where the noise is flat.
             return radius + LAKE_BANK * 1.5 + 2;
@@ -200,9 +185,5 @@ public record BasinSite(BasinType type, int x, int z, double radius, double dept
 
     public boolean isLake() {
         return lake != null;
-    }
-
-    public boolean isRiver() {
-        return ring != null;
     }
 }
