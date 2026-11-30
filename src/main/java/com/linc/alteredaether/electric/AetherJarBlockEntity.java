@@ -23,6 +23,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import com.linc.alteredaether.entity.Squall;
@@ -188,6 +191,15 @@ public class AetherJarBlockEntity extends BlockEntity {
         this.copperOwed = 0;
         clearCopper();
         setChanged();
+        if (level != null && !level.isClientSide) {
+            // the client draws a wide jar's top from its controller, so it needs the jar's size
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Whether this block is the controller of a jar more than one block wide, which draws the jar's top. */
+    public boolean drawsWideTop() {
+        return controller == null && width > 1;
     }
 
     /** The way the jar's top points. */
@@ -523,6 +535,27 @@ public class AetherJarBlockEntity extends BlockEntity {
     @Override
     public void removeComponentsFromTag(CompoundTag tag) {
         tag.remove("energy");
+    }
+
+    /** What the client needs: where this block sits in its jar (see {@link #drawsWideTop}). Never empty. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("synced", true);
+        if (controller != null) {
+            tag.putLong("controller", controller.subtract(worldPosition).asLong());
+        }
+        tag.putInt("width", width);
+        tag.putInt("length", length);
+        if (multiFacing != null) {
+            tag.putInt("multi_facing", multiFacing.get3DDataValue());
+        }
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     /** Resets the per-tick cable budgets when a new tick starts. */

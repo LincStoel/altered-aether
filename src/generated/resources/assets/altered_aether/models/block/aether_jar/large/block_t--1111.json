@@ -16,6 +16,9 @@
     },
     "part4": {
       "parent": "altered_aether:block/aether_jar/large/lid_0"
+    },
+    "part5": {
+      "parent": "altered_aether:block/aether_jar/large/column_top"
     }
   },
   "loader": "neoforge:composite",

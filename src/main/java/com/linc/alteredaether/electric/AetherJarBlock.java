@@ -59,8 +59,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Jars of one kind facing one way merge into large jars by Create's fluid tank rules ({@link JarMultiblock}).
  * {@link #TOP}, {@link #BOTTOM} and {@link #WALLS} say where a block sits in its jar, in the upright model's own frame;
- * {@link #ROD} is set down a column whose top has a lightning rod on it, where the large jar shows its neck and stopper
- * and the copper runs down inside. A jar on its own (top, bottom and every wall at once) is drawn as it always was.
+ * {@link #ROD} is set down a column whose top has a lightning rod on it, where the copper runs down inside. Every large
+ * jar has a neck and stopper: a jar one block wide on its top block, a wider one centred over its top and as wide as
+ * the jar is (drawn by AetherJarRenderer, since no one block knows the jar's width). A jar on its own (top, bottom
+ * and every wall at once) is drawn as it always was.
  *
  * <p>The creative jar ({@link #creative}) is never empty and gives out as much as is asked of it, like Create's
  * creative motor.
@@ -156,8 +158,12 @@ public class AetherJarBlock extends BaseEntityBlock {
         double z0 = state.getValue(WALLS[0]) ? INSET : 0, z1 = state.getValue(WALLS[2]) ? 16 - INSET : 16;
         boolean top = state.getValue(TOP);
         VoxelShape shape = box(facing, x0, 0, z0, x1, top ? LID : 16, z1);
+        if (top && x0 > 0 && x1 < 16 && z0 > 0 && z1 < 16) {
+            // a jar one block wide: its neck and stopper
+            shape = Shapes.or(shape, box(facing, 5, LID, 5, 11, 15, 11));
+        }
         if (top && state.getValue(ROD)) {
-            shape = Shapes.or(shape, box(facing, 5, LID, 5, 11, 15, 11), box(facing, 7, 15, 7, 9, 16, 9));
+            shape = Shapes.or(shape, box(facing, 7, LID, 7, 9, 16, 9));
         }
         return shape;
     }

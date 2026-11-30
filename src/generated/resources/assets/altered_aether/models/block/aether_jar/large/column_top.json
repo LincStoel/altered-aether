@@ -1,0 +1,149 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#glass",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#glass",
+          "uv": [
+            6.0,
+            3.0,
+            10.0,
+            4.0
+          ]
+        },
+        "north": {
+          "texture": "#glass",
+          "uv": [
+            6.0,
+            3.0,
+            10.0,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#glass",
+          "uv": [
+            6.0,
+            3.0,
+            10.0,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#glass",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#glass",
+          "uv": [
+            6.0,
+            3.0,
+            10.0,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        12.0,
+        6.0
+      ],
+      "to": [
+        10.0,
+        13.0,
+        10.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stopper",
+          "uv": [
+            5.0,
+            5.0,
+            11.0,
+            11.0
+          ]
+        },
+        "east": {
+          "texture": "#stopper",
+          "uv": [
+            5.0,
+            1.0,
+            11.0,
+            3.0
+          ]
+        },
+        "north": {
+          "texture": "#stopper",
+          "uv": [
+            5.0,
+            1.0,
+            11.0,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#stopper",
+          "uv": [
+            5.0,
+            1.0,
+            11.0,
+            3.0
+          ]
+        },
+        "up": {
+          "texture": "#stopper",
+          "uv": [
+            5.0,
+            5.0,
+            11.0,
+            11.0
+          ]
+        },
+        "west": {
+          "texture": "#stopper",
+          "uv": [
+            5.0,
+            1.0,
+            11.0,
+            3.0
+          ]
+        }
+      },
+      "from": [
+        5.0,
+        13.0,
+        5.0
+      ],
+      "to": [
+        11.0,
+        15.0,
+        11.0
+      ]
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "glass": "aether:block/construction/aerogel",
+    "particle": "aether:block/construction/aerogel",
+    "rod": "minecraft:block/lightning_rod",
+    "stopper": "aether:block/construction/skyroot_planks"
+  }
+}

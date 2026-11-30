@@ -201,19 +201,23 @@ public final class AAElectricProvider extends JsonDataProvider {
             rod.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, 16, 8.5}, "#rod",
                     new double[]{0, 4, 2, 16}));
             asset("models/block", AlteredAether.id(LARGE + "rod" + (bottom ? "_bottom" : "")), largeModel(rod));
-            // the top layer under a rod: the copper up through a neck and a stopper, the tip a lightning rod's 2x2
-            JsonArray neck = new JsonArray();
-            neck.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, 13, 8.5}, "#rod",
+            // the top layer under a rod: the copper up through the lid, its tip a lightning rod's 2x2 to meet the rod
+            JsonArray top = new JsonArray();
+            top.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, lid, 8.5}, "#rod",
                     new double[]{0, 4, 2, 16}));
-            JsonObject tip = element(new double[]{7, 13, 7}, new double[]{9, 16, 9}, "#rod", new double[]{0, 4, 2, 7});
+            JsonObject tip = element(new double[]{7, lid, 7}, new double[]{9, 16, 9}, "#rod", new double[]{0, 4, 2, 8});
             for (String end : new String[]{"up", "down"}) {
                 tip.getAsJsonObject("faces").getAsJsonObject(end).add("uv", numbers(0, 4, 2, 6));
             }
-            neck.add(tip);
-            neck.add(element(new double[]{6, lid, 6}, new double[]{10, 13, 10}, "#glass", null));
-            neck.add(element(new double[]{5, 13, 5}, new double[]{11, 15, 11}, "#stopper", null));
-            asset("models/block", AlteredAether.id(LARGE + "neck" + (bottom ? "_bottom" : "")), largeModel(neck));
+            top.add(tip);
+            asset("models/block", AlteredAether.id(LARGE + "rod_top" + (bottom ? "_bottom" : "")), largeModel(top));
         }
+        // a jar one block wide always has the single jar's neck and stopper on its top block (a wider jar's is drawn
+        // by AetherJarRenderer, as wide as the jar)
+        JsonArray neck = new JsonArray();
+        neck.add(element(new double[]{6, lid, 6}, new double[]{10, 13, 10}, "#glass", null));
+        neck.add(element(new double[]{5, 13, 5}, new double[]{11, 15, 11}, "#stopper", null));
+        asset("models/block", AlteredAether.id(LARGE + "column_top"), largeModel(neck));
     }
 
     /**
@@ -377,7 +381,10 @@ public final class AAElectricProvider extends JsonDataProvider {
             }
         }
         if (rod) {
-            pieces.add(LARGE + (top ? "neck" : "rod") + (bottom ? "_bottom" : ""));
+            pieces.add(LARGE + (top ? "rod_top" : "rod") + (bottom ? "_bottom" : ""));
+        }
+        if (top && walls[0] && walls[1] && walls[2] && walls[3]) {
+            pieces.add(LARGE + "column_top");
         }
         StringBuilder name = new StringBuilder(LARGE + "block_");
         name.append(top ? 't' : '-').append(bottom ? 'b' : '-').append(rod ? 'r' : '-');

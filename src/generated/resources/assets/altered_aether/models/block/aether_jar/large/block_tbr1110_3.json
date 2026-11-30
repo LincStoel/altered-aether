@@ -9,7 +9,7 @@
       "parent": "altered_aether:block/aether_jar/large/foil_3_north_2_band"
     },
     "part10": {
-      "parent": "altered_aether:block/aether_jar/large/neck_bottom"
+      "parent": "altered_aether:block/aether_jar/large/rod_top_bottom"
     },
     "part2": {
       "parent": "altered_aether:block/aether_jar/large/wall_east_3_top"

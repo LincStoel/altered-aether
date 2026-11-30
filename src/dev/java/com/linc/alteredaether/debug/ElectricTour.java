@@ -217,6 +217,8 @@ public final class ElectricTour {
         fill(level, l.offset(0, 0, 0), Direction.EAST, 2, 3, ElectricRegistries.AETHER_JAR.get(), cap / 4);
         rod(level, l.offset(3, 1, 0), Direction.EAST);
         fill(level, l.offset(5, 0, 0), Direction.UP, 2, 2, ElectricRegistries.CREATIVE_AETHER_JAR.get(), 0);
+        // a column one block wide, no rod: its neck and stopper, no copper inside
+        fill(level, l.offset(-7, 0, 4), Direction.UP, 1, 3, ElectricRegistries.AETHER_JAR.get(), cap / 2);
     }
 
     /** Jars filling a {@code width} square across {@code facing} from {@code corner}, {@code length} along it. */
@@ -263,6 +265,8 @@ public final class ElectricTour {
         steps.add(new Step("large_jar_necks", level -> { }, new Vec3(-4, 5, -22.5), new Vec3(-6, 3.2, -25.5), 20,
                 false, null));
         steps.add(new Step("large_jar_sideways", level -> { }, new Vec3(4.5, 2.4, -21.5), new Vec3(1.5, 1, -25.5), 20,
+                false, null));
+        steps.add(new Step("large_jar_column", level -> { }, new Vec3(-4.5, 3.2, -18.5), new Vec3(-6.5, 1.8, -21.5), 20,
                 false, null));
         steps.add(new Step("large_jars_back", level -> { }, new Vec3(0, 4.5, -34.5), new Vec3(0, 1, -26), 20, false,
                 null));
