@@ -298,7 +298,7 @@ public final class WorldgenReport {
         for (int cx = Math.floorDiv(originX - radius, cell); cx <= Math.floorDiv(originX + radius, cell); cx++) {
             for (int cz = Math.floorDiv(originZ - radius, cell); cz <= Math.floorDiv(originZ + radius, cell); cz++) {
                 cells++;
-                field.riverInCell(cx, cz).ifPresent(found::add);
+                found.addAll(field.riversInCell(cx, cz));
             }
         }
         lines.add(String.format("Rivers: %d in %d cells (search %.0f ms, slowest cell %.0f ms); rejected %s",

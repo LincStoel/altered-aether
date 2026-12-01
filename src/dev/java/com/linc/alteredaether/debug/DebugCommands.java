@@ -679,7 +679,7 @@ public final class DebugCommands {
                     for (int cx = ox - r; cx <= ox + r && found == null; cx++) {
                         for (int cz = oz - r; cz <= oz + r && found == null; cz++) {
                             if (Math.max(Math.abs(cx - ox), Math.abs(cz - oz)) == r) {
-                                found = field.riverInCell(cx, cz).orElse(null);
+                                found = field.riversInCell(cx, cz).stream().findFirst().orElse(null);
                             }
                         }
                     }
