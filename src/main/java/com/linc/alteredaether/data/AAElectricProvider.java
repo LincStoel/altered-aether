@@ -386,6 +386,19 @@ public final class AAElectricProvider extends JsonDataProvider {
         if (top && walls[0] && walls[1] && walls[2] && walls[3]) {
             pieces.add(LARGE + "column_top");
         }
+        if (pieces.isEmpty()) {
+            // a block deep inside a large jar shows nothing, and a composite model with no children fails to load
+            String model = LARGE + "block_empty";
+            if (largeModels.add(model)) {
+                JsonObject json = new JsonObject();
+                json.addProperty("parent", "minecraft:block/block");
+                JsonObject textures = new JsonObject();
+                textures.addProperty("particle", AEROGEL);
+                json.add("textures", textures);
+                asset("models/block", AlteredAether.id(model), json);
+            }
+            return model;
+        }
         StringBuilder name = new StringBuilder(LARGE + "block_");
         name.append(top ? 't' : '-').append(bottom ? 'b' : '-').append(rod ? 'r' : '-');
         for (boolean wall : walls) {

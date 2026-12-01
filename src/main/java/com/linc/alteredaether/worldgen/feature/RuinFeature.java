@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.ruin.RuinPlan;
 import com.linc.alteredaether.worldgen.ruin.Ruins;
 import com.mojang.serialization.Codec;
@@ -56,8 +57,8 @@ public final class RuinFeature extends Feature<RuinFeature.Config> {
             double r = random.nextDouble();
             kind = r < 0.55 ? Ruins.Kind.COTTAGE : r < 0.72 ? Ruins.Kind.KEEP : Ruins.Kind.CIRCLE;
         }
-        double chance = kind == Ruins.Kind.HEAD ? AACommonConfig.STONE_HEAD_CHANCE.get()
-                : AACommonConfig.RUIN_CHANCE.get();
+        double chance = kind == Ruins.Kind.HEAD ? WorldgenConfig.get(AACommonConfig.STONE_HEAD_CHANCE)
+                : WorldgenConfig.get(AACommonConfig.RUIN_CHANCE);
         if (random.nextDouble() >= chance) {
             return false;
         }

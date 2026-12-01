@@ -15,7 +15,9 @@
 package com.linc.alteredaether.worldgen.landmark;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import net.minecraft.core.BlockPos;
@@ -80,7 +82,7 @@ public final class LandmarkField {
         this.basins = basins;
         this.vertical = vertical;
         this.buildTop = buildTop;
-        this.fractureScale = Math.max(1, AACommonConfig.RIFT_FRACTURE_SIZE.get());
+        this.fractureScale = Math.max(1, WorldgenConfig.get(AACommonConfig.RIFT_FRACTURE_SIZE));
         for (LandmarkType type : LandmarkType.values()) {
             if (type.gridded()) {
                 cells.put(type, new CellCache<>(1 << 12));
@@ -132,6 +134,46 @@ public final class LandmarkField {
                 for (int cz = Math.floorDiv(minZ - cell / 2, cell); cz <= Math.floorDiv(maxZ + cell / 2, cell); cz++) {
                     basins.doubleInCell(cx, cz).map(DoubleAtoll::new)
                             .filter(site -> touches(site, minX, minZ, maxX, maxZ)).ifPresent(found::add);
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
+     * The landmarks whose extent reaches the block column (x, z), among those already found. A cell not yet searched is
+     * searched ahead (see SiteWarmer) and counts as empty until then, so this never stalls the server thread.
+     */
+    public List<Landmark> touchingIfKnown(int x, int z) {
+        List<Landmark> found = new ArrayList<>(1);
+        if (rarity() <= 0) {
+            return found;
+        }
+        for (LandmarkType type : LandmarkType.values()) {
+            if (!type.gridded()) {
+                continue;
+            }
+            int cell = cell(type);
+            int reach = type == LandmarkType.GREAT_FRACTURE ? 0 : type.reach;
+            for (int cx = Math.floorDiv(x - reach, cell); cx <= Math.floorDiv(x + reach, cell); cx++) {
+                for (int cz = Math.floorDiv(z - reach, cell); cz <= Math.floorDiv(z + reach, cell); cz++) {
+                    long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+                    Optional<Landmark> site = cells.get(type).getIfPresent(key);
+                    if (site == null) {
+                        int fx = cx, fz = cz;
+                        SiteWarmer.warm(this, type.name(), key, () -> in(type, fx, fz));
+                    } else {
+                        site.filter(it -> touches(it, x, z, x, z)).ifPresent(found::add);
+                    }
+                }
+            }
+        }
+        if (basins != null) {
+            int cell = basins.doubleCell();
+            for (int cx = Math.floorDiv(x - cell / 2, cell); cx <= Math.floorDiv(x + cell / 2, cell); cx++) {
+                for (int cz = Math.floorDiv(z - cell / 2, cell); cz <= Math.floorDiv(z + cell / 2, cell); cz++) {
+                    basins.doubleOrWarm(cx, cz).map(DoubleAtoll::new).filter(site -> touches(site, x, z, x, z))
+                            .ifPresent(found::add);
                 }
             }
         }
@@ -306,7 +348,7 @@ public final class LandmarkField {
     }
 
     private static double rarity() {
-        return AACommonConfig.LANDMARK_RARITY.get();
+        return WorldgenConfig.get(AACommonConfig.LANDMARK_RARITY);
     }
 
     private RandomSource random(LandmarkType type, int cx, int cz) {

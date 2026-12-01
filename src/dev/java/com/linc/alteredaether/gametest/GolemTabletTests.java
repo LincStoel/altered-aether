@@ -467,6 +467,108 @@ public final class GolemTabletTests {
     }
 
     /**
+     * Not a check but a measure (audit G2): the worst server tick while a 30-chest network with a tablet sorts from
+     * scratch, mixed items in every slot. Logged, never failed; other tests run alongside, so it is an upper bound.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1300, required = false)
+    public static void sortTickProbe(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        tablet(helper);
+        List<BlockPos> chests = new ArrayList<>();
+        for (int x : new int[]{7, 10, 13, 19, 22, 25}) {
+            for (int z : new int[]{7, 10, 13, 19, 25}) {
+                chests.add(new BlockPos(x, 2, z));
+            }
+        }
+        java.util.Random random = new java.util.Random(42);
+        List<Item> items = new ArrayList<>();
+        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item != Items.AIR && new ItemStack(item).getMaxStackSize() == 64) {
+                items.add(item);
+            }
+        }
+        for (BlockPos pos : chests) {
+            ItemStack[] stacks = new ItemStack[27];
+            for (int i = 0; i < 27; i++) {
+                stacks[i] = new ItemStack(items.get(random.nextInt(Math.min(items.size(), 400))), 1 + random.nextInt(64));
+            }
+            chest(helper, pos, stacks);
+        }
+        long[] worst = new long[1];
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            link(helper, golem, chests.toArray(BlockPos[]::new));
+            linkTablet(helper, golem);
+            GolemSorter.longestRound(true);
+            GolemSorter.longestSnapshot(true);
+            GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
+        }).thenExecuteFor(1200, () -> {
+            net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+            long[] times = server.getTickTimesNanos();
+            worst[0] = Math.max(worst[0], times[(server.getTickCount() + times.length - 1) % times.length]);
+        }).thenExecute(() -> AlteredAether.LOGGER.info(
+                "G2 probe: longest sort round {} ms (snapshot {} ms); worst server tick {} ms (other tests included); {}",
+                String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestRound(false) / 1e6),
+                String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestSnapshot(false) / 1e6),
+                String.format(java.util.Locale.ROOT, "%.2f", worst[0] / 1e6),
+                GolemSorter.report(helper.getLevel(), net(helper, golem)))).thenSucceed();
+    }
+
+    /** Revert puts the list back as this player saw it when the screen opened, even after another player's move. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void revertGoesBackToTheOpeningOrder(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-revert");
+        FakePlayer other = player(helper, "tablet-other");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            long a = key(helper, at[0]), b = key(helper, at[1]), c = key(helper, at[2]);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            // the first send is when the screen takes its opening order
+            menu.broadcastChanges();
+            ServerLevel level = helper.getLevel();
+            GolemNetworks networks = GolemNetworks.get(level);
+            GolemNetworks.Net net = net(helper, golem);
+            GolemTabletMenu.server(2, other, helper.absolutePos(TABLET), net.color()).serverReorder(List.of(c), a);
+            menu.serverReorder(List.of(b), null);
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(c, a, b)),
+                    "the moves gave " + GolemTablets.order(level, networks, net));
+            menu.serverRevert();
+            helper.assertTrue(GolemTablets.order(level, networks, net).equals(List.of(a, b, c)),
+                    "revert gave " + GolemTablets.order(level, networks, net));
+        }).thenSucceed();
+    }
+
+    /** A screen's moves are held to a few a tick, however many a client sends. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void movesAreHeldToAFewATick(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-spam");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            selectionStage(helper, golem);
+            GolemTabletMenu menu = menu(helper, player, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks networks = GolemNetworks.get(level);
+            GolemNetworks.Net net = net(helper, golem);
+            int moved = 0;
+            for (int i = 0; i < 10; i++) {
+                List<Long> before = GolemTablets.order(level, networks, net);
+                // the bottom chest to the top, over and over: each lands unless it was dropped
+                long bottom = before.getLast(), top = before.getFirst();
+                menu.serverReorder(List.of(bottom), top);
+                moved += GolemTablets.order(level, networks, net).equals(before) ? 0 : 1;
+            }
+            helper.assertValueEqual(moved, 4, "moves that landed in one tick");
+        }).thenSucceed();
+    }
+
+    /**
      * The Golem Chest Network screen's Ctrl+Z: Clear (a replace with nothing) can be undone, and the picks come back
      * as they were, colours and storage picked on a tablet included, glowing again; the depth goes out with the picks.
      */

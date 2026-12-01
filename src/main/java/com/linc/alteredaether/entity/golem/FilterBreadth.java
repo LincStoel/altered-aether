@@ -18,13 +18,16 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateFunnels;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -117,6 +120,29 @@ public final class FilterBreadth {
             }
             count.done = true;
             PENDING.poll();
+        }
+    }
+
+    /**
+     * A /reload can change what a tag-based filter lets through: the counts start over, and every network sorts
+     * again, which counts the filters it shares anew.
+     */
+    @SubscribeEvent
+    public static void onTagsUpdated(TagsUpdatedEvent event) {
+        if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            return;
+        }
+        COUNTS.clear();
+        PENDING.clear();
+        items = List.of();
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) {
+            return;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            for (GolemNetworks.Net net : GolemNetworks.get(level).all()) {
+                GolemSorter.requestFullSort(level, net);
+            }
         }
     }
 

@@ -22,6 +22,7 @@ import com.linc.alteredaether.entity.golem.route.FlightPath;
 import com.linc.alteredaether.entity.golem.route.Router;
 import com.linc.alteredaether.entity.golem.sort.Move;
 import com.linc.alteredaether.entity.golem.sort.Planner;
+import com.linc.alteredaether.entity.golem.sort.SortMode;
 import com.linc.alteredaether.entity.golem.sort.SortSnapshot;
 import com.linc.alteredaether.entity.golem.sort.SortTriggers;
 import com.linc.alteredaether.registry.AARegistries;
@@ -63,6 +64,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.WeakHashMap;
 
 /**
@@ -142,6 +146,21 @@ public final class GolemSorter {
      * Has the network sort all its storage after the delay: for a mode switch, a redstone pulse, a newly linked
      * container, or networks joining. Several asked for within the delay make one sort.
      */
+    /** The longest one sort round (snapshot and plan, all in one tick) has taken, in nanoseconds; for measuring. */
+    private static final java.util.concurrent.atomic.AtomicLong LONGEST_ROUND = new java.util.concurrent.atomic.AtomicLong();
+    /** Of that, the longest snapshot (reading every linked inventory). */
+    private static final java.util.concurrent.atomic.AtomicLong LONGEST_SNAPSHOT = new java.util.concurrent.atomic.AtomicLong();
+
+    /** The longest snapshot so far, in nanoseconds; {@code reset} starts the count over. */
+    public static long longestSnapshot(boolean reset) {
+        return reset ? LONGEST_SNAPSHOT.getAndSet(0) : LONGEST_SNAPSHOT.get();
+    }
+
+    /** The longest sort round so far, in nanoseconds; {@code reset} starts the count over. */
+    public static long longestRound(boolean reset) {
+        return reset ? LONGEST_ROUND.getAndSet(0) : LONGEST_ROUND.get();
+    }
+
     public static void requestFullSort(ServerLevel level, GolemNetworks.Net net) {
         runtime(level, net.id).triggers.requestFullSort(level.getGameTime(), delay());
     }
@@ -433,6 +452,24 @@ public final class GolemSorter {
     }
 
     /** A snapshot and, for each inventory in it, where it is and its key. */
+    /** Networks with more slots than this have their rounds planned on the planner thread. */
+    private static final int PLAN_HERE_SLOTS = 512;
+
+    /** A round sent off to be planned: the plan to come, and what it was planned from. */
+    private record Pending(CompletableFuture<Planner.Round> plan, SortTriggers.Round round, Snap snap,
+                           @Nullable Set<Integer> sources, boolean wholeAsked) {
+    }
+
+    /** One low-priority thread plans the big networks' rounds, off the server thread. */
+    private static final class Planning {
+        static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "Altered Aether golem planner");
+            thread.setDaemon(true);
+            thread.setPriority(Thread.NORM_PRIORITY - 1);
+            return thread;
+        });
+    }
+
     private record Snap(SortSnapshot snapshot, List<ItemStack> items, List<BlockPos> positions, List<Long> keys) {
         int indexOf(long key) {
             return keys.indexOf(key);
@@ -477,6 +514,9 @@ public final class GolemSorter {
         /** Every inventory this sort moved items into (every one, for a sort asked for), to tidy within once done. */
         final Set<Long> touched = new HashSet<>();
         boolean working, claimsLoaded, finishPending, contentsChanged;
+        /** A big network's round being planned on the planner thread, to apply once it is done. */
+        @Nullable
+        Pending pending;
         /** Bumped whenever something in the network's storage is seen to change, for the network screen. */
         int contentsVersion;
         /** A snapshot ranked shared pins while a filter was still being counted: sort again once it is. */
@@ -582,8 +622,12 @@ public final class GolemSorter {
                     triggers.stopCascade();
                     finishPending = false;
                     finish(level, net, team);
+                } else if (pending != null) {
+                    applyPending(level, networks, net, team, now);
                 } else {
+                    long start = System.nanoTime();
                     round(level, networks, net, team, now);
+                    LONGEST_ROUND.accumulateAndGet(System.nanoTime() - start, Math::max);
                 }
             }
             if (!queue.isEmpty()) {
@@ -768,7 +812,9 @@ public final class GolemSorter {
                 return;
             }
             cache.trim();
+            long snapStart = System.nanoTime();
             Snap snap = snapshot(level, networks, net, team);
+            LONGEST_SNAPSHOT.accumulateAndGet(System.nanoTime() - snapStart, Math::max);
             Set<Integer> sources = round.full() ? null : new HashSet<>();
             Set<Integer> gather = new HashSet<>();
             for (int i = 0; i < snap.keys.size(); i++) {
@@ -787,9 +833,52 @@ public final class GolemSorter {
             Planner.Settings settings = new Planner.Settings(AACommonConfig.GOLEM_MAJORITY_TOLERANCE.get(),
                     AACommonConfig.GOLEM_MIN_GROUP_FILL.get(), AACommonConfig.GOLEM_BULK_MIN_STACKS.get());
             boolean wholeAsked = sources == null;
-            // a chest now for something else means the layout has shifted: the whole network is sorted to it
-            Planner.Round planned = Planner.planRound(snap.snapshot, net.mode().sort(),
-                    new Planner.Focus(sources, gather), settings, true);
+            Planner.Focus focus = new Planner.Focus(sources, gather);
+            SortMode mode = net.mode().sort();
+            int slots = 0;
+            for (SortSnapshot.Inv inv : snap.snapshot.invs()) {
+                slots += inv.size();
+            }
+            if (slots > PLAN_HERE_SLOTS) {
+                // a big network's plan can take tens of milliseconds: worked out on the planner thread from the
+                // snapshot (which nothing changes once taken), and applied on a later tick (see applyPending)
+                SortTriggers.Round asked = round;
+                pending = new Pending(CompletableFuture.supplyAsync(
+                        () -> Planner.planRound(snap.snapshot, mode, focus, settings, true), Planning.EXECUTOR),
+                        asked, snap, sources, wholeAsked);
+                status = Status.SORTING;
+                return;
+            }
+            apply(level, networks, net, team, now, round, snap, sources, wholeAsked,
+                    Planner.planRound(snap.snapshot, mode, focus, settings, true));
+        }
+
+        /** Applies a plan finished on the planner thread, once it is; false while it is still being worked out. */
+        private boolean applyPending(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net,
+                                     List<GravititeGolem> team, long now) {
+            Pending waiting = pending;
+            if (!waiting.plan().isDone()) {
+                status = Status.SORTING;
+                return false;
+            }
+            pending = null;
+            Planner.Round planned;
+            try {
+                planned = waiting.plan().join();
+            } catch (RuntimeException failed) {
+                AlteredAether.LOGGER.warn("A golem network's sort plan failed; it will be planned again", failed);
+                triggers.requestFullSort(now, delay());
+                return true;
+            }
+            apply(level, networks, net, team, now, waiting.round(), waiting.snap(), waiting.sources(),
+                    waiting.wholeAsked(), planned);
+            return true;
+        }
+
+        /** Takes on a round's plan: its claims, stuck chests and chains, and the moves for the golems to fly. */
+        private void apply(ServerLevel level, GolemNetworks networks, GolemNetworks.Net net, List<GravititeGolem> team,
+                           long now, SortTriggers.Round round, Snap snap, @Nullable Set<Integer> sources,
+                           boolean wholeAsked, Planner.Round planned) {
             Planner.Plan plan = planned.plan();
             if (sources != null && planned.escalated()) {
                 sources = null;

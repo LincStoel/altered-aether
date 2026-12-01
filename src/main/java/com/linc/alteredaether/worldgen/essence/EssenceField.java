@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.essence;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import net.minecraft.resources.ResourceKey;
@@ -107,7 +108,7 @@ public final class EssenceField {
     private Site find(int cx, int cz) {
         RandomSource random = new XoroshiroRandomSource(BasinField.mix(seed ^ SALT)
                 ^ BasinField.mix(cx * 0x9E3779B97F4A7C15L + cz));
-        if (random.nextDouble() >= AACommonConfig.CHANNEL_CHANCE.get()) {
+        if (random.nextDouble() >= WorldgenConfig.get(AACommonConfig.CHANNEL_CHANCE)) {
             return null;
         }
         int midX = cx * CELL + CELL / 2, midZ = cz * CELL + CELL / 2;

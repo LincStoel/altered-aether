@@ -37,7 +37,7 @@ switch in the config's `[compat]` section is on).
 
 **Atolls.** High among the Highlands' islets, rings of land float round sunlit lagoons, each on an islet of its own: quicksoil beaches, branching coral reefs, glowstone thickets, kelp, tropical fish and glow squid. Their grass and trees are those of the biome below.
 
-**Rivers.** Now and then a river rises at a spring in the Aether Plateau or a Flower Bowl and winds away both ways, stepping down in short falls. Each end spills over an island's edge, runs into a lake, or widens into a pool short of a giant tree or landmark. Mud and grass shores, holystone and sylicite boulders, seagrass, kelp, lily pads and tropical fish; in the cold its still reaches freeze over.
+**Rivers.** Now and then a river rises at a spring in the Aether Plateau, a Flower Bowl or a Skyroot Meadow and winds away both ways, stepping down in short falls. Each end spills over an island's edge, runs into a lake, or widens into a pool short of a giant tree or landmark. Mud and grass shores, holystone and sylicite boulders, seagrass, kelp, lily pads and tropical fish; in the cold its still reaches freeze over.
 
 **Creeks.** Here and there among the Highlands an islet holds a small pond, and a stream winds from it to the islet's edge and pours off into the sky. Some ponds have a fountain: a thin spout of water standing over the middle.
 
@@ -140,7 +140,9 @@ Energy under another name: other mods' cables and machines connect to these bloc
 - **Squall Insulator and Generator.** A bowl of aerogel on a skyroot base and rim. Catch a squall in it, either by
   standing on or beside it until the squall's own bolt lands there, or by wearing a squall down until it sinks,
   spent, and using the bowl on it. The Squall Generator that makes burns ambrosium (a shard lasts as long as coal) or
-  takes Æ on any side but its front, and while running:
+  takes Æ on any side but its front. Like a blaze burner it holds no fuel: shards go straight into the fire one at a
+  time, by hand, hopper or funnel, while it has under about 8 minutes of burning left, and once lit it burns until it
+  runs out. While running:
   - every second shocks what its open top faces, up to two blocks out, or up to eight to a lightning rod in line with
     it (the rod is powered as if struck): mobs along the arc are hurt and thrown back, copper where it ends loses a
     stage of oxidation, the block in front gets a redstone pulse, and dropped items are flash blasted: anything a blast
@@ -177,12 +179,13 @@ pointed toward the nearest one within 256 blocks.
   a quarter either way over about 20 minutes.
 - **Charging.** Æ leaves only in Aether Jars. An **Essence Plinth** set right below the orb (up to six down) holds items
   as a Create depot does: jars on it are filled one at a time and set aside full. Any jar with a lightning rod on top,
-  within six blocks of the orb and up to six below it, charges too, each at the full rate.
+  within six blocks of the orb and up to six below it, charges too. The flow is shared evenly among the plinth and the
+  rods; a large jar takes a share for each rod on its top, as that many single jars would.
 - **Infusion.** Other things on the plinth are infused, the stronger the source the faster: holystone into celezite
-  (2,000 Æ), a glass bottle into a **Quintessence Phial** (100,000 Æ). Datapacks can add their own `essence_infusion`
+  (250 Æ), a glass bottle into a **Quintessence Phial** (100,000 Æ). Datapacks can add their own `essence_infusion`
   recipes.
-- **Blessings.** Inside the circle players heal (a heart every 5 s at a Channel, 2.5 s at a Wellspring), what they hold
-  is slowly mended, and crops and saplings grow faster. A Quintessence Phial carries the blessing away for 3 minutes,
+- **Blessings.** Inside the circle players heal (a heart every 5 s at a Channel, 2.5 s at a Wellspring) and what they
+  hold is slowly mended. A Quintessence Phial carries the blessing away for 3 minutes,
   twice as strong if a Wellspring made it.
 - **Liquid Quintessence.** The first fill needs a pure receptacle: a plinth fills a Skyroot bucket (400,000 Æ), as it
   fills glass bottles. After that any container will do: four phials pour into any empty bucket or bucket-sized tank
@@ -194,8 +197,9 @@ pointed toward the nearest one within 256 blocks.
 - Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow. All the
   numbers are in the `[essence]` config section.
 
-**Ambrosium campfire**: a campfire of skyroot and ambrosium that burns in the Aether. Aether: Beyond Parity's
-campfire is replaced by it when that mod is installed.
+**Ambrosium campfire**: a campfire of skyroot and ambrosium that burns in the Aether. Use a lit one in the Aether to
+set your respawn point there; you wake beside it. Put it out or break it and the respawn point is lost, like a broken
+bed. Aether: Beyond Parity's campfire is replaced by it when that mod is installed.
 
 **Gleam vines**: cave vines in Aether colours that hang from the giants' bows and canopies, lit by gleamberries. Hung from leaves, they take on those leaves' colour (client config `gleam_vine_leaf_tint`).
 The berries are eaten like glow berries, foxes pick them and bees grow the vines.
@@ -343,7 +347,9 @@ on cold aerclouds.
 
 ## Configuration
 
-`config/altered_aether-common.toml`. Every value is commented with its default and range.
+`config/altered_aether-common.toml`. Every value is commented with its default and range. World generation settings
+take effect after a restart, in chunks generated from then on; editing them while a world is running changes nothing
+until then, so what is already generated and what comes next always agree.
 
 - `[region]`: the region's weight and each biome on or off.
 - `[terrain]`: landform strengths, rift fracture size and drift, dune height and wind, atoll size,
@@ -360,7 +366,7 @@ on cold aerclouds.
 - `[spawns]`: per added mob: on or off, `aether_exclusive`, weight, group size and spawn cost.
 - `[climate]`: the biome temperature fix.
 - `[storms]`: everything about the Tempest storms.
-- `[gravitite_golem]`: reach, golems per network, links per golem, how many slots a network reads, flight time,
+- `[gravitite_golem]`: reach, links per golem, how many slots a network reads, flight time,
   items in the air at once, how often storage is checked, the push when struck, healing and how far a golem can be
   sent; for tidy mode, the share of a chest a family must fill to get its own (`min_group_fill`), the fewest stacks
   worth a drawer (`bulk_min_stacks`) and which mods count as the Aether (`aether_namespaces`).
@@ -373,6 +379,11 @@ on cold aerclouds.
 - `[compat]`: one switch per optional mod, the Beyond Parity campfire swap, and `disable_overworld_archwood`.
 - `[fixes]`: `defer_stuck_unloads`, the fix for chunks that stop loading after a long teleport or a change of
   dimension until you relog.
+
+`serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
+server on, which the server sends to everyone who joins. Golems per network, the Static Boots' fall, jump and
+knockback, and the Dowsing Rod's reach. A value set for these in the common config before they moved there carries
+over into a new world's file.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long
@@ -407,6 +418,15 @@ loads it, but the released jar is built from `src/main` alone, and `.\gradlew bu
 - `.\gradlew runGameTestServer` runs the GameTests on a headless server and exits with the number that failed.
 - GitHub Actions (`.github/workflows/build.yml`) builds and runs the unit tests, checks `runData` leaves
   `src/generated` unchanged, and runs the GameTests twice: with no optional mods, and with Deep Aether and Lithium.
+
+Before a release, after any change of Minecraft or NeoForge version:
+
+- `.\gradlew runServer -PaaUnload=6,auto,3,2` checks the stuck-chunk-unload fix (`fixes.defer_stuck_unloads`). It
+  runs six rounds of loading fresh ground, dropping it while it still generates and loading more elsewhere (Aether to
+  Aether, Aether to Overworld, Overworld to Aether), as a long teleport or a portal does; `UNLOAD` lines should show
+  no stalled round, and the server should shut down cleanly instead of hanging at "Saving worlds". The fix
+  wraps a call inside a vanilla lambda found by name and is allowed to match nothing, so a game that renamed it would
+  only show here (with the fix off, most rounds stall).
 
 Worldgen tools, all on the dev server:
 

@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,7 +55,9 @@ import java.util.Optional;
  *
  * <p>It runs on ambrosium, a shard keeping it going as long as a lump of coal keeps a furnace (the Aether gives them the
  * same burn time), or else on FE, {@code generator_fe_cost} a tick, taken in on any side but its front and back. Like a
- * blaze burner, once lit it burns whether or not anything uses it. While running it
+ * blaze burner, once lit it burns whether or not anything uses it, and it holds no stack of fuel: it takes ambrosium
+ * (and storm aerclouds) one at a time, straight into its fire, while what is burning is under {@link #MAX_BURN} ticks,
+ * so a hopper or funnel can't load more into it than that. While running it
  * <ul>
  * <li>counts as heated for a Create basin above it, or superheated while a storm or sterling aercloud fed to it lasts;</li>
  * <li>every {@code generator_zap_interval} ticks shocks what it faces, {@link #REACH} blocks out through open space, or
@@ -79,9 +82,15 @@ public final class SquallGeneratorCore {
     public static final int REACH = 2;
     /** How far it reaches to a lightning rod in line with the generator's face. */
     public static final int ROD_REACH = 8;
+    /** The most burn time (and superheat) it takes on, as a blaze burner's heat capacity. */
+    public static final int MAX_BURN = 10_000;
 
     private final BlockEntity owner;
     private int burnTime, burnTotal, superheat, zapTimer, pulse, energy;
+    /**
+     * Fuel and clouds a generator held before it fed them one at a time, from older saves: they burn first, and can be
+     * taken out, but nothing more is put here.
+     */
     private final ItemStackHandler items = new ItemStackHandler(2) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -91,6 +100,38 @@ public final class SquallGeneratorCore {
         @Override
         protected void onContentsChanged(int slot) {
             owner.setChanged();
+        }
+    };
+    /** What hoppers, funnels and the like see: anything put in goes straight into the fire, one at a time. */
+    private final IItemHandler intake = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return items.getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return items.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return take(stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return items.extractItem(slot, amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return isFuel(stack) || isSuperheater(stack);
         }
     };
     private final IEnergyStorage energyPort = new IEnergyStorage() {
@@ -146,8 +187,9 @@ public final class SquallGeneratorCore {
         return Math.max(1, AACommonConfig.GENERATOR_FE_COST.get() * BUFFER_TICKS);
     }
 
-    public ItemStackHandler items() {
-        return items;
+    /** Its item face: takes fuel and clouds one at a time into the fire, and gives back any an older save held. */
+    public IItemHandler items() {
+        return intake;
     }
 
     /** Its energy face on {@code side}: every side but the front, where it shocks. */
@@ -168,10 +210,42 @@ public final class SquallGeneratorCore {
         return energy;
     }
 
-    /** Puts {@code stack} (or what of it fits) in, as if from a hopper; returns what is left. */
+    /** Feeds one of {@code stack} into the fire, as if from a hopper or by hand; returns what is left. */
     public ItemStack insert(ItemStack stack) {
-        int slot = isFuel(stack) ? FUEL_SLOT : isSuperheater(stack) ? SUPERHEAT_SLOT : -1;
-        return slot < 0 ? stack : items.insertItem(slot, stack, false);
+        return take(stack, false);
+    }
+
+    /**
+     * Burns one item of {@code stack} at once if there is room for it under {@link #MAX_BURN}: ambrosium adds its burn
+     * time, a cloud a spell of superheat. Returns the rest of the stack, or all of it if there is no room.
+     */
+    private ItemStack take(ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) {
+            return stack;
+        }
+        if (isFuel(stack)) {
+            int time = stack.getBurnTime(RecipeType.SMELTING);
+            if (burnTime + time > MAX_BURN) {
+                return stack;
+            }
+            if (!simulate) {
+                burnTime += time;
+                burnTotal = Math.max(burnTotal, burnTime);
+                owner.setChanged();
+            }
+        } else if (isSuperheater(stack)) {
+            int time = AACommonConfig.GENERATOR_SUPERHEAT_TICKS.get();
+            if (superheat + time > Math.max(MAX_BURN, time)) {
+                return stack;
+            }
+            if (!simulate) {
+                superheat += time;
+                owner.setChanged();
+            }
+        } else {
+            return stack;
+        }
+        return stack.copyWithCount(stack.getCount() - 1);
     }
 
     public void tick(ServerLevel level, BlockPos pos, BlockState state) {
@@ -192,7 +266,10 @@ public final class SquallGeneratorCore {
                 zap(level, pos, facing);
                 state = level.getBlockState(pos);
             }
-            owner.setChanged();
+            // saved, but nothing reads a comparator off it: skip setChanged's neighbour updates every tick
+            if (owner.getLevel() != null) {
+                owner.getLevel().blockEntityChanged(owner.getBlockPos());
+            }
         } else {
             zapTimer = 0;
         }
@@ -322,14 +399,9 @@ public final class SquallGeneratorCore {
         return out;
     }
 
-    /** Sparks along the line from {@code from} to {@code to}, and a crackle. */
+    /** Sparks along the line from {@code from} to {@code to} (one packet, drawn by each client), and a crackle. */
     public static void arc(ServerLevel level, Vec3 from, Vec3 to) {
-        int steps = Math.max(6, (int) Math.ceil(from.distanceTo(to) * 4));
-        Vec3 step = to.subtract(from).scale(1.0 / steps);
-        for (int i = 1; i <= steps; i++) {
-            Vec3 at = from.add(step.scale(i));
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0.02);
-        }
+        ArcPayload.send(level, from, to);
         level.playSound(null, to.x, to.y, to.z, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.5F,
                 1.7F + level.random.nextFloat() * 0.3F);
     }

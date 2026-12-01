@@ -14,16 +14,16 @@
  */
 package com.linc.alteredaether.essence;
 
-import com.linc.alteredaether.AATags;
+import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.advancement.AAAdvancements;
 import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.electric.AetherJarBlock;
 import com.linc.alteredaether.electric.AetherJarBlockEntity;
 import com.linc.alteredaether.electric.AetherJarItem;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -51,14 +51,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * An essence source at work. Every second it looks for its circle: a capstone at each of the eight compass points,
  * level with the orb and in plain sight of it (3 to 6 blocks out on the cardinals, 2 to 4 each way on the diagonals);
- * a gemmed capstone catches an eighth of the flow only while the one opposite it holds the same gem and stands just as far out ({@link #capture}). Below it, up to six blocks down, it looks for
- * an essence plinth, and around it, within six blocks and up to six down, for Aether Jars with a lightning rod on top.
- * Every half second it pours its flow, times the capture, into the plinth and into every one of those jars alike, and
- * blesses the circle: it heals players, mends what they hold, and quickens crops and saplings.
+ * a gemmed capstone catches an eighth of the flow only while the one opposite it holds the same gem and stands just as
+ * far out ({@link #capture}). Below it, up to six blocks down, it looks for an essence plinth, and around it, within
+ * six blocks and up to six down, for Aether Jars with a lightning rod on top. Every half second it shares its flow,
+ * times the capture, among the plinth and those rods alike (a large jar takes a share for each rod on it, as that many
+ * jars would), and blesses the circle: it heals players and mends what they hold.
  *
  * <p>The flow is the source's own ({@link EssenceKind#flow}, by a grade rolled once) swelling and ebbing slowly over a
  * long breath. Players near it are sent the circle (which capstones, the plinth, the jars charging), from which their
@@ -77,7 +79,7 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     public static final int HEADROOM = 3;
     /** The most charging jars told to players, for the flows to their rods. */
     private static final int SHOWN_JARS = 16;
-    private static final int CIRCLE_SCAN = 20, JAR_SCAN = 40, POUR = 10, QUICKEN_SCAN = 100;
+    private static final int CIRCLE_SCAN = 20, JAR_SCAN = 40, POUR = 10;
 
     /** In [0, 1), or below 0 until rolled. */
     private double grade = -1;
@@ -88,13 +90,15 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     /** Of {@link #gems}, the capstones whose opposite holds the same gem the same distance out: the ones that work. */
     private int paired;
     private final BlockPos[] capstones = new BlockPos[8];
+    /** Per compass point, as last scanned (server only): how far out the capstone stands, and its gem's item. */
+    private final int[] reaches = new int[8];
+    private final Item[] held = new Item[8];
     @Nullable
     private BlockPos plinth;
     private boolean plinthActive;
     private final List<BlockPos> jars = new ArrayList<>();
     private final List<BlockPos> charging = new ArrayList<>();
-    private final LongArrayList quickened = new LongArrayList();
-    private double owed, regenOwed, repairOwed, growthOwed;
+    private double owed, regenOwed, repairOwed;
     @Nullable
     private CompoundTag lastSent;
 
@@ -169,7 +173,27 @@ public class EssenceOrbBlockEntity extends BlockEntity {
 
     /** FE per tick a full circle draws at {@code time}. */
     public double flow(long time) {
-        return (Double.isNaN(fixedFlow) ? kind().flow(grade()) : fixedFlow) * (1 + AACommonConfig.ESSENCE_BREATH.get() * breath(time));
+        return baseFlow() * (1 + AACommonConfig.ESSENCE_BREATH.get() * breath(time));
+    }
+
+    /** FE per tick the circle draws now: the flow at {@code time} times the share its capstones catch. */
+    public double drawn(long time) {
+        return flow(time) * capture();
+    }
+
+    /** The most FE per tick this source can give: a full circle at the top of its breath. */
+    public double peakFlow() {
+        return baseFlow() * (1 + AACommonConfig.ESSENCE_BREATH.get());
+    }
+
+    private double baseFlow() {
+        return Double.isNaN(fixedFlow) ? kind().flow(grade()) : fixedFlow;
+    }
+
+    /** "Flow: now/most Æ/t", for Jade and the dowsing rod. */
+    public static Component flowReadout(double now, double most) {
+        return Component.translatable("jade." + AlteredAether.MOD_ID + ".essence.flow",
+                String.format(Locale.ROOT, "%.1f", now), String.format(Locale.ROOT, "%.1f", most));
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, EssenceOrbBlockEntity orb) {
@@ -187,18 +211,18 @@ public class EssenceOrbBlockEntity extends BlockEntity {
             setGrade(roll.nextDouble());
         }
         long time = level.getGameTime() + (Mth.getSeed(pos) & 0x3FF);
+        // every scan falls on a pour tick (their intervals are multiples of POUR), so the circle can only change then:
+        // that is when it is worth asking whether players need it again
+        if (time % POUR != 0) {
+            return;
+        }
         if (time % CIRCLE_SCAN == 0) {
             scanCircle(level, pos);
         }
         if (time % JAR_SCAN == 0) {
             scanJars(level, pos);
         }
-        if (time % QUICKEN_SCAN == 0) {
-            scanQuickened(level, pos);
-        }
-        if (time % POUR == 0) {
-            pour(level, pos, level.getGameTime());
-        }
+        pour(level, pos, level.getGameTime());
         sync(level);
     }
 
@@ -230,9 +254,12 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     /** Finds the capstones and the plinth. */
     private void scanCircle(ServerLevel level, BlockPos pos) {
         int before = paired;
+        BlockPos[] was = capstones.clone();
         gems = 0;
-        Item[] set = new Item[8];
-        int[] reach = new int[8];
+        Item[] set = held;
+        int[] reach = reaches;
+        java.util.Arrays.fill(set, null);
+        java.util.Arrays.fill(reach, 0);
         Vec3 centre = Vec3.atCenterOf(pos);
         for (int point = 0; point < 8; point++) {
             capstones[point] = null;
@@ -261,6 +288,14 @@ public class EssenceOrbBlockEntity extends BlockEntity {
             int opposite = point + 4;
             if (set[point] != null && set[point] == set[opposite] && reach[point] == reach[opposite]) {
                 paired |= 1 << point | 1 << opposite;
+            }
+        }
+        for (int point = 0; point < 8; point++) {
+            if (was[point] != null && !was[point].equals(capstones[point])) {
+                markMatched(level, was[point], false);
+            }
+            if (capstones[point] != null) {
+                markMatched(level, capstones[point], (paired >> point & 1) == 1);
             }
         }
         if (paired == 0xFF && before != 0xFF) {
@@ -317,6 +352,81 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         }
     }
 
+    /** Sets a capstone's glow, if it is still a capstone and the glow changes. */
+    private static void markMatched(ServerLevel level, BlockPos at, boolean matched) {
+        BlockState state = level.getBlockState(at);
+        if (state.getBlock() instanceof EssenceCapstoneBlock && state.getValue(EssenceCapstoneBlock.MATCHED) != matched) {
+            level.setBlock(at, state.setValue(EssenceCapstoneBlock.MATCHED, matched), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Looks at the circle again now (a gem was just set), and tells players near it. */
+    public void rescan(ServerLevel level) {
+        scanCircle(level, worldPosition);
+        sync(level);
+    }
+
+    /** The essence orb whose circle a capstone at {@code capstone} could belong to: level with it, within reach. */
+    @Nullable
+    public static EssenceOrbBlockEntity near(Level level, BlockPos capstone) {
+        int reach = Math.max(CARDINAL_MAX, DIAGONAL_MAX);
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                BlockPos at = capstone.offset(dx, 0, dz);
+                if ((dx != 0 || dz != 0) && level.isLoaded(at)
+                        && level.getBlockEntity(at) instanceof EssenceOrbBlockEntity orb) {
+                    return orb;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Why a capstone does or doesn't work in this circle, as last scanned. */
+    public enum CapstoneStatus {
+        MATCHED, NO_GEM, NOT_IN_CIRCLE, NO_PARTNER, PARTNER_EMPTY, OTHER_GEM, OTHER_DISTANCE;
+
+        /** Whether a gem just set here found no match. */
+        public boolean dud() {
+            return this != MATCHED && this != NO_GEM;
+        }
+    }
+
+    /** The capstone at {@code capstone}: its status, and for a mismatch the partner opposite. */
+    public record Capstone(CapstoneStatus status, int point, int reach, int partnerReach, @Nullable Item partnerGem) {
+        public boolean dud() {
+            return status.dud();
+        }
+    }
+
+    public Capstone status(BlockPos capstone) {
+        int point = -1;
+        for (int i = 0; i < 8; i++) {
+            if (capstone.equals(capstones[i])) {
+                point = i;
+            }
+        }
+        if (point < 0) {
+            return new Capstone(CapstoneStatus.NOT_IN_CIRCLE, -1, 0, 0, null);
+        }
+        int opposite = (point + 4) % 8;
+        CapstoneStatus status;
+        if ((paired >> point & 1) == 1) {
+            status = CapstoneStatus.MATCHED;
+        } else if (held[point] == null) {
+            status = CapstoneStatus.NO_GEM;
+        } else if (capstones[opposite] == null) {
+            status = CapstoneStatus.NO_PARTNER;
+        } else if (held[opposite] == null) {
+            status = CapstoneStatus.PARTNER_EMPTY;
+        } else if (reaches[opposite] != reaches[point]) {
+            status = CapstoneStatus.OTHER_DISTANCE;
+        } else {
+            status = CapstoneStatus.OTHER_GEM;
+        }
+        return new Capstone(status, point, reaches[point], reaches[opposite], held[opposite]);
+    }
+
     /** Whether {@code at} is within the jars' and blessings' reach: six out, and from six down to level. */
     public static boolean inReach(BlockPos orb, BlockPos at) {
         int dy = at.getY() - orb.getY();
@@ -324,30 +434,10 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         return dy <= 0 && dy >= -DEPTH && dx * dx + dz * dz <= RADIUS * RADIUS;
     }
 
-    /** Lists the crops and saplings in the circle, for the quickening. */
-    private void scanQuickened(ServerLevel level, BlockPos pos) {
-        quickened.clear();
-        if (gems == 0) {
-            return;
-        }
-        int reach = Mth.floor(RADIUS);
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int dx = -reach; dx <= reach; dx++) {
-            for (int dz = -reach; dz <= reach; dz++) {
-                if (dx * dx + dz * dz > RADIUS * RADIUS) {
-                    continue;
-                }
-                for (int dy = -DEPTH; dy <= HEADROOM; dy++) {
-                    at.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
-                    if (level.getBlockState(at).is(AATags.ESSENCE_QUICKENED)) {
-                        quickened.add(at.asLong());
-                    }
-                }
-            }
-        }
-    }
-
-    /** Pours half a second's flow into the plinth and the jars, and blesses the circle. */
+    /**
+     * Shares half a second's flow among the rods charging jars and the plinth. A share a full jar can't take goes to
+     * the others; flow nothing can take is lost.
+     */
     private void pour(ServerLevel level, BlockPos pos, long time) {
         charging.clear();
         boolean active = false;
@@ -357,14 +447,23 @@ public class EssenceOrbBlockEntity extends BlockEntity {
             int give = (int) owed;
             owed -= give;
             if (give > 0) {
+                List<AetherJarBlockEntity> rods = new ArrayList<>(jars.size());
                 for (BlockPos at : jars) {
-                    if (level.getBlockEntity(at) instanceof AetherJarBlockEntity jar && jar.charge(give) > 0) {
-                        charging.add(at);
+                    if (level.getBlockEntity(at) instanceof AetherJarBlockEntity jar) {
+                        rods.add(jar);
                     }
                 }
-                if (plinth != null && level.getBlockEntity(plinth) instanceof EssencePlinthBlockEntity entity) {
-                    active = entity.feed(give, kind());
+                EssencePlinthBlockEntity onPlinth = plinth != null
+                        && level.getBlockEntity(plinth) instanceof EssencePlinthBlockEntity entity ? entity : null;
+                int[] took = new int[rods.size() + 1];
+                // the odd FE that doesn't divide evenly waits for the next pour (at most one per rod)
+                owed += share(give, rods, onPlinth, kind(), took);
+                for (int i = 0; i < rods.size(); i++) {
+                    if (took[i] > 0) {
+                        charging.add(rods.get(i).getBlockPos());
+                    }
                 }
+                active = took[rods.size()] > 0;
             }
             bless(level, pos, capture);
         } else {
@@ -373,15 +472,58 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         plinthActive = active;
     }
 
+    /**
+     * Shares {@code give} FE evenly among the rods and the plinth, over a few rounds: what one can't take (a full jar,
+     * an empty plinth) is shared again among those that took all they were offered. {@code took} gets what each took,
+     * the plinth last. Every share is the same whole number of FE; returns what is left over from dividing it out, for
+     * the next pour, so that no rod is favoured.
+     */
+    static int share(int give, List<AetherJarBlockEntity> rods, @Nullable EssencePlinthBlockEntity plinth,
+                     EssenceKind kind, int[] took) {
+        int sinks = rods.size() + (plinth != null ? 1 : 0);
+        boolean[] full = new boolean[rods.size() + 1];
+        full[rods.size()] = plinth == null;
+        int left = give;
+        int remainder = 0;
+        for (int round = 0; round < 3 && sinks > 0; round++) {
+            int each = left / sinks;
+            remainder = left - each * sinks;
+            left -= remainder;
+            if (each == 0) {
+                break;
+            }
+            int open = 0;
+            for (int i = 0; i <= rods.size(); i++) {
+                if (full[i]) {
+                    continue;
+                }
+                int in = i < rods.size() ? rods.get(i).charge(each) : plinth.feed(each, kind);
+                took[i] += in;
+                left -= in;
+                if (in < each) {
+                    full[i] = true;
+                } else {
+                    open++;
+                }
+            }
+            if (left <= 0) {
+                break;
+            }
+            // what the full ones turned away goes round again among the rest, with this round's remainder
+            left += remainder;
+            remainder = 0;
+            sinks = open;
+        }
+        return remainder;
+    }
+
     private void bless(ServerLevel level, BlockPos pos, double capture) {
         EssenceKind kind = kind();
         regenOwed += POUR * capture / kind.regenTicks();
         repairOwed += POUR * capture / AACommonConfig.ESSENCE_REPAIR_TICKS.get();
-        growthOwed += capture * kind.growthTicks() * POUR / 20.0;
-        int heals = (int) regenOwed, mends = (int) repairOwed, quickens = (int) growthOwed;
+        int heals = (int) regenOwed, mends = (int) repairOwed;
         regenOwed -= heals;
         repairOwed -= mends;
-        growthOwed -= quickens;
         if (heals > 0 || mends > 0) {
             AABB box = new AABB(pos.getX() - RADIUS + 0.5, pos.getY() - DEPTH, pos.getZ() - RADIUS + 0.5,
                     pos.getX() + RADIUS + 0.5, pos.getY() + HEADROOM + 1, pos.getZ() + RADIUS + 0.5);
@@ -395,15 +537,6 @@ public class EssenceOrbBlockEntity extends BlockEntity {
                 }
                 if (mends > 0) {
                     mend(player, mends);
-                }
-            }
-        }
-        if (quickens > 0 && !quickened.isEmpty()) {
-            for (int i = 0; i < quickens; i++) {
-                BlockPos at = BlockPos.of(quickened.getLong(level.random.nextInt(quickened.size())));
-                BlockState state = level.getBlockState(at);
-                if (state.is(AATags.ESSENCE_QUICKENED) && state.isRandomlyTicking()) {
-                    state.randomTick(level, at, level.random);
                 }
             }
         }

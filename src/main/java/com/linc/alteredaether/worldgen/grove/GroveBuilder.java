@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.grove;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import com.linc.alteredaether.worldgen.AABiomes;
 import com.linc.alteredaether.worldgen.grove.shape.Carve;
@@ -137,7 +138,7 @@ public final class GroveBuilder {
      * after every giant in the chunk is built, so no later canopy grows round them.
      */
     public static void hangVines(WorldGenLevel level, int minX, int minZ, int maxX, int maxZ, Giant giant) {
-        double chance = GLEAM_VINE * AACommonConfig.GLEAM_VINES.get();
+        double chance = GLEAM_VINE * WorldgenConfig.get(AACommonConfig.GLEAM_VINES);
         if (chance <= 0 || giant.leaves().isEmpty()) {
             return;
         }

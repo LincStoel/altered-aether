@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "#minecraft:crops",
-    "#minecraft:saplings",
-    "aether:berry_bush_stem"
-  ]
-}

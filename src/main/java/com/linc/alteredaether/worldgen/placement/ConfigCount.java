@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.placement;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -50,7 +51,7 @@ public class ConfigCount extends PlacementModifier {
     private double multiplier() {
         ModConfigSpec.DoubleValue value = key.equals("waterfall_frequency")
                 ? AACommonConfig.WATERFALL_FREQUENCY : AACommonConfig.FEATURE_DENSITY.get(key);
-        return value == null ? 1 : value.get();
+        return value == null ? 1 : WorldgenConfig.get(value);
     }
 
     @Override

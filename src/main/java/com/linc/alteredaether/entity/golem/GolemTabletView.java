@@ -182,7 +182,7 @@ public final class GolemTabletView {
         if (GolemStorage.inUse(level, pos)) {
             flags |= IN_USE;
         }
-        if (!GolemStorage.pins(level, pos).isEmpty()) {
+        if (!GolemStorage.pinsForView(level, pos).isEmpty()) {
             flags |= STRICT;
         }
         if (!net.reaches(pos) || GolemSorter.cutOffKey(level, net.id, key) || GolemAccess.encased(level, pos)) {

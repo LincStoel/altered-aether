@@ -34,7 +34,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * A golem tablet's screen's menu: no slots. On the server it follows the network's priority list and storage and sends
@@ -50,14 +49,29 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
     private static final int SEND_INTERVAL = 10;
     /** Ticks between top-ups of the picks' glow while the screen is open. */
     private static final int KEEP_ALIVE = 20;
+    /** Ticks after which the list is sent again anyway, so marks that change on their own (in use, stuck) catch up. */
+    private static final int REFRESH = 40;
+    /** Most reorders (and undos) a screen may send in one tick; more are dropped, and the next send sets it right. */
+    private static final int MOVES_PER_TICK = 4;
+    /** Most moves kept to undo. */
+    private static final int MAX_UNDO = 64;
 
     private final BlockPos tablet;
     private DyeColor color;
     // server
     @Nullable
     private final ServerPlayer player;
-    private long sentSignature = Long.MIN_VALUE;
-    private long sentTick = Long.MIN_VALUE;
+    @Nullable
+    private Signature sent;
+    // (not Long.MIN_VALUE: now - sentTick would overflow and look recent)
+    private long sentTick = Long.MIN_VALUE / 2;
+    /** A move changed the list: send it at the next tick, once, however many moves came in. */
+    private boolean dirty;
+    private long movesTick = Long.MIN_VALUE;
+    private int movesThisTick;
+    /** The order when the screen opened (its first send), for Revert; null until then. */
+    @Nullable
+    private List<Long> opening;
     /** This player's moves, to undo on a revert: each block, and the key it stood before (null: the bottom). */
     private final List<Undo> undo = new ArrayList<>();
     // client
@@ -68,6 +82,11 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
     private int moves;
 
     private record Undo(List<Long> block, @Nullable Long before) {
+    }
+
+    /** What the list sent last was made from; a send is due when any of it differs. */
+    private record Signature(java.util.UUID net, int contents, int priority, int version, int loaded,
+                             DyeColor color) {
     }
 
     private GolemTabletMenu(int id, BlockPos tablet, DyeColor color, @Nullable ServerPlayer player) {
@@ -191,7 +210,7 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
 
     /** Server: what the screen asked to move. */
     public void serverReorder(List<Long> block, @Nullable Long before) {
-        if (player == null || !(player.level() instanceof ServerLevel level)) {
+        if (player == null || !(player.level() instanceof ServerLevel level) || !moveAllowed(level)) {
             return;
         }
         GolemNetworks networks = GolemNetworks.get(level);
@@ -211,13 +230,19 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         }
         if (networks.reorder(net, block, before)) {
             undo.add(new Undo(List.copyOf(block), was));
+            if (undo.size() > MAX_UNDO) {
+                undo.removeFirst();
+            }
             GolemSorter.requestFullSort(level, net);
-            send(level, true);
+            dirty = true;
         }
     }
 
-    /** Server: this player's moves undone, newest first, and the network sorted back to the old order. */
-    void serverRevert() {
+    /**
+     * Server: the list put back as it was when the screen opened, and the network sorted to it. (Whatever anyone moved
+     * since goes back too: the order is the one this player saw.) Chests linked since stay where they are, above.
+     */
+    public void serverRevert() {
         if (player == null || !(player.level() instanceof ServerLevel level)) {
             return;
         }
@@ -226,19 +251,29 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         if (net == null) {
             return;
         }
-        for (int i = undo.size() - 1; i >= 0; i--) {
-            networks.reorder(net, undo.get(i).block(), undo.get(i).before());
-        }
-        if (!undo.isEmpty()) {
+        if (opening != null && (!undo.isEmpty() || !opening.equals(GolemTablets.order(level, networks, net)))) {
+            // the opening order, with anything linked since kept at the top as it is now
+            List<Long> restored = new ArrayList<>();
+            for (Long key : net.priority()) {
+                if (!opening.contains(key)) {
+                    restored.add(key);
+                }
+            }
+            for (Long key : opening) {
+                if (net.priority().contains(key)) {
+                    restored.add(key);
+                }
+            }
+            networks.setPriority(net, restored);
             undo.clear();
             GolemSorter.requestFullSort(level, net);
         }
-        send(level, true);
+        dirty = true;
     }
 
     /** Server: this player's last move undone, and the network sorted back to the order before it. */
     public void serverUndo() {
-        if (player == null || !(player.level() instanceof ServerLevel level) || undo.isEmpty()) {
+        if (player == null || !(player.level() instanceof ServerLevel level) || undo.isEmpty() || !moveAllowed(level)) {
             return;
         }
         GolemNetworks.Net net = net(level);
@@ -249,7 +284,7 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         if (GolemNetworks.get(level).reorder(net, last.block(), last.before())) {
             GolemSorter.requestFullSort(level, net);
         }
-        send(level, true);
+        dirty = true;
     }
 
     /** Server: what the screen selected (none: the selection dropped). */
@@ -299,11 +334,22 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         }
     }
 
+    /** Whether another move may come in this tick (a held key repeats, a client may send more). */
+    private boolean moveAllowed(ServerLevel level) {
+        long now = level.getGameTime();
+        if (now != movesTick) {
+            movesTick = now;
+            movesThisTick = 0;
+        }
+        return ++movesThisTick <= MOVES_PER_TICK;
+    }
+
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
         if (player != null && player.level() instanceof ServerLevel level) {
-            send(level, false);
+            send(level, dirty);
+            dirty = false;
             GolemNetworks.Net net = level.getGameTime() % KEEP_ALIVE == 0 ? net(level) : null;
             if (net != null) {
                 GolemSelections.keepAlive(player, net, level);
@@ -340,12 +386,15 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         for (BlockPos pos : net.links()) {
             loaded += level.isLoaded(pos) ? 1 : 0;
         }
-        long signature = Objects.hash(net.id, GolemSorter.contentsVersion(level, net.id), net.priorityVersion(),
+        Signature signature = new Signature(net.id, GolemSorter.contentsVersion(level, net.id), net.priorityVersion(),
                 net.version(), loaded, net.color());
-        if (!force && signature == sentSignature) {
+        if (!force && signature.equals(sent) && now - sentTick < REFRESH) {
             return;
         }
-        sentSignature = signature;
+        sent = signature;
+        if (opening == null) {
+            opening = List.copyOf(GolemTablets.order(level, GolemNetworks.get(level), net));
+        }
         sentTick = now;
         color = net.color();
         PacketDistributor.sendToPlayer(player, new GolemPayloads.TabletState(containerId, net.color(),

@@ -1,7 +1,7 @@
 {
   "variants": {
     "bottom=false,charge=0,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_0",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 180
     },
     "bottom=false,charge=0,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -257,7 +257,7 @@
       "x": 180
     },
     "bottom=false,charge=0,facing=east,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_0",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 90
     },
@@ -577,7 +577,7 @@
       "y": 90
     },
     "bottom=false,charge=0,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_0",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90
     },
     "bottom=false,charge=0,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -833,7 +833,7 @@
       "x": 90
     },
     "bottom=false,charge=0,facing=south,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_0",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 180
     },
@@ -1153,7 +1153,7 @@
       "y": 180
     },
     "bottom=false,charge=0,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_0"
+      "model": "altered_aether:block/aether_jar/large/block_empty"
     },
     "bottom=false,charge=0,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
       "model": "altered_aether:block/aether_jar/large/block_---0001_0"
@@ -1345,7 +1345,7 @@
       "model": "altered_aether:block/aether_jar/large/block_t-r1111"
     },
     "bottom=false,charge=0,facing=west,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_0",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 270
     },
@@ -1665,7 +1665,7 @@
       "y": 270
     },
     "bottom=false,charge=1,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_1",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 180
     },
     "bottom=false,charge=1,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -1921,7 +1921,7 @@
       "x": 180
     },
     "bottom=false,charge=1,facing=east,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_1",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 90
     },
@@ -2241,7 +2241,7 @@
       "y": 90
     },
     "bottom=false,charge=1,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_1",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90
     },
     "bottom=false,charge=1,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -2497,7 +2497,7 @@
       "x": 90
     },
     "bottom=false,charge=1,facing=south,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_1",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 180
     },
@@ -2817,7 +2817,7 @@
       "y": 180
     },
     "bottom=false,charge=1,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_1"
+      "model": "altered_aether:block/aether_jar/large/block_empty"
     },
     "bottom=false,charge=1,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
       "model": "altered_aether:block/aether_jar/large/block_---0001_1"
@@ -3009,7 +3009,7 @@
       "model": "altered_aether:block/aether_jar/large/block_t-r1111"
     },
     "bottom=false,charge=1,facing=west,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_1",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 270
     },
@@ -3329,7 +3329,7 @@
       "y": 270
     },
     "bottom=false,charge=2,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_2",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 180
     },
     "bottom=false,charge=2,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -3585,7 +3585,7 @@
       "x": 180
     },
     "bottom=false,charge=2,facing=east,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_2",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 90
     },
@@ -3905,7 +3905,7 @@
       "y": 90
     },
     "bottom=false,charge=2,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_2",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90
     },
     "bottom=false,charge=2,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -4161,7 +4161,7 @@
       "x": 90
     },
     "bottom=false,charge=2,facing=south,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_2",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 180
     },
@@ -4481,7 +4481,7 @@
       "y": 180
     },
     "bottom=false,charge=2,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_2"
+      "model": "altered_aether:block/aether_jar/large/block_empty"
     },
     "bottom=false,charge=2,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
       "model": "altered_aether:block/aether_jar/large/block_---0001_2"
@@ -4673,7 +4673,7 @@
       "model": "altered_aether:block/aether_jar/large/block_t-r1111"
     },
     "bottom=false,charge=2,facing=west,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_2",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 270
     },
@@ -4993,7 +4993,7 @@
       "y": 270
     },
     "bottom=false,charge=3,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_3",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 180
     },
     "bottom=false,charge=3,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -5249,7 +5249,7 @@
       "x": 180
     },
     "bottom=false,charge=3,facing=east,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_3",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 90
     },
@@ -5569,7 +5569,7 @@
       "y": 90
     },
     "bottom=false,charge=3,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_3",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90
     },
     "bottom=false,charge=3,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -5825,7 +5825,7 @@
       "x": 90
     },
     "bottom=false,charge=3,facing=south,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_3",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 180
     },
@@ -6145,7 +6145,7 @@
       "y": 180
     },
     "bottom=false,charge=3,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_3"
+      "model": "altered_aether:block/aether_jar/large/block_empty"
     },
     "bottom=false,charge=3,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
       "model": "altered_aether:block/aether_jar/large/block_---0001_3"
@@ -6337,7 +6337,7 @@
       "model": "altered_aether:block/aether_jar/large/block_t-r1111"
     },
     "bottom=false,charge=3,facing=west,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_3",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 270
     },
@@ -6657,7 +6657,7 @@
       "y": 270
     },
     "bottom=false,charge=4,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_4",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 180
     },
     "bottom=false,charge=4,facing=down,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -6913,7 +6913,7 @@
       "x": 180
     },
     "bottom=false,charge=4,facing=east,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_4",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 90
     },
@@ -7233,7 +7233,7 @@
       "y": 90
     },
     "bottom=false,charge=4,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_4",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90
     },
     "bottom=false,charge=4,facing=north,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
@@ -7489,7 +7489,7 @@
       "x": 90
     },
     "bottom=false,charge=4,facing=south,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_4",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 180
     },
@@ -7809,7 +7809,7 @@
       "y": 180
     },
     "bottom=false,charge=4,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_4"
+      "model": "altered_aether:block/aether_jar/large/block_empty"
     },
     "bottom=false,charge=4,facing=up,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=true": {
       "model": "altered_aether:block/aether_jar/large/block_---0001_4"
@@ -8001,7 +8001,7 @@
       "model": "altered_aether:block/aether_jar/large/block_t-r1111"
     },
     "bottom=false,charge=4,facing=west,rod=false,top=false,wall_north=false,wall_east=false,wall_south=false,wall_west=false": {
-      "model": "altered_aether:block/aether_jar/large/block_---0000_4",
+      "model": "altered_aether:block/aether_jar/large/block_empty",
       "x": 90,
       "y": 270
     },

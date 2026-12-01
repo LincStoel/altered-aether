@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.sea;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -54,7 +55,7 @@ public final class CloudSea {
 
     @Nullable
     public static CloudSea get(ResourceKey<Level> dimension) {
-        return AACommonConfig.CLOUD_SEA.get() ? SEAS.get(dimension) : null;
+        return WorldgenConfig.get(AACommonConfig.CLOUD_SEA) ? SEAS.get(dimension) : null;
     }
 
     /** The sheet whatever the config says, for the command and debugging. */

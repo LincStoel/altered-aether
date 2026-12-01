@@ -21,9 +21,11 @@ import com.linc.alteredaether.compat.CreatePlacards;
 import com.linc.alteredaether.compat.CreateVaults;
 import com.linc.alteredaether.compat.SupplementariesShelves;
 import com.linc.alteredaether.config.AACommonConfig;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -55,7 +57,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Which blocks a golem can link and how it may use them, and the small facts about storage the network needs: the
@@ -390,6 +394,40 @@ public final class GolemStorage {
         return pins.isEmpty() && filters.isEmpty() ? Pins.NONE : new Pins(pins, filters);
     }
 
+    /** Pins as the screens last read them, per level and block, with the tick they were read. */
+    private static final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<ViewPins>> VIEW_PINS = new HashMap<>();
+    /** How long the screens' pins are trusted: item frames and shelves change rarely, and a second late is fine. */
+    private static final int VIEW_PINS_TICKS = 20;
+
+    private record ViewPins(Pins pins, long tick) {
+    }
+
+    /**
+     * {@link #pins} for the screens (the network screen and the tablet), which rebuild their whole view up to twice a
+     * second while golems sort: read at most once a second per block, since each read queries item frames round every
+     * block of the storage. The sorter itself always reads them fresh.
+     */
+    public static Pins pinsForView(ServerLevel level, BlockPos pos) {
+        Long2ObjectOpenHashMap<ViewPins> cache = VIEW_PINS.computeIfAbsent(level.dimension(),
+                key -> new Long2ObjectOpenHashMap<>());
+        long now = level.getGameTime();
+        ViewPins cached = cache.get(pos.asLong());
+        if (cached != null && now - cached.tick() >= 0 && now - cached.tick() < VIEW_PINS_TICKS) {
+            return cached.pins();
+        }
+        if (cache.size() > 4096) {
+            cache.clear();
+        }
+        Pins pins = pins(level, pos);
+        cache.put(pos.asLong(), new ViewPins(pins, now));
+        return pins;
+    }
+
+    /** Forgets the screens' pins when the server stops. */
+    public static void clearViewPins() {
+        VIEW_PINS.clear();
+    }
+
     private static boolean create() {
         return ModList.get().isLoaded(CreateCompat.MOD) && AACommonConfig.compat(CreateCompat.MOD);
     }
@@ -440,6 +478,11 @@ public final class GolemStorage {
     public static boolean inReach(BlockPos home, BlockPos pos, int range) {
         double dx = pos.getX() - home.getX(), dz = pos.getZ() - home.getZ();
         return dx * dx + dz * dz <= (double) range * range && Math.abs(pos.getY() - home.getY()) <= range / 2.0 + 1;
+    }
+
+    /** Create's change count for {@code handler} (a vault's), or -1 if it keeps none; see CreateVaults.version. */
+    public static long version(IItemHandler handler) {
+        return create() ? CreateVaults.version(handler) : -1;
     }
 
     /** A hash of what the inventory holds, to notice changes. */

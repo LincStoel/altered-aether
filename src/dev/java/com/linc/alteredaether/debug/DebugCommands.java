@@ -679,7 +679,7 @@ public final class DebugCommands {
                     for (int cx = ox - r; cx <= ox + r && found == null; cx++) {
                         for (int cz = oz - r; cz <= oz + r && found == null; cz++) {
                             if (Math.max(Math.abs(cx - ox), Math.abs(cz - oz)) == r) {
-                                found = field.riverInCell(cx, cz).orElse(null);
+                                found = field.riversInCell(cx, cz).stream().findFirst().orElse(null);
                             }
                         }
                     }
@@ -1144,7 +1144,12 @@ public final class DebugCommands {
                     } else if (column.wet) {
                         var bedState = level.getBlockState(pos.set(x, column.bed, z));
                         if (bedState.isAir() || !bedState.getFluidState().isEmpty()) {
-                            noBed++;
+                            if (noBed++ < 6) {
+                                AlteredAether.LOGGER.info("River column without a bed at {} {} {}: {}, below {}, "
+                                                + "level {}, pool {}, still {}", x, column.bed, z, bedState,
+                                        level.getBlockState(pos.set(x, column.bed - 1, z)), column.level,
+                                        column.pool, column.still);
+                            }
                         }
                         var top = level.getBlockState(pos.set(x, column.level, z));
                         if (top.is(net.minecraft.world.level.block.Blocks.ICE)) {

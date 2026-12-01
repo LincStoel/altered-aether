@@ -15,7 +15,7 @@
 package com.linc.alteredaether.electric;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import io.wispforest.accessories.api.Accessory;
 import io.wispforest.accessories.api.attributes.AccessoryAttributeBuilder;
 import io.wispforest.accessories.api.slot.SlotReference;
@@ -44,7 +44,7 @@ public class StaticBootsItem extends Item implements Accessory {
 
     @Override
     public void getModifiers(ItemStack stack, SlotReference reference, AccessoryAttributeBuilder builder) {
-        double resistance = AACommonConfig.STATIC_BOOTS_KNOCKBACK.get();
+        double resistance = AAServerConfig.get(AAServerConfig.STATIC_BOOTS_KNOCKBACK);
         if (resistance > 0) {
             builder.addExclusive(Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK, resistance,
                     AttributeModifier.Operation.ADD_VALUE);

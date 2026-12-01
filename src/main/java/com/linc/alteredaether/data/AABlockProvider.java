@@ -510,6 +510,13 @@ public final class AABlockProvider extends JsonDataProvider {
         lang.put("block.aether.enchanted_gravitite", "Block of Enchanted Gravitite");
         lang.put("pack." + AlteredAether.MOD_ID + ".gravitite_rework", "Altered Aether: Gravitite Rework");
         lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".gravitite_lift", "Enchanted gravitite lift");
+        // Jade asserts (dev runs only) that every registered provider has a config name; a missing
+        // one throws on the title screen and shows as "Resource reload failed".
+        lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".aether_jar", "Aether jar");
+        lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".squall_generator", "Squall generator");
+        lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".essence_orb", "Æ orb");
+        lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".essence_plinth", "Essence plinth");
+        lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".essence_capstone", "Essence capstone");
         lang.put("jade." + AlteredAether.MOD_ID + ".gravitite.lifting", "Powered: lifts");
         lang.put("jade." + AlteredAether.MOD_ID + ".gravitite.inert", "Unpowered: needs redstone to lift");
         AAAdvancementProvider.language(lang);

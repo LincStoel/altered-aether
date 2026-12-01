@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -108,7 +109,7 @@ public final class SpawnEntityFeature extends Feature<SpawnEntityFeature.Config>
             }
         }
 
-        double scale = config.scaled() ? AACommonConfig.FAMILIAR_DENSITY.get() : 1;
+        double scale = config.scaled() ? WorldgenConfig.get(AACommonConfig.FAMILIAR_DENSITY) : 1;
         double wanted = config.count().sample(random) * scale;
         int count = (int) wanted + (random.nextDouble() < wanted - (int) wanted ? 1 : 0);
         int spawned = 0;

@@ -17,11 +17,13 @@ package com.linc.alteredaether.worldgen.density;
 import com.linc.alteredaether.worldgen.surface.IslandBase;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import com.linc.alteredaether.worldgen.basin.BasinField;
 import com.linc.alteredaether.worldgen.basin.RiverField;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.grove.BreakField;
 import com.linc.alteredaether.worldgen.grove.GroveField;
@@ -122,7 +124,7 @@ public final class RegionBinding {
         BiomeSource source = level.getChunkSource().getGenerator().getBiomeSource();
         if (source instanceof MultiNoiseBiomeSource multiNoise
                 && multiNoise.parameters() instanceof IExtendedParameterList<?> parameters) {
-            RegionMask.Solver solver = new RegionMask.Solver(parameters, AACommonConfig.REGION_FALLOFF.get());
+            RegionMask.Solver solver = new RegionMask.Solver(parameters, WorldgenConfig.get(AACommonConfig.REGION_FALLOFF));
             bindings.forEach(binding -> binding.bind(solver));
             SOLVERS.put(level.dimension(), solver);
             AlteredAether.LOGGER.info("Bound Altered Aether's region mask for {}", level.dimension().location());
@@ -262,6 +264,11 @@ public final class RegionBinding {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             SOLVERS.remove(level.dimension());
+            // searches queued ahead for this world's fields go with them
+            SiteWarmer.forget(BasinField.get(level.dimension()));
+            SiteWarmer.forget(RiverField.get(level.dimension()));
+            SiteWarmer.forget(LandmarkField.get(level.dimension()));
+            SiteWarmer.forget(EssenceField.get(level.dimension()));
             IslandBase.bind(level.getChunkSource().randomState(), null);
             BiomeEdgeField.put(level.dimension(), null);
             ColumnMassField.put(level.dimension(), null);

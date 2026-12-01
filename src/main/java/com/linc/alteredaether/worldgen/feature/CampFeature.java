@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.camp.Blueprint;
 import com.linc.alteredaether.worldgen.camp.Blueprints;
 import com.linc.alteredaether.worldgen.grove.Giant;
@@ -79,7 +80,7 @@ public final class CampFeature extends Feature<CampFeature.Config> {
     @Override
     public boolean place(FeaturePlaceContext<Config> context) {
         RandomSource random = context.random();
-        if (random.nextDouble() >= AACommonConfig.CAMP_SITE_CHANCE.get()) {
+        if (random.nextDouble() >= WorldgenConfig.get(AACommonConfig.CAMP_SITE_CHANCE)) {
             return false;
         }
         List<Blueprint> variants = Blueprints.group(context.config().group());

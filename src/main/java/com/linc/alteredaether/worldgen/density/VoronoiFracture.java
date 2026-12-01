@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.density;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.landmark.GreatFracture;
 import com.linc.alteredaether.worldgen.landmark.LandmarkField;
 import com.mojang.serialization.Codec;
@@ -119,8 +120,8 @@ public record VoronoiFracture(DensityFunction argument, NoiseHolder seed, double
             new Column()});
 
     private Column column(int blockX, int blockZ) {
-        double size = cellSize * AACommonConfig.RIFT_FRACTURE_SIZE.get();
-        double drift = AACommonConfig.RIFT_DRIFT.get();
+        double size = cellSize * WorldgenConfig.get(AACommonConfig.RIFT_FRACTURE_SIZE);
+        double drift = WorldgenConfig.get(AACommonConfig.RIFT_DRIFT);
         LandmarkField field = binding == null ? null : binding.field;
         Column[] columns = COLUMNS.get();
         for (Column c : columns) {

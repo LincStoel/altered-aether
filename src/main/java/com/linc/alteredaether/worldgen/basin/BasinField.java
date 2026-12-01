@@ -15,8 +15,10 @@
 package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.AABiomes;
 import com.linc.alteredaether.worldgen.CellCache;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.density.RegionBinding;
 import net.minecraft.resources.ResourceKey;
@@ -153,7 +155,7 @@ public final class BasinField {
         for (BasinType type : BasinType.values()) {
             chances[type.ordinal()] = type.chance();
         }
-        this.atollSize = AACommonConfig.ATOLL_SIZE.get();
+        this.atollSize = WorldgenConfig.get(AACommonConfig.ATOLL_SIZE);
         this.atollCell = (int) Math.round(ATOLL_CELL * atollSize);
         this.minorCell = (int) Math.round(MINOR_CELL * atollSize);
         this.doubleCell = (int) Math.round(DOUBLE_CELL * atollSize);
@@ -283,9 +285,31 @@ public final class BasinField {
         if (atoll == null) {
             return false;
         }
-        return near(atoll(Math.floorDiv(x, atollCell), Math.floorDiv(z, atollCell)), x, y, z, margin)
-                || near(minor(Math.floorDiv(x, minorCell), Math.floorDiv(z, minorCell)), x, y, z, margin)
-                || near(doubleAtoll(Math.floorDiv(x, doubleCell), Math.floorDiv(z, doubleCell)), x, y, z, margin);
+        // Only what is known: this runs on the server thread (spawn rules, the visit check), where a search could
+        // stall the tick. A cell not yet searched is searched ahead, and counts as no lagoon until then.
+        int ax = Math.floorDiv(x, atollCell), az = Math.floorDiv(z, atollCell);
+        int mx = Math.floorDiv(x, minorCell), mz = Math.floorDiv(z, minorCell);
+        int dx = Math.floorDiv(x, doubleCell), dz = Math.floorDiv(z, doubleCell);
+        return near(known(atolls, "atoll", ax, az, () -> atoll(ax, az)), x, y, z, margin)
+                || near(known(minors, "minor", mx, mz, () -> minor(mx, mz)), x, y, z, margin)
+                || near(known(doubles, "double", dx, dz, () -> doubleAtoll(dx, dz)), x, y, z, margin);
+    }
+
+    /** A cell's site if it is already known; if not, it is searched ahead (see SiteWarmer) and counts as none. */
+    private Optional<AtollSite> known(CellCache<Optional<AtollSite>> cache, String grid, int cx, int cz,
+                                      java.util.function.Supplier<Optional<AtollSite>> search) {
+        long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+        Optional<AtollSite> site = cache.getIfPresent(key);
+        if (site == null) {
+            SiteWarmer.warm(this, grid, key, search::get);
+            return Optional.empty();
+        }
+        return site;
+    }
+
+    /** The double atoll in a cell of its own grid if known; if not, it is searched ahead and counts as none. */
+    public Optional<AtollSite> doubleOrWarm(int cx, int cz) {
+        return atoll == null ? Optional.empty() : known(doubles, "double", cx, cz, () -> doubleAtoll(cx, cz));
     }
 
     /** How far over a lagoon's water {@link #nearLagoon} still counts: a player flying low over it. */
@@ -740,7 +764,7 @@ public final class BasinField {
     @Nullable
     private AtollSite findDouble(int cx, int cz) {
         AtollSettings settings = atoll;
-        double rarity = AACommonConfig.LANDMARK_RARITY.get();
+        double rarity = WorldgenConfig.get(AACommonConfig.LANDMARK_RARITY);
         if (settings == null || rarity <= 0 || chances[BasinType.ATOLL_LAGOON.ordinal()] <= 0) {
             return null;
         }

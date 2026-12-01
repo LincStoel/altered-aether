@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.feature;
 
 import com.aetherteam.aether.block.AetherBlocks;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.density.BiomeEdgeField;
 import com.linc.alteredaether.worldgen.region.BiomeGroups;
 import net.minecraft.core.BlockPos;
@@ -79,7 +80,7 @@ public final class TundraDriftsFeature extends Feature<NoneFeatureConfiguration>
         int[] ground = new int[256];
         double[] peak = new double[256], along = new double[256];
         boolean any = false;
-        double bearing = Math.toRadians(AACommonConfig.DUNE_WIND_DIRECTION.get());
+        double bearing = Math.toRadians(WorldgenConfig.get(AACommonConfig.DUNE_WIND_DIRECTION));
         double windX = Math.sin(bearing), windZ = -Math.cos(bearing);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {

@@ -105,10 +105,14 @@ public final class GolemInteractions {
 
     /** Whether {@code player} carries a live pebble for {@code net}. */
     static boolean carriesPebble(Player player, GolemNetworks.Net net) {
-        for (ItemStack carried : player.getInventory().items) {
-            PebbleLink link = carried.get(AARegistries.PEBBLE_LINK.get());
-            if (link != null && !link.dead() && net.id.equals(link.network())) {
-                return true;
+        // the offhand too: a pebble held there still counts as the one this player carries
+        for (java.util.List<ItemStack> part : java.util.List.of(player.getInventory().items,
+                player.getInventory().offhand)) {
+            for (ItemStack carried : part) {
+                PebbleLink link = carried.get(AARegistries.PEBBLE_LINK.get());
+                if (link != null && !link.dead() && net.id.equals(link.network())) {
+                    return true;
+                }
             }
         }
         return false;

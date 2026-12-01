@@ -96,35 +96,52 @@ public class AetherJarRenderer implements BlockEntityRenderer<AetherJarBlockEnti
         pose.popPose();
     }
 
+    /** For each side, whether its (s, t) axes run counter-clockwise seen from outside: worked out once. */
+    private static final boolean[] CCW = new boolean[6];
+    /** Scratch for {@link #box}, which only the render thread calls. */
+    private static final float[] MIN = new float[3], MAX = new float[3], POINT = new float[3];
+
+    static {
+        for (Direction side : Direction.values()) {
+            int a = side.getAxis().ordinal();
+            int s = a == 0 ? 2 : 0, t = a == 1 ? 2 : 1;
+            Vector3f es = new Vector3f(), et = new Vector3f();
+            es.setComponent(s, 1);
+            et.setComponent(t, 1);
+            CCW[side.ordinal()] = es.cross(et).dot(side.getStepX(), side.getStepY(), side.getStepZ()) > 0;
+        }
+    }
+
     /** A box in pixels, each face tiled a block's texture at a time. */
     private static void box(VertexConsumer buffer, PoseStack.Pose pose, TextureAtlasSprite sprite, float x0, float y0,
                             float z0, float x1, float y1, float z1, int light) {
-        float[] min = {x0, y0, z0}, max = {x1, y1, z1};
+        MIN[0] = x0;
+        MIN[1] = y0;
+        MIN[2] = z0;
+        MAX[0] = x1;
+        MAX[1] = y1;
+        MAX[2] = z1;
         for (Direction side : Direction.values()) {
             int a = side.getAxis().ordinal();
             // the face's two axes: across it (s) and up it (t; for the top and bottom, z)
             int s = a == 0 ? 2 : 0, t = a == 1 ? 2 : 1;
-            float fixed = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? max[a] : min[a];
-            Vector3f normal = new Vector3f(side.getStepX(), side.getStepY(), side.getStepZ());
-            Vector3f es = new Vector3f(), et = new Vector3f();
-            es.setComponent(s, 1);
-            et.setComponent(t, 1);
-            boolean ccw = new Vector3f(es).cross(et).dot(normal) > 0;
-            for (float s0 = min[s]; s0 < max[s] - 1e-4F; ) {
-                float sBase = (float) Math.floor(s0 / 16) * 16, s1 = Math.min(max[s], sBase + 16);
-                for (float t0 = min[t]; t0 < max[t] - 1e-4F; ) {
-                    float tBase = (float) Math.floor(t0 / 16) * 16, t1 = Math.min(max[t], tBase + 16);
-                    float[][] corners = {{s0, t0}, {s1, t0}, {s1, t1}, {s0, t1}};
+            float fixed = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? MAX[a] : MIN[a];
+            boolean ccw = CCW[side.ordinal()];
+            for (float s0 = MIN[s]; s0 < MAX[s] - 1e-4F; ) {
+                float sBase = (float) Math.floor(s0 / 16) * 16, s1 = Math.min(MAX[s], sBase + 16);
+                for (float t0 = MIN[t]; t0 < MAX[t] - 1e-4F; ) {
+                    float tBase = (float) Math.floor(t0 / 16) * 16, t1 = Math.min(MAX[t], tBase + 16);
                     for (int i = 0; i < 4; i++) {
-                        float[] c = corners[ccw ? i : 3 - i];
-                        float[] p = new float[3];
-                        p[a] = fixed;
-                        p[s] = c[0];
-                        p[t] = c[1];
-                        float u = (c[0] - sBase) / 16, v = t == 1 ? 1 - (c[1] - tBase) / 16 : (c[1] - tBase) / 16;
-                        buffer.addVertex(pose, p[0] / 16, p[1] / 16, p[2] / 16).setColor(-1)
+                        int corner = ccw ? i : 3 - i;
+                        // corners in order (s0, t0), (s1, t0), (s1, t1), (s0, t1)
+                        float cs = corner == 1 || corner == 2 ? s1 : s0, ct = corner >= 2 ? t1 : t0;
+                        POINT[a] = fixed;
+                        POINT[s] = cs;
+                        POINT[t] = ct;
+                        float u = (cs - sBase) / 16, v = t == 1 ? 1 - (ct - tBase) / 16 : (ct - tBase) / 16;
+                        buffer.addVertex(pose, POINT[0] / 16, POINT[1] / 16, POINT[2] / 16).setColor(-1)
                                 .setUv(sprite.getU(u), sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY)
-                                .setLight(light).setNormal(pose, normal.x, normal.y, normal.z);
+                                .setLight(light).setNormal(pose, side.getStepX(), side.getStepY(), side.getStepZ());
                     }
                     t0 = t1;
                 }

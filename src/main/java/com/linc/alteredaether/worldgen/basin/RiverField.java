@@ -15,7 +15,9 @@
 package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
+import com.linc.alteredaether.worldgen.SiteWarmer;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.grove.GroveField;
 import com.linc.alteredaether.worldgen.landmark.LandmarkField;
@@ -29,16 +31,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Every river in one world, as a pure function of the seed, like {@link BasinField}: at most one to a cell of
- * {@link #CELL}, its spring in the Aether Plateau or a Flower Bowl, planned against the terrain as it is before any
- * basin or river is cut. The tall Aether's alone.
+ * Every river in one world, as a pure function of the seed, like {@link BasinField}: up to {@link #PER_CELL} to a
+ * cell of {@link #CELL}, each wholly inside it and clear of the others, its spring in the Aether Plateau, a Flower Bowl
+ * or a Skyroot Meadow, planned against the terrain as it is before any basin or river is cut. The tall Aether's alone.
  *
  * <p>A spring looks round for the two directions nearest an edge or a lake, far enough apart, and sends an arm down
  * each. An arm winds as it goes and stops at the first of: the island's edge (it spills over), a big or deep lake (it
@@ -53,10 +54,16 @@ public final class RiverField {
     /** The shortest an arm may run. */
     static final int MIN_ARM = 40;
     /**
-     * The furthest any part of a river reaches from its spring: the arm, the run past an edge, a pool at its end and the
-     * cut banks. The spring keeps this far inside its cell, so a river lies wholly in its own cell.
+     * How far a spring keeps inside its cell. A river is planned from anywhere past this, and kept only if all of it
+     * (see {@link RiverSite#extent()}) lies inside its own cell, so no cell's rivers reach a neighbour's.
      */
-    static final int REACH = MAX_ARM + 60;
+    static final int SPRING_INSET = 64;
+    /** How far inside its cell a straight scan must stay for its bearing to count. */
+    private static final int SCAN_INSET = 32;
+    /** The most rivers in one cell; how many are wanted is rolled per cell against the rarity. */
+    static final int PER_CELL = 4;
+    /** The least dry ground between two rivers of one cell, beyond their half-widths. */
+    private static final double RIVER_GAP = 32;
     /** Blocks between samples down an arm. */
     static final double STEP = 4;
     /**
@@ -69,7 +76,8 @@ public final class RiverField {
     private static final double[] STEER_TURNS = {30, -30, 60, -60};
     private static final double STEER_DECAY = 0.92;
     private static final double MAX_BIAS = Math.toRadians(70);
-    private static final int ATTEMPTS = 8, PAIRS = 3, BEARINGS = 16, SCAN = 16, SPRING_GRID = 48;
+    /** Springs planned per river wanted in a cell. */
+    private static final int ATTEMPTS = 16, PAIRS = 3, BEARINGS = 16, SCAN = 16, SPRING_GRID = 48;
     private static final int SCAN_REACH = 220;
     /** Set in a scan's result when the bearing ends at an edge. */
     private static final int EDGE_FLAG = 1 << 20;
@@ -84,7 +92,8 @@ public final class RiverField {
     private static final int GROVE_LOOK = 48;
     private static final long SALT = 0x5DEECE66DL * 0x2545F4914F6CDD1DL;
 
-    static final Set<String> SPRING_BIOMES = Set.of("altered_aether:aether_plateau", "altered_aether:flower_bowl");
+    static final Set<String> SPRING_BIOMES = Set.of("altered_aether:aether_plateau", "altered_aether:flower_bowl",
+            "aether:skyroot_meadow");
     private static final Set<String> GROVE_BIOMES = Set.of("altered_aether:skyroot_cathedral",
             "altered_aether:nurselog_hollow", "altered_aether:shrouded_forest");
 
@@ -112,7 +121,7 @@ public final class RiverField {
     @Nullable
     private final GroveField groves;
     private final double chance;
-    private final CellCache<Optional<RiverSite>> rivers = new CellCache<>(1 << 9);
+    private final CellCache<List<RiverSite>> rivers = new CellCache<>(1 << 9);
     private final Map<String, AtomicInteger> rejections = new ConcurrentHashMap<>();
     private final AtomicLong searchNanos = new AtomicLong(), slowestNanos = new AtomicLong();
 
@@ -123,8 +132,8 @@ public final class RiverField {
         this.basins = basins;
         this.landmarks = landmarks;
         this.groves = groves;
-        this.chance = AACommonConfig.BASIN_ENABLED.get("river").get()
-                ? BASE_CHANCE / AACommonConfig.BASIN_RARITY.get("river").get() : 0;
+        this.chance = WorldgenConfig.get(AACommonConfig.BASIN_ENABLED.get("river"))
+                ? BASE_CHANCE / WorldgenConfig.get(AACommonConfig.BASIN_RARITY.get("river")) : 0;
     }
 
     // ---------------------------------------------------------------------------------------------- queries --
@@ -140,11 +149,15 @@ public final class RiverField {
             return found;
         }
         prefetchAround(minX, minZ, maxX, maxZ);
-        // A river lies wholly in its own cell (see REACH).
+        // A river lies wholly in its own cell (see SPRING_INSET).
         for (int cx = Math.floorDiv(minX, CELL); cx <= Math.floorDiv(maxX, CELL); cx++) {
             for (int cz = Math.floorDiv(minZ, CELL); cz <= Math.floorDiv(maxZ, CELL); cz++) {
-                river(cx, cz).filter(site -> site.x() + site.extent() >= minX && site.x() - site.extent() <= maxX
-                        && site.z() + site.extent() >= minZ && site.z() - site.extent() <= maxZ).ifPresent(found::add);
+                for (RiverSite site : river(cx, cz)) {
+                    if (site.x() + site.extent() >= minX && site.x() - site.extent() <= maxX
+                            && site.z() + site.extent() >= minZ && site.z() - site.extent() <= maxZ) {
+                        found.add(site);
+                    }
+                }
             }
         }
         return found;
@@ -159,17 +172,29 @@ public final class RiverField {
 
     /**
      * Whether a point is in a river's water, asking only about rivers already found: safe on the server thread (a
-     * spawn rule), where a search must never run.
+     * spawn rule), where a search must never run. A cell not yet searched is searched ahead, and is dry until then.
      */
     public boolean inRiverIfKnown(int x, int y, int z) {
         if (chance <= 0) {
             return false;
         }
-        Optional<RiverSite> site = rivers.getIfPresent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)));
-        return site != null && site.isPresent() && site.get().inWater(x, y, z);
+        int cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
+        List<RiverSite> sites = rivers.getIfPresent(key(cx, cz));
+        if (sites == null) {
+            // not searched yet this session (its chunks were loaded from disk): search it ahead for next time
+            SiteWarmer.warm(this, "river", key(cx, cz), () -> river(cx, cz));
+            return false;
+        }
+        for (RiverSite site : sites) {
+            if (site.inWater(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    public Optional<RiverSite> riverInCell(int cx, int cz) {
+    /** Every river in a cell, searching it here if it hasn't been. */
+    public List<RiverSite> riversInCell(int cx, int cz) {
         return river(cx, cz);
     }
 
@@ -192,11 +217,11 @@ public final class RiverField {
         return slowestNanos.get() / 1e6;
     }
 
-    private Optional<RiverSite> river(int cx, int cz) {
+    private List<RiverSite> river(int cx, int cz) {
         return rivers.get(key(cx, cz), k -> {
             long start = System.nanoTime();
             try {
-                return Optional.ofNullable(find(cx, cz));
+                return find(cx, cz);
             } finally {
                 long took = System.nanoTime() - start;
                 searchNanos.addAndGet(took);
@@ -213,51 +238,32 @@ public final class RiverField {
 
     /** How far ahead of the chunks being asked about cells are searched in the background. */
     private static final int PREFETCH_MARGIN = 384;
-    /** Cells queued or being searched in the background, so each is asked for once. */
-    private final Set<Long> prefetching = ConcurrentHashMap.newKeySet();
-
-    private void prefetchAround(int minX, int minZ, int maxX, int maxZ) {
-        for (int cx = Math.floorDiv(minX - PREFETCH_MARGIN, CELL); cx <= Math.floorDiv(maxX + PREFETCH_MARGIN, CELL); cx++) {
-            for (int cz = Math.floorDiv(minZ - PREFETCH_MARGIN, CELL); cz <= Math.floorDiv(maxZ + PREFETCH_MARGIN, CELL); cz++) {
-                long key = key(cx, cz);
-                if (rivers.getIfPresent(key) != null || !prefetching.add(key)) {
-                    continue;
-                }
-                int fx = cx, fz = cz;
-                try {
-                    Prefetch.EXECUTOR.execute(() -> {
-                        try {
-                            river(fx, fz);
-                        } catch (RuntimeException ignored) {
-                            // Whoever needs the cell searches it itself.
-                        } finally {
-                            prefetching.remove(key);
-                        }
-                    });
-                } catch (java.util.concurrent.RejectedExecutionException full) {
-                    prefetching.remove(key);
-                }
-            }
-        }
-    }
+    /** Per thread, the cell rectangle last prefetched round, so a run of calls in one place queues it once. */
+    private static final ThreadLocal<long[]> LAST_PREFETCH =
+            ThreadLocal.withInitial(() -> new long[]{Long.MIN_VALUE, 0});
 
     /**
-     * One low-priority thread of its own, with a small bounded queue that drops what it can't take: on the shared
-     * worldgen pool the searches would queue ahead of the terrain the features step waits for.
+     * Queues the searches of the cells near the rectangle on {@link SiteWarmer}'s thread: a search takes up to a second
+     * or so, and on the shared worldgen pool it would queue ahead of the terrain the features step waits for.
      */
-    private static final class Prefetch {
-        static final java.util.concurrent.ThreadPoolExecutor EXECUTOR;
-
-        static {
-            AtomicInteger count = new AtomicInteger();
-            EXECUTOR = new java.util.concurrent.ThreadPoolExecutor(1, 1, 30, java.util.concurrent.TimeUnit.SECONDS,
-                    new java.util.concurrent.ArrayBlockingQueue<>(16), runnable -> {
-                Thread thread = new Thread(runnable, "Altered Aether river prefetch " + count.incrementAndGet());
-                thread.setDaemon(true);
-                thread.setPriority(Thread.MIN_PRIORITY);
-                return thread;
-            }, new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
-            EXECUTOR.allowCoreThreadTimeOut(true);
+    private void prefetchAround(int minX, int minZ, int maxX, int maxZ) {
+        int x0 = Math.floorDiv(minX - PREFETCH_MARGIN, CELL), x1 = Math.floorDiv(maxX + PREFETCH_MARGIN, CELL);
+        int z0 = Math.floorDiv(minZ - PREFETCH_MARGIN, CELL), z1 = Math.floorDiv(maxZ + PREFETCH_MARGIN, CELL);
+        long[] last = LAST_PREFETCH.get();
+        long from = key(x0, z0), to = key(x1, z1);
+        if (last[0] == from && last[1] == to) {
+            return;
+        }
+        last[0] = from;
+        last[1] = to;
+        for (int cx = x0; cx <= x1; cx++) {
+            for (int cz = z0; cz <= z1; cz++) {
+                long key = key(cx, cz);
+                if (rivers.getIfPresent(key) == null) {
+                    int fx = cx, fz = cz;
+                    SiteWarmer.warm(this, "river", key, () -> river(fx, fz));
+                }
+            }
         }
     }
 
@@ -272,36 +278,46 @@ public final class RiverField {
 
     // ------------------------------------------------------------------------------------------- the search --
 
-    @Nullable
-    private RiverSite find(int cx, int cz) {
+    private List<RiverSite> find(int cx, int cz) {
         RandomSource random = new XoroshiroRandomSource(BasinField.mix(seed ^ SALT) ^ BasinField.mix(cx * 0x9E3779B97F4A7C15L + cz));
-        double roll = random.nextDouble();
-        long salt = random.nextLong();
-        if (roll >= chance) {
-            return null;
+        int wanted = 0;
+        for (int i = 0; i < PER_CELL; i++) {
+            if (random.nextDouble() < chance) {
+                wanted++;
+            }
         }
-        // The spring keeps far enough inside its cell that no part of it reaches a neighbouring cell's river. The
-        // plateau and the bowls are a small share of the land, so the cell is looked over on a coarse grid for them
-        // (biomes are cached per quart, and cheap beside any terrain probe) and the spring picked among those spots.
-        int jitter = CELL / 2 - REACH;
+        long salt = random.nextLong();
+        if (wanted == 0) {
+            return List.of();
+        }
+        // The plateau, bowls and meadows are a small share of the land, so the cell is looked over on a coarse grid for
+        // them (biomes are cached per quart, and cheap beside any terrain probe) and the springs picked among those spots.
+        int[] bounds = {cx * CELL, cz * CELL, cx * CELL + CELL, cz * CELL + CELL};
         List<int[]> spots = new ArrayList<>();
-        for (int dx = -jitter; dx <= jitter; dx += SPRING_GRID) {
-            for (int dz = -jitter; dz <= jitter; dz += SPRING_GRID) {
-                int x = cx * CELL + CELL / 2 + dx, z = cz * CELL + CELL / 2 + dz;
+        for (int x = bounds[0] + SPRING_INSET; x <= bounds[2] - SPRING_INSET; x += SPRING_GRID) {
+            for (int z = bounds[1] + SPRING_INSET; z <= bounds[3] - SPRING_INSET; z += SPRING_GRID) {
                 if (SPRING_BIOMES.contains(probe.biomeAt(x, z))) {
                     spots.add(new int[]{x, z});
                 }
             }
         }
         if (spots.isEmpty()) {
-            return reject("spring_biome");
+            reject("spring_biome");
+            return List.of();
         }
-        for (int attempt = 0; attempt < ATTEMPTS && !spots.isEmpty(); attempt++) {
+        List<RiverSite> found = new ArrayList<>(wanted);
+        // Only a spring that gets as far as planning counts against the attempts: the meadows are wide, and many of
+        // their spots are open sky or off the region, cheap to turn down.
+        for (int attempt = 0; attempt < ATTEMPTS * wanted && found.size() < wanted && !spots.isEmpty(); ) {
             int[] spot = spots.remove(random.nextInt(spots.size()));
             int x = spot[0] + random.nextInt(SPRING_GRID) - SPRING_GRID / 2;
             int z = spot[1] + random.nextInt(SPRING_GRID) - SPRING_GRID / 2;
             if (!SPRING_BIOMES.contains(probe.biomeAt(x, z))) {
                 reject("spring_biome");
+                continue;
+            }
+            if (nearAny(found, x, z)) {
+                reject("spring_taken");
                 continue;
             }
             if (probe.regionWeight(x, z) < 0.99) {
@@ -313,23 +329,76 @@ public final class RiverField {
                 reject("spring_no_ground");
                 continue;
             }
-            SPRING.set(probe.biomeAt(x, z).endsWith("plateau") ? "plateau:" : "bowl:");
-            RiverSite site = plan(x, z, ground, BasinField.mix(salt + attempt));
-            SPRING.set("");
+            String biome = probe.biomeAt(x, z);
+            SPRING.set(biome.endsWith("plateau") ? "plateau:" : biome.endsWith("meadow") ? "meadow:" : "bowl:");
+            RiverSite site = plan(x, z, ground, BasinField.mix(salt + attempt++), bounds);
             if (site != null) {
-                return site;
+                if (site.x() - site.extent() < bounds[0] || site.x() + site.extent() > bounds[2]
+                        || site.z() - site.extent() < bounds[1] || site.z() + site.extent() > bounds[3]) {
+                    reject("out_of_cell");
+                } else if (meetsAny(found, site)) {
+                    reject("rivers_meet");
+                } else {
+                    found.add(site);
+                }
+            }
+            SPRING.set("");
+        }
+        return List.copyOf(found);
+    }
+
+    /** Whether a spot lies within reach of a river already found in the cell. */
+    private static boolean nearAny(List<RiverSite> found, int x, int z) {
+        int m = (int) (MAX_HALF + RIVER_GAP);
+        for (RiverSite site : found) {
+            if (site.touchesRect(x - m, z - m, x + m, z + m)) {
+                return true;
             }
         }
-        return null;
+        return false;
+    }
+
+    /** Whether a river's water comes within {@link #RIVER_GAP} of any river already found in the cell. */
+    private static boolean meetsAny(List<RiverSite> found, RiverSite site) {
+        for (RiverSite other : found) {
+            if (Math.hypot(site.x() - other.x(), site.z() - other.z()) > site.extent() + other.extent()) {
+                continue;
+            }
+            List<double[]> mine = discs(site), theirs = discs(other);
+            for (double[] a : mine) {
+                for (double[] b : theirs) {
+                    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < a[2] + b[2] + RIVER_GAP) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** A river's water as discs: every sample down its arms at its half-width, and its pools at their widest. */
+    private static List<double[]> discs(RiverSite site) {
+        List<double[]> out = new ArrayList<>();
+        for (RiverSite.Arm arm : site.arms()) {
+            for (int i = 0; i < arm.x.length; i++) {
+                out.add(new double[]{arm.x[i], arm.z[i], arm.half[i]});
+            }
+            if (arm.pool != null) {
+                out.add(new double[]{arm.pool.x(), arm.pool.z(), arm.pool.radius() * BasinSite.MAX_WOBBLE});
+            }
+        }
+        RiverSite.Pool spring = site.spring();
+        out.add(new double[]{spring.x(), spring.z(), spring.radius() * BasinSite.MAX_WOBBLE});
+        return out;
     }
 
     @Nullable
-    private RiverSite plan(int x, int z, int ground, long salt) {
+    private RiverSite plan(int x, int z, int ground, long salt, int[] bounds) {
         // How far each bearing runs to an edge or a lake, in a straight line.
         int[] reach = new int[BEARINGS];
         boolean[] edge = new boolean[BEARINGS];
         for (int b = 0; b < BEARINGS; b++) {
-            int found = scan(x, z, ground, b * Mth.TWO_PI / BEARINGS);
+            int found = scan(x, z, ground, b * Mth.TWO_PI / BEARINGS, bounds);
             edge[b] = found > 0 && (found & EDGE_FLAG) != 0;
             reach[b] = found > 0 ? found & ~EDGE_FLAG : -1;
         }
@@ -364,11 +433,16 @@ public final class RiverField {
      * short of), or -1 if there is none in reach or a wall is. A winding arm runs further than the straight line, so
      * the scan stops well short of {@link #MAX_ARM}.
      */
-    private int scan(int x, int z, int ground, double angle) {
+    private int scan(int x, int z, int ground, double angle, int[] bounds) {
         double cos = Math.cos(angle), sin = Math.sin(angle);
         int previous = ground;
         for (int d = SCAN; d <= SCAN_REACH; d += SCAN) {
             int px = x + (int) Math.round(cos * d), pz = z + (int) Math.round(sin * d);
+            // An arm that would run out of its cell: the river would be thrown away whole.
+            if (px < bounds[0] + SCAN_INSET || px > bounds[2] - SCAN_INSET
+                    || pz < bounds[1] + SCAN_INSET || pz > bounds[3] - SCAN_INSET) {
+                return -1;
+            }
             if (lakeAt(px, pz) != null || obstacle(px, pz) != null) {
                 return d;
             }

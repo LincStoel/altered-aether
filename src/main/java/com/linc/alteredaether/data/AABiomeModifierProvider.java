@@ -126,12 +126,27 @@ public final class AABiomeModifierProvider extends JsonDataProvider {
         campModifier("gleamberry_farm", AAFeatureProvider.GLEAMBERRY_FARM, strings("altered_aether:skyroot_cathedral",
                 "altered_aether:nurselog_hollow"));
 
-        // The atolls' lagoon life, in every Aether biome, as an atoll may float over any the Highlands do. Their spawn
-        // rules (see SpawnPlacementEvents) keep them to the lagoons, so all other water stays as it was. Values follow
-        // vanilla's warm ocean; each mob's category is its own.
+        // The atolls' lagoon life (and the rivers' tropical fish), in the biomes an atoll or a river can be in: every
+        // Aether biome but our peaks, dunes, tundra and giant-tree biomes, where neither floats nor runs (an
+        // atoll stands wherever the Highlands may float, BiomeGroups.HIGHLANDS; rivers keep clear of the groves). Their
+        // spawn rules (see SpawnPlacementEvents) keep them to the lagoons and rivers, so all other water stays as it
+        // was; leaving them out elsewhere spares those biomes' other water mobs a roll that always fails. Values
+        // follow vanilla's warm ocean; each mob's category is its own.
+        JsonObject notDry = new JsonObject();
+        notDry.addProperty("type", "neoforge:not");
+        notDry.add("value", strings("altered_aether:frozen_crags", "altered_aether:tempest_peaks",
+                "altered_aether:shattered_rift", "altered_aether:windswept_dunes", "altered_aether:sky_tundra",
+                "altered_aether:skyroot_cathedral", "altered_aether:nurselog_hollow", "altered_aether:shrouded_forest"));
+        // (the archwood groves aren't named: they exist only with Ars Nouveau, and a missing one fails the whole list)
+        JsonObject lagoonBiomes = new JsonObject();
+        lagoonBiomes.addProperty("type", "neoforge:and");
+        JsonArray lagoonParts = new JsonArray();
+        lagoonParts.add(IS_AETHER);
+        lagoonParts.add(notDry);
+        lagoonBiomes.add("values", lagoonParts);
         JsonObject lagoon = new JsonObject();
         lagoon.addProperty("type", "neoforge:add_spawns");
-        lagoon.addProperty("biomes", IS_AETHER);
+        lagoon.add("biomes", lagoonBiomes);
         JsonArray spawners = new JsonArray();
         spawners.add(spawner("minecraft:tropical_fish", 25, 8, 8));
         spawners.add(spawner("minecraft:glow_squid", 10, 2, 4));

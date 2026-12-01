@@ -23,6 +23,7 @@ import com.linc.alteredaether.electric.AetherJarItem;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.SquallCapture;
 import com.linc.alteredaether.electric.SquallGeneratorBlock;
+import com.linc.alteredaether.electric.SquallGeneratorCore;
 import com.linc.alteredaether.electric.SquallGeneratorHost;
 import com.linc.alteredaether.electric.StaticBoots;
 import com.linc.alteredaether.entity.Squall;
@@ -49,6 +50,7 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -128,6 +130,38 @@ public final class ElectricTests {
         from.charge(AetherJarBlockEntity.capacity());
         helper.succeedWhen(() -> helper.assertTrue(from.energy() < AetherJarBlockEntity.capacity(),
                 "the jar gave the generator nothing"));
+    }
+
+    /**
+     * A cable caches the face it found. When a second jar merges on top, the lower jar's top is no longer a face, and
+     * a cable on it must see that without waiting for the chunk to reload.
+     */
+    @GameTest(template = "arena", timeoutTicks = 60)
+    public static void aCableSeesAJarsTopGoWhenAnotherJarMergesOnIt(GameTestHelper helper) {
+        BlockPos lower = floor(helper, new BlockPos(5, 2, 5));
+        jar(helper, lower, Direction.UP);
+        BlockCapabilityCache<IEnergyStorage, Direction> cable = BlockCapabilityCache.create(
+                Capabilities.EnergyStorage.BLOCK, helper.getLevel(), helper.absolutePos(lower), Direction.UP);
+        helper.assertTrue(cable.getCapability() != null, "a single jar has no top face");
+        jar(helper, lower.above(), Direction.UP);
+        helper.runAfterDelay(3, () -> {
+            helper.assertValueEqual(((AetherJarBlockEntity) helper.getBlockEntity(lower)).volume(), 2,
+                    "the two jars' volume once merged");
+            helper.assertTrue(cable.getCapability() == null, "the cable still sees the old top on the lower jar");
+            helper.succeed();
+        });
+    }
+
+    /** Turning a generator moves its front, which takes no power; a cable at the old front must find a port now. */
+    @GameTest(template = "arena")
+    public static void aCableSeesAGeneratorsFrontMoveWhenItTurns(GameTestHelper helper) {
+        BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.EAST);
+        BlockCapabilityCache<IEnergyStorage, Direction> cable = BlockCapabilityCache.create(
+                Capabilities.EnergyStorage.BLOCK, helper.getLevel(), helper.absolutePos(pos), Direction.EAST);
+        helper.assertTrue(cable.getCapability() == null, "the generator takes power at its front");
+        helper.setBlock(pos, helper.getBlockState(pos).setValue(SquallGeneratorBlock.FACING, Direction.NORTH));
+        helper.assertTrue(cable.getCapability() != null, "the cable still sees the old front after turning");
+        helper.succeed();
     }
 
     // -- large jars --
@@ -448,6 +482,32 @@ public final class ElectricTests {
         helper.succeedWhen(() -> helper.assertValueEqual(jar.liveCopper(), cap, "copper blocks live"));
     }
 
+    /**
+     * A jar that runs dry on copper keeps the floor it found, dead until it is charged again, so a jar drained as fast
+     * as it fills doesn't search its floor out again every tick.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aJarRunDryOnCopperKeepsItsFloor(GameTestHelper helper) {
+        for (int x = 0; x < 4; x++) {
+            helper.setBlock(new BlockPos(2 + x, 2, 2), Blocks.CUT_COPPER);
+        }
+        BlockPos jarPos = new BlockPos(2, 3, 2);
+        AetherJarBlockEntity jar = jar(helper, jarPos);
+        jar.charge(1_000);
+        helper.runAfterDelay(5, () -> {
+            helper.assertValueEqual(jar.liveCopper(), 4, "copper blocks live");
+            jar.draw(jar.energy(), false);
+        });
+        helper.runAfterDelay(8, () -> {
+            helper.assertFalse(jar.live(), "a dry jar still electrifies its copper");
+            helper.assertValueEqual(jar.liveCopper(), 4, "copper blocks kept by the dry jar");
+            jar.charge(1_000);
+            // live again at once, with no search for the floor in between
+            helper.assertTrue(jar.live(), "the jar charged again is not live at once");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void liveCopperShocksWhatStandsOnIt(GameTestHelper helper) {
         for (int x = 0; x < 5; x++) {
@@ -540,6 +600,32 @@ public final class ElectricTests {
         helper.succeedWhen(() -> {
             helper.assertItemEntityCountIs(Items.IRON_INGOT, front, 1.5, 3);
             helper.assertItemEntityCountIs(Items.GLASS, front, 1.5, 2);
+        });
+    }
+
+    /**
+     * Like a blaze burner, the generator holds no stack of fuel: a hopper feeds it shards one at a time, straight into
+     * the fire, only while what is burning is under the cap, and the rest stays in the hopper.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aGeneratorTakesFuelOneAtATimeUpToItsCap(GameTestHelper helper) {
+        BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.EAST);
+        helper.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HopperBlock.FACING, Direction.DOWN));
+        ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
+                .setItem(0, new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get(), 16));
+        int shard = new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get())
+                .getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
+        int most = SquallGeneratorCore.MAX_BURN / shard;
+        helper.runAfterDelay(80, () -> {
+            SquallGeneratorCore core = host(helper, pos).core();
+            int left = ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
+                    .getItem(0).getCount();
+            helper.assertValueEqual(16 - left, most, "shards the generator took");
+            helper.assertTrue(core.burnTime() <= SquallGeneratorCore.MAX_BURN, "burn time over the cap");
+            helper.assertTrue(core.items().getStackInSlot(SquallGeneratorCore.FUEL_SLOT).isEmpty(),
+                    "the generator holds a stack of fuel");
+            helper.succeed();
         });
     }
 
@@ -661,7 +747,7 @@ public final class ElectricTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(StaticBoots.wearing(player), "the boots aren't on");
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)
-                    - AACommonConfig.STATIC_BOOTS_KNOCKBACK.get()) < 1.0E-6, "knockback resistance with the boots");
+                    - com.linc.alteredaether.config.AAServerConfig.STATIC_BOOTS_KNOCKBACK.get()) < 1.0E-6, "knockback resistance with the boots");
             player.setDeltaMovement(0, -0.5, 0);
             blue.entityInside(helper.getLevel(), helper.absolutePos(cloud), player);
             helper.assertTrue(player.getDeltaMovement().y <= 0, "a blue aercloud bounced a player in Static Boots");

@@ -61,10 +61,6 @@ public enum EssenceKind implements StringRepresentable {
         return this == CHANNEL ? AACommonConfig.CHANNEL_REGEN_TICKS.get() : AACommonConfig.WELLSPRING_REGEN_TICKS.get();
     }
 
-    public int growthTicks() {
-        return this == CHANNEL ? AACommonConfig.CHANNEL_GROWTH_TICKS.get() : AACommonConfig.WELLSPRING_GROWTH_TICKS.get();
-    }
-
     /** How strong a Quintessence Phial brewed here is: a Wellspring's is twice a Channel's. */
     public int amplifier() {
         return this == CHANNEL ? 0 : 1;

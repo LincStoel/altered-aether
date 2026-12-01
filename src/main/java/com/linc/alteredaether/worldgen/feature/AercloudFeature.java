@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -104,7 +105,7 @@ public final class AercloudFeature extends Feature<AercloudFeature.Config> {
     private static int streak(WorldGenLevel level, RandomSource random, Config config, BlockPos origin, int length,
                               int thickness) {
         double angle = config.windAligned()
-                ? Math.toRadians(AACommonConfig.DUNE_WIND_DIRECTION.get() + (random.nextDouble() - 0.5) * 40)
+                ? Math.toRadians(WorldgenConfig.get(AACommonConfig.DUNE_WIND_DIRECTION) + (random.nextDouble() - 0.5) * 40)
                 : random.nextDouble() * Math.PI * 2;
         double windX = Math.sin(angle), windZ = -Math.cos(angle);
         double bob = random.nextDouble() * 6, drift = random.nextDouble() * 6;

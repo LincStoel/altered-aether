@@ -16,7 +16,7 @@ package com.linc.alteredaether.compat.jei;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateCompat;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.recipe.category.IRecipeCategory;
@@ -25,6 +25,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import com.linc.alteredaether.registry.AARegistries;
 import net.minecraft.ChatFormatting;
@@ -76,6 +77,11 @@ public final class AAJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
+        QuintessenceFillJei.registerExtension(registration);
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration registration) {
         if (fanEnchanting != null) {
             FanEnchantingCategory.registerRecipes(fanEnchanting, registration);
@@ -122,7 +128,7 @@ public final class AAJeiPlugin implements IModPlugin {
         for (String key : keys) {
             // heading and text side by side, so the text keeps the page's own colour
             lines.add(Component.empty().append(Component.translatable(GUIDE + key + ".title").withStyle(ChatFormatting.DARK_PURPLE))
-                    .append(Component.translatable(GUIDE + key, AACommonConfig.GOLEM_MAX_NETWORK.get())));
+                    .append(Component.translatable(GUIDE + key, AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK))));
         }
         return lines.toArray(Component[]::new);
     }

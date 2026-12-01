@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.basin;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
@@ -93,8 +94,8 @@ public final class CreekField {
         this.presence = presence;
         this.top = top;
         this.basins = basins;
-        this.chance = AACommonConfig.BASIN_ENABLED.get("creek").get()
-                ? BASE_CHANCE / AACommonConfig.BASIN_RARITY.get("creek").get() : 0;
+        this.chance = WorldgenConfig.get(AACommonConfig.BASIN_ENABLED.get("creek"))
+                ? BASE_CHANCE / WorldgenConfig.get(AACommonConfig.BASIN_RARITY.get("creek")) : 0;
     }
 
     // ---------------------------------------------------------------------------------------------- queries --

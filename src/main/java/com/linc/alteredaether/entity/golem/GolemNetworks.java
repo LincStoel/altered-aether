@@ -15,6 +15,7 @@
 package com.linc.alteredaether.entity.golem;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.linc.alteredaether.entity.golem.sort.PriorityList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -597,7 +598,7 @@ public final class GolemNetworks extends SavedData {
      * there is now room. Links go with the network that reaches them, preferring the one they were linked to.
      */
     private void regroup(DyeColor color, @Nullable UUID cause) {
-        int max = AACommonConfig.GOLEM_MAX_NETWORK.get();
+        int max = AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK);
         // every golem of this colour, in a stable order: network by network, then as they joined
         Map<UUID, Member> all = new LinkedHashMap<>();
         Map<UUID, UUID> oldNet = new HashMap<>();

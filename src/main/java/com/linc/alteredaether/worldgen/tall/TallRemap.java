@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.tall;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -114,7 +115,7 @@ public final class TallRemap {
         Registry<PlacedFeature> features = event.getServer().registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
         Set<PlacedFeature> placed = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<String> structures = new java.util.HashSet<>();
-        for (String id : AACommonConfig.TALL_MODE_EXCLUSIONS.get()) {
+        for (String id : WorldgenConfig.get(AACommonConfig.TALL_MODE_EXCLUSIONS)) {
             ResourceLocation location = ResourceLocation.tryParse(id);
             if (location == null) {
                 AlteredAether.LOGGER.warn("Ignoring tall-mode exclusion '{}': not a valid id", id);

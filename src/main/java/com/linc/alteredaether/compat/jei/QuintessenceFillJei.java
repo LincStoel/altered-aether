@@ -18,52 +18,81 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.essence.EssenceRegistries;
 import com.linc.alteredaether.essence.QuintessenceFillRecipe;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
+import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.core.NonNullList;
+import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * JEI can't show {@link QuintessenceFillRecipe}, a special recipe for any container, so this lists it as one plain
- * crafting recipe per container that takes it: every item whose fluid handler, empty, fills with a bucket of
- * quintessence.
+ * JEI can't show {@link QuintessenceFillRecipe}, a special recipe for any container, so this lists it as one crafting
+ * page: four phials and an empty container, cycling through every item whose fluid handler, empty, fills with a bucket
+ * of quintessence, its output turning with it. (It was a page per container, dozens in a big pack.)
  */
 final class QuintessenceFillJei {
+    /** The page's own recipe class, so only it is drawn by {@link #EXTENSION}, never the datapack's special recipe. */
+    static final class Display extends QuintessenceFillRecipe {
+        Display() {
+            super(CraftingBookCategory.MISC);
+        }
+    }
+
+    /** Each container that takes a bucket of quintessence, and itself filled; worked out once per recipe load. */
+    private static List<ItemStack> empties = List.of(), filled = List.of();
+
+    private static final ICraftingCategoryExtension<Display> EXTENSION = new ICraftingCategoryExtension<>() {
+        @Override
+        public void setRecipe(RecipeHolder<Display> recipe, IRecipeLayoutBuilder builder, ICraftingGridHelper grid,
+                              IFocusGroup focuses) {
+            List<List<ItemStack>> inputs = new ArrayList<>();
+            inputs.add(empties);
+            for (int i = 0; i < QuintessenceFillRecipe.PHIALS; i++) {
+                inputs.add(List.of(new ItemStack(EssenceRegistries.QUINTESSENCE_PHIAL.get())));
+            }
+            List<IRecipeSlotBuilder> slots = grid.createAndSetInputs(builder, inputs, 0, 0);
+            IRecipeSlotBuilder output = grid.createAndSetOutputs(builder, filled);
+            // the container and what it becomes turn together
+            builder.createFocusLink(slots.getFirst(), output);
+        }
+    };
+
+    static void registerExtension(IVanillaCategoryExtensionRegistration registration) {
+        registration.getCraftingCategory().addExtension(Display.class, EXTENSION);
+    }
+
     static void registerRecipes(IRecipeRegistration registration) {
-        List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
+        List<ItemStack> from = new ArrayList<>(), to = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack empty;
-            ItemStack filled;
+            ItemStack full;
             try {
                 empty = new ItemStack(item);
-                filled = QuintessenceFillRecipe.fill(empty);
+                full = QuintessenceFillRecipe.fill(empty);
             } catch (RuntimeException e) {
                 // another mod's container that won't be asked out of context: leave it off the page
                 continue;
             }
-            if (filled.isEmpty()) {
-                continue;
+            if (!full.isEmpty()) {
+                from.add(empty);
+                to.add(full);
             }
-            NonNullList<Ingredient> ingredients = NonNullList.create();
-            ingredients.add(Ingredient.of(empty));
-            for (int i = 0; i < QuintessenceFillRecipe.PHIALS; i++) {
-                ingredients.add(Ingredient.of(EssenceRegistries.QUINTESSENCE_PHIAL.get()));
-            }
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
-            recipes.add(new RecipeHolder<>(AlteredAether.id("jei/quintessence_fill/" + key.getNamespace() + "/"
-                    + key.getPath()), new ShapelessRecipe("", CraftingBookCategory.MISC, filled, ingredients)));
         }
-        registration.addRecipes(RecipeTypes.CRAFTING, recipes);
+        empties = List.copyOf(from);
+        filled = List.copyOf(to);
+        if (!from.isEmpty()) {
+            registration.addRecipes(RecipeTypes.CRAFTING,
+                    List.of(new RecipeHolder<>(AlteredAether.id("jei/quintessence_fill"), new Display())));
+        }
     }
 
     private QuintessenceFillJei() {

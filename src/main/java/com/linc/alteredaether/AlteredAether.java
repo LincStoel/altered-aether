@@ -21,6 +21,7 @@ import com.linc.alteredaether.compat.boulder.FallingBoulders;
 import com.linc.alteredaether.compat.cloud.AercloudPhasing;
 import com.linc.alteredaether.config.AAClientConfig;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.essence.EssenceRegistries;
 import com.linc.alteredaether.essence.QuintessenceFluid;
@@ -47,6 +48,7 @@ public final class AlteredAether {
     public AlteredAether(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, AACommonConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, AAClientConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, AAServerConfig.SPEC);
         AARegistries.register(modBus);
         ElectricRegistries.register(modBus);
         EssenceRegistries.register(modBus);

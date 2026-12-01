@@ -61,7 +61,7 @@ public final class LandmarkVisits {
             }
             int x = player.getBlockX(), z = player.getBlockZ();
             if (landmarks != null) {
-                for (Landmark site : landmarks.touching(x, z, x, z)) {
+                for (Landmark site : landmarks.touchingIfKnown(x, z)) {
                     // A double atoll floats in the Highlands: the islands far under it don't count.
                     if (site.type() == LandmarkType.DOUBLE_ATOLL && player.getBlockY() < site.visitY() - DOUBLE_BELOW) {
                         continue;

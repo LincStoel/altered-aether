@@ -181,6 +181,11 @@ public class AetherJarBlockEntity extends BlockEntity {
 
     /** Sets what this block is in its jar: called only by {@link JarMultiblock}. */
     void becomeJar(@Nullable BlockPos controller, int width, int length, Direction facing, int energy) {
+        if (java.util.Objects.equals(this.controller, controller) && this.width == width && this.length == length
+                && this.multiFacing == facing && this.energy == energy) {
+            // already this: re-forming a jar beside it leaves it as it was, with nothing to send
+            return;
+        }
         this.controller = controller == null ? null : controller.immutable();
         this.width = width;
         this.length = length;
@@ -265,7 +270,7 @@ public class AetherJarBlockEntity extends BlockEntity {
     /** Whether the jar is electrifying copper right now. */
     public boolean live() {
         AetherJarBlockEntity owner = owner();
-        return owner != null && !owner.copper.isEmpty();
+        return owner != null && !owner.copper.isEmpty() && energy() > 0;
     }
 
     public int liveCopper() {
@@ -356,15 +361,15 @@ public class AetherJarBlockEntity extends BlockEntity {
 
     /** The whole jar's copper, glow and comparator, kept by its controller. */
     private void controllerTick(ServerLevel level, BlockPos pos, BlockState state, Direction facing, long time) {
+        // The copper is looked for even while the jar is empty, so a jar that runs dry and is charged again
+        // (drained as fast as it fills, say) keeps its floor instead of searching it out again every tick.
         List<BlockPos> bottoms = new ArrayList<>(width * width);
-        if (energy() > 0) {
-            Direction[] across = JarMultiblock.across(multiFacing());
-            for (int a = 0; a < width; a++) {
-                for (int b = 0; b < width; b++) {
-                    BlockPos under = pos.relative(across[0], a).relative(across[1], b).relative(facing.getOpposite());
-                    if (level.getBlockState(under).is(AATags.CHARGED_COPPER)) {
-                        bottoms.add(under);
-                    }
+        Direction[] across = JarMultiblock.across(multiFacing());
+        for (int a = 0; a < width; a++) {
+            for (int b = 0; b < width; b++) {
+                BlockPos under = pos.relative(across[0], a).relative(across[1], b).relative(facing.getOpposite());
+                if (level.getBlockState(under).is(AATags.CHARGED_COPPER)) {
+                    bottoms.add(under);
                 }
             }
         }
@@ -439,6 +444,11 @@ public class AetherJarBlockEntity extends BlockEntity {
         if (copper.isEmpty() || (time + pos.asLong()) % COPPER_RESCAN == 0) {
             scanCopper(level, bottoms);
         }
+        if (energy() <= 0) {
+            // a dry jar keeps its floor but leaves it dead until it is charged again
+            copperOwed = 0;
+            return;
+        }
         copperOwed += AACommonConfig.COPPER_DRAIN.get() * copper.size();
         int owed = (int) copperOwed;
         if (owed > 0) {
@@ -508,14 +518,30 @@ public class AetherJarBlockEntity extends BlockEntity {
         copperOwed = 0;
     }
 
+    /**
+     * Marks the charge changed for saving, without the comparator neighbour updates {@link #setChanged()} also does:
+     * charge moves every tick a cable, floor or wheel draws on it, and the controller already tells comparators when
+     * the signal changes (see controllerTick).
+     */
     private void changed() {
-        setChanged();
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
         above = null;
+    }
+
+    /** Re-forming or turning a jar moves its power faces; cables cache them, so tell them to look again. */
+    @Override
+    public void setBlockState(BlockState state) {
+        BlockState old = getBlockState();
+        super.setBlockState(state);
+        ElectricCapabilities.refreshIfChanged(level, worldPosition, old, state,
+                AetherJarBlock.TOP, AetherJarBlock.BOTTOM, AetherJarBlock.FACING);
     }
 
     @Override
@@ -526,7 +552,9 @@ public class AetherJarBlockEntity extends BlockEntity {
         multiFacing = tag.contains("multi_facing") ? Direction.from3DDataValue(tag.getInt("multi_facing")) : null;
         // the controller is kept as an offset, so a jar moved whole (a structure, a contraption) still finds it
         controller = tag.contains("controller") ? worldPosition.offset(BlockPos.of(tag.getLong("controller"))) : null;
-        energy = Mth.clamp(tag.getInt("energy"), 0, scaled(capacity(), volume()));
+        // kept whole even over the capacity, should jar_capacity have been lowered: the jar just takes no more until it
+        // has given out what is over
+        energy = Math.max(0, tag.getInt("energy"));
     }
 
     @Override
@@ -549,12 +577,12 @@ public class AetherJarBlockEntity extends BlockEntity {
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        int stored = Mth.clamp(input.getOrDefault(ElectricRegistries.STORED_ENERGY.get(), 0), 0, capacity());
+        int stored = Math.max(0, input.getOrDefault(ElectricRegistries.STORED_ENERGY.get(), 0));
         AetherJarBlockEntity owner = owner();
         if (owner == null) {
             owner = this;
         }
-        owner.energy = Math.min(owner.energy + stored, scaled(capacity(), owner.volume()));
+        owner.energy = (int) Math.min((long) owner.energy + stored, Integer.MAX_VALUE);
         owner.setChanged();
     }
 

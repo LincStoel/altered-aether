@@ -137,8 +137,51 @@ public final class EssenceTests {
         });
     }
 
+    /**
+     * The orb marks a working pair's capstones matched (they glow), and can say why each other capstone isn't: a
+     * different gem opposite, a different distance, or nothing opposite.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void capstonesKnowWhetherAndWhyTheyMatch(GameTestHelper helper) {
+        EssenceOrbBlockEntity orb = orb(helper, ORB, EssenceKind.CHANNEL);
+        Item zanite = AetherItems.ZANITE_GEMSTONE.get(), ambrosium = AetherItems.AMBROSIUM_SHARD.get();
+        BlockPos north = ORB.offset(0, 0, -4), south = ORB.offset(0, 0, 4);
+        BlockPos east = ORB.offset(4, 0, 0), west = ORB.offset(-4, 0, 0);
+        BlockPos northEast = ORB.offset(3, 0, -3), southWest = ORB.offset(-2, 0, 2), southEast = ORB.offset(3, 0, 3);
+        capstone(helper, north, zanite);
+        capstone(helper, south, zanite);
+        capstone(helper, east, zanite);
+        capstone(helper, west, ambrosium);
+        capstone(helper, northEast, zanite);
+        capstone(helper, southWest, zanite);
+        capstone(helper, southEast, zanite);
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(matched(helper, north) && matched(helper, south), "the north-south pair isn't lit");
+            helper.assertFalse(matched(helper, east) || matched(helper, west), "a mismatched gem is lit");
+            BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+            helper.assertValueEqual(orb.status(origin.offset(north)).status(),
+                    EssenceOrbBlockEntity.CapstoneStatus.MATCHED, "the north capstone");
+            helper.assertValueEqual(orb.status(origin.offset(east)).status(),
+                    EssenceOrbBlockEntity.CapstoneStatus.OTHER_GEM, "the east capstone");
+            helper.assertValueEqual(orb.status(origin.offset(northEast)).status(),
+                    EssenceOrbBlockEntity.CapstoneStatus.OTHER_DISTANCE, "the north-east capstone");
+            helper.assertValueEqual(orb.status(origin.offset(southEast)).status(),
+                    EssenceOrbBlockEntity.CapstoneStatus.NO_PARTNER, "the south-east capstone");
+            // taking a matched gem out puts its partner out too, at the orb's next look
+            capstone(helper, south, (Item) null);
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertFalse(matched(helper, north), "the north capstone still lit with its partner's gem gone");
+            helper.succeed();
+        });
+    }
+
+    private static boolean matched(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockState(pos).getValue(EssenceCapstoneBlock.MATCHED);
+    }
+
     @GameTest(template = "arena", timeoutTicks = 200)
-    public static void everyRodJarChargesAtTheFullFlow(GameTestHelper helper) {
+    public static void rodJarsInReachShareTheFlowAlike(GameTestHelper helper) {
         orb(helper, ORB, EssenceKind.CHANNEL);
         circle(helper, ORB);
         AetherJarBlockEntity near = rodJar(helper, ORB.offset(2, -3, 0));
@@ -152,6 +195,61 @@ public final class EssenceTests {
             helper.assertValueEqual(outside.energy(), 0, "the charge of a jar seven out");
             helper.assertValueEqual(tooLow.energy(), 0, "the charge of a jar eight down");
             helper.assertValueEqual(bare.energy(), 0, "the charge of a jar without a rod");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * An orb's flow is shared among the rods it charges: two jars together take what one alone would, and a large jar
+     * with a rod on each of its four tops takes no more than that either (four shares of the same flow). Each orb's flow
+     * breathes on its own phase, so it is all one orb, measured a stage at a time over windows of ten pours, where its
+     * breath hardly moves.
+     */
+    @GameTest(template = "arena", timeoutTicks = 520)
+    public static void oneOrbsFlowIsSharedAmongItsRods(GameTestHelper helper) {
+        orb(helper, ORB, EssenceKind.CHANNEL).setFlow(40);
+        circle(helper, ORB);
+        BlockPos aPos = ORB.offset(2, -3, 0), bPos = ORB.offset(-2, -3, 0), corner = ORB.offset(1, -3, 1);
+        AetherJarBlockEntity a = rodJar(helper, aPos);
+        int[] at = new int[3];
+        double[] alone = new double[1];
+        // the orb finds its circle and jars on its own schedule, within two seconds
+        helper.runAfterDelay(60, () -> at[0] = a.energy());
+        helper.runAfterDelay(160, () -> {
+            alone[0] = a.energy() - at[0];
+            helper.assertTrue(alone[0] > 0, "the lone jar gained no charge");
+            rodJar(helper, bPos);
+        });
+        helper.runAfterDelay(220, () -> {
+            at[0] = a.energy();
+            at[1] = ((AetherJarBlockEntity) helper.getBlockEntity(bPos)).energy();
+        });
+        helper.runAfterDelay(320, () -> {
+            double gainA = a.energy() - at[0];
+            double gainB = ((AetherJarBlockEntity) helper.getBlockEntity(bPos)).energy() - at[1];
+            helper.assertTrue(Math.abs(gainA + gainB - alone[0]) <= alone[0] * 0.05,
+                    "two jars gained " + (gainA + gainB) + " where one alone gained " + alone[0]);
+            helper.assertTrue(Math.abs(gainA - gainB) <= alone[0] * 0.02,
+                    "the pair split unevenly: " + gainA + " and " + gainB);
+            for (BlockPos jar : new BlockPos[]{aPos, bPos}) {
+                helper.setBlock(jar.above(), Blocks.AIR);
+                helper.setBlock(jar, Blocks.AIR);
+            }
+            for (int x = 0; x <= 1; x++) {
+                for (int z = 0; z <= 1; z++) {
+                    rodJar(helper, corner.offset(x, 0, z));
+                }
+            }
+        });
+        helper.runAfterDelay(380, () -> {
+            AetherJarBlockEntity big = (AetherJarBlockEntity) helper.getBlockEntity(corner);
+            helper.assertValueEqual(big.volume(), 4, "the large jar's size");
+            at[2] = big.energy();
+        });
+        helper.runAfterDelay(480, () -> {
+            double gained = ((AetherJarBlockEntity) helper.getBlockEntity(corner)).energy() - at[2];
+            helper.assertTrue(Math.abs(gained - alone[0]) <= alone[0] * 0.05,
+                    "the large jar gained " + gained + " where one alone gained " + alone[0]);
             helper.succeed();
         });
     }
@@ -192,7 +290,7 @@ public final class EssenceTests {
     public static void infusionCostsWhatTheRecipeSays(GameTestHelper helper) {
         EssencePlinthBlockEntity plinth = plinth(helper, new BlockPos(10, 2, 10));
         plinth.insert(new ItemStack(AetherBlocks.HOLYSTONE.get(), 2), false);
-        plinth.feed(1_999, EssenceKind.CHANNEL);
+        plinth.feed(249, EssenceKind.CHANNEL);
         helper.assertTrue(plinth.output().isEmpty(), "holystone infused short of its cost");
         plinth.feed(1, EssenceKind.CHANNEL);
         helper.assertValueEqual(plinth.output().getCount(), 1, "celezite after the full cost");
@@ -217,7 +315,7 @@ public final class EssenceTests {
                 new ItemStack(AetherBlocks.HOLYSTONE.get(), 2));
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(!plinth.work().isEmpty(), "the hopper put nothing in");
-            plinth.feed(2_000, EssenceKind.CHANNEL);
+            plinth.feed(250, EssenceKind.CHANNEL);
         });
         helper.runAfterDelay(60, () -> {
             HopperBlockEntity below = (HopperBlockEntity) helper.getBlockEntity(plinthPos.below());

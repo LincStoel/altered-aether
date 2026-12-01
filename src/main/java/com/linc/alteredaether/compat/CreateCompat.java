@@ -38,9 +38,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
@@ -55,8 +57,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 
 /**
  * Create's bulk processing through an ambrosium campfire: an encased fan blowing through a lit one enchants what it
@@ -184,8 +190,7 @@ public final class CreateCompat {
     static final class Poisoning implements FanProcessingType {
         @Override
         public boolean isValidAt(Level level, BlockPos pos) {
-            if (!AACommonConfig.compat(MOD) || !ModList.get().isLoaded(DEEP_AETHER)
-                    || !AACommonConfig.compat(DEEP_AETHER)) {
+            if (!DEEP_AETHER_LOADED || !AACommonConfig.compat(MOD) || !AACommonConfig.compat(DEEP_AETHER)) {
                 return false;
             }
             return level.getFluidState(pos).is(POISONING_FLUID_CATALYSTS)
@@ -251,36 +256,81 @@ public final class CreateCompat {
             }
         }
 
-        /** Deep Aether's poison bubbles, a plain particle. */
+        /** Deep Aether's poison bubbles, a plain particle; looked up once the registries are frozen. */
         @Nullable
         private static ParticleOptions bubbles() {
-            return BuiltInRegistries.PARTICLE_TYPE.get(POISON_BUBBLES) instanceof SimpleParticleType type ? type : null;
+            if (bubbles == null) {
+                ParticleOptions found = BuiltInRegistries.PARTICLE_TYPE.get(POISON_BUBBLES) instanceof SimpleParticleType type
+                        ? type : null;
+                bubbles = Optional.ofNullable(found);
+            }
+            return bubbles.orElse(null);
         }
+
+        @Nullable
+        @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+        private static Optional<ParticleOptions> bubbles;
     }
+
+    /** Whether Deep Aether is installed; settled before any fan runs. */
+    private static final boolean DEEP_AETHER_LOADED = ModList.get().isLoaded(DEEP_AETHER);
+
+    /**
+     * The poison recipes by the items their first ingredient lists, for a recipe manager (the server's, the client's):
+     * a fan asks about every item in its stream every tick, and walking every recipe each time added up. Built on first
+     * use, and again for a new manager (each /reload makes one).
+     */
+    private static final Map<RecipeManager, Map<Item, List<RecipeHolder<?>>>> POISON_INDEX =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Deep Aether's poison recipe for the stack: the first whose ingredient takes it. Deep Aether's own pools match
      * only an ingredient's first item; this takes any of them.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static Optional<RecipeHolder<?>> poisonRecipe(ItemStack stack, Level level) {
         if (stack.isEmpty()) {
             return Optional.empty();
         }
-        Optional<RecipeType<?>> type = BuiltInRegistries.RECIPE_TYPE.getOptional(POISON_RECIPE);
-        if (type.isEmpty()) {
+        List<RecipeHolder<?>> candidates = poisonIndex(level).get(stack.getItem());
+        if (candidates == null) {
             return Optional.empty();
         }
-        List<RecipeHolder<?>> all = (List) level.getRecipeManager().getAllRecipesFor((RecipeType) type.get());
-        for (RecipeHolder<?> holder : all) {
-            List<Ingredient> ingredients = holder.value().getIngredients();
-            if (!ingredients.isEmpty() && ingredients.getFirst().test(stack)
-                    && !holder.value().getResultItem(level.registryAccess()).isEmpty()
-                    && AllRecipeTypes.CAN_BE_AUTOMATED.test(holder)) {
+        for (RecipeHolder<?> holder : candidates) {
+            // the index goes by item; the ingredient still has the last word (components, say)
+            if (holder.value().getIngredients().getFirst().test(stack)
+                    && !holder.value().getResultItem(level.registryAccess()).isEmpty()) {
                 return Optional.of(holder);
             }
         }
         return Optional.empty();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Map<Item, List<RecipeHolder<?>>> poisonIndex(Level level) {
+        RecipeManager manager = level.getRecipeManager();
+        Map<Item, List<RecipeHolder<?>>> index = POISON_INDEX.get(manager);
+        if (index != null) {
+            return index;
+        }
+        index = new HashMap<>();
+        Optional<RecipeType<?>> type = BuiltInRegistries.RECIPE_TYPE.getOptional(POISON_RECIPE);
+        if (type.isPresent()) {
+            List<RecipeHolder<?>> all = (List) manager.getAllRecipesFor((RecipeType) type.get());
+            for (RecipeHolder<?> holder : all) {
+                List<Ingredient> ingredients = holder.value().getIngredients();
+                if (ingredients.isEmpty() || !AllRecipeTypes.CAN_BE_AUTOMATED.test(holder)) {
+                    continue;
+                }
+                for (ItemStack option : ingredients.getFirst().getItems()) {
+                    List<RecipeHolder<?>> list = index.computeIfAbsent(option.getItem(), item -> new ArrayList<>(1));
+                    if (!list.contains(holder)) {
+                        list.add(holder);
+                    }
+                }
+            }
+        }
+        POISON_INDEX.put(manager, index);
+        return index;
     }
 
     /** As many of the recipe's result as {@code count} inputs make, in full stacks. */

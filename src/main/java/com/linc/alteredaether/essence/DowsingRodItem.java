@@ -15,7 +15,7 @@
 package com.linc.alteredaether.essence;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
@@ -25,21 +25,29 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * A forked skyroot Dowsing Rod: held, it glows icy blue when pointed toward the nearest essence source within
  * {@code dowsing_range} blocks, the brighter the straighter it points (fading evenly over 180 degrees to dark when
  * pointed straight away), and shimmers faster the nearer it is. The server keeps the source in the
  * {@code dowsing_target} component; the glow is the item model's {@code altered_aether:glow} ({@link #glow}).
+ * Right-clicked on a source, it shows the source's flow, now and at most, above the hotbar for a second.
  */
 public class DowsingRodItem extends Item {
     private static final int LOOK_EVERY = 20;
+
+    /** Shows a line above the hotbar for a second; the client sets it, and the server never calls it. */
+    public static Consumer<Component> readout = line -> {
+    };
 
     public DowsingRodItem(Properties properties) {
         super(properties);
@@ -54,7 +62,7 @@ public class DowsingRodItem extends Item {
         if (holder.getMainHandItem() != stack && holder.getOffhandItem() != stack) {
             return;
         }
-        BlockPos target = EssenceSites.nearest(server, entity.blockPosition(), AACommonConfig.DOWSING_RANGE.get())
+        BlockPos target = EssenceSites.nearest(server, entity.blockPosition(), AAServerConfig.get(AAServerConfig.DOWSING_RANGE))
                 .orElse(null);
         if (!Objects.equals(target, stack.get(EssenceRegistries.DOWSING_TARGET.get()))) {
             if (target == null) {
@@ -63,6 +71,19 @@ public class DowsingRodItem extends Item {
                 stack.set(EssenceRegistries.DOWSING_TARGET.get(), target);
             }
         }
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        if (!(level.getBlockEntity(context.getClickedPos()) instanceof EssenceOrbBlockEntity orb)) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            // the client knows the circle and the grade from the orb's update tag
+            readout.accept(EssenceOrbBlockEntity.flowReadout(orb.drawn(level.getGameTime()), orb.peakFlow()));
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
@@ -90,7 +111,7 @@ public class DowsingRodItem extends Item {
         double toward = Math.toDegrees(Math.atan2(-dx, dz));
         double off = Math.abs(Mth.wrapDegrees(toward - holder.getYRot()));
         double aim = distance < 2 ? 1 : 1 - off / 180.0;
-        double near = Mth.clamp(1 - distance / AACommonConfig.DOWSING_RANGE.get(), 0, 1);
+        double near = Mth.clamp(1 - distance / AAServerConfig.get(AAServerConfig.DOWSING_RANGE), 0, 1);
         double speed = 0.05 + near * 0.6;
         double twitch = 0.8 + 0.2 * Math.sin(time * speed);
         return (float) Mth.clamp(aim * twitch, 0, 1);

@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.grove;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.worldgen.CellCache;
 import com.linc.alteredaether.worldgen.TerrainProbe;
 import com.linc.alteredaether.worldgen.basin.BasinField;
@@ -176,10 +177,10 @@ public final class BreakField {
     private Site find(int cx, int cz) {
         RandomSource random = new XoroshiroRandomSource(BasinField.mix(seed ^ 0x3C6EF372FE94F82BL)
                 ^ BasinField.mix(cx * 0x9E3779B97F4A7C15L + cz));
-        if (random.nextDouble() >= AACommonConfig.GROVE_BREAK_CHANCE.get()) {
+        if (random.nextDouble() >= WorldgenConfig.get(AACommonConfig.GROVE_BREAK_CHANCE)) {
             return null;
         }
-        Kind kind = random.nextDouble() < AACommonConfig.GROVE_CHASM_SHARE.get() ? Kind.CHASM : Kind.EDGE;
+        Kind kind = random.nextDouble() < WorldgenConfig.get(AACommonConfig.GROVE_CHASM_SHARE) ? Kind.CHASM : Kind.EDGE;
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             // The crack's point stays in its own cell, so a site found from any cell is the same site.
             int x = cx * CELL + 20 + random.nextInt(CELL - 40), z = cz * CELL + 20 + random.nextInt(CELL - 40);

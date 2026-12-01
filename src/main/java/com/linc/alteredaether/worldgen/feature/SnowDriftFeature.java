@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -66,7 +67,7 @@ public final class SnowDriftFeature extends Feature<SnowDriftFeature.Config> {
         double along = Math.min(MAX_REACH, across * config.elongation());
         double peak = config.height().sample(random);
         double angle = config.windAligned()
-                ? Math.toRadians(AACommonConfig.DUNE_WIND_DIRECTION.get() + (random.nextDouble() - 0.5) * 30)
+                ? Math.toRadians(WorldgenConfig.get(AACommonConfig.DUNE_WIND_DIRECTION) + (random.nextDouble() - 0.5) * 30)
                 : random.nextDouble() * Math.PI * 2;
         // direction of the wind on the XZ plane: clockwise from north, and north is -Z
         double windX = Math.sin(angle), windZ = -Math.cos(angle);

@@ -118,7 +118,8 @@ public final class EssenceRegistries {
     public static final DeferredBlock<EssenceCapstoneBlock> ESSENCE_CAPSTONE = BLOCKS.registerBlock("essence_capstone",
             EssenceCapstoneBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)
                     .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.5F, 6.0F)
-                    .sound(SoundType.CALCITE));
+                    .sound(SoundType.CALCITE)
+                    .lightLevel(state -> state.getValue(EssenceCapstoneBlock.MATCHED) ? 4 : 0));
     public static final DeferredItem<BlockItem> ESSENCE_CAPSTONE_ITEM = ITEMS.register("essence_capstone",
             () -> new TooltipBlockItem(ESSENCE_CAPSTONE.get(), new Item.Properties()));
     public static final DeferredBlock<EssencePlinthBlock> ESSENCE_PLINTH = BLOCKS.registerBlock("essence_plinth",

@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.density;
 
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -44,7 +45,8 @@ public record Terrace(DensityFunction argument, Optional<Double> step, double st
 
     @Override
     public double compute(FunctionContext context) {
-        double height = step.orElseGet(() -> (double) AACommonConfig.PLATEAU_TERRACE_HEIGHT.get()) * stepScale;
+        double height = step.orElseGet(() -> (double) WorldgenConfig.get(AACommonConfig.PLATEAU_TERRACE_HEIGHT))
+                * stepScale;
         if (height <= 0) {
             return argument.compute(context);
         }

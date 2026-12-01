@@ -17,6 +17,7 @@ package com.linc.alteredaether.essence;
 import com.linc.alteredaether.AATags;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -41,14 +43,20 @@ import net.minecraft.world.phys.BlockHitResult;
  * while the capstone at the opposite compass point holds the same gem and stands just as far out. Use a gem
  * on it to set one, an empty hand to take it back; a broken capstone drops its gem. The gem shows on every side
  * ({@link #GEM}); the stack itself is kept in the block entity, so a gem a pack adds comes back as it went in.
+ *
+ * <p>The orb marks the capstones of its working pairs {@link #MATCHED}: their gems glow and give a little light. A gem
+ * set into a capstone that has no match gives a dull knock, and while it stays unmatched it flickers (see
+ * {@code EssenceCapstoneRenderer}); Jade says why.
  */
 public class EssenceCapstoneBlock extends BaseEntityBlock {
     public static final MapCodec<EssenceCapstoneBlock> CODEC = simpleCodec(EssenceCapstoneBlock::new);
     public static final EnumProperty<CapstoneGem> GEM = EnumProperty.create("gem", CapstoneGem.class);
+    /** Set by the orb on the capstones of its working pairs. */
+    public static final BooleanProperty MATCHED = BooleanProperty.create("matched");
 
     public EssenceCapstoneBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(GEM, CapstoneGem.NONE));
+        registerDefaultState(stateDefinition.any().setValue(GEM, CapstoneGem.NONE).setValue(MATCHED, false));
     }
 
     /** Whether a capstone at this state has a gem in it. */
@@ -63,7 +71,7 @@ public class EssenceCapstoneBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(GEM);
+        builder.add(GEM, MATCHED);
     }
 
     @Override
@@ -87,6 +95,14 @@ public class EssenceCapstoneBlock extends BaseEntityBlock {
             stack.consume(1, player);
             level.setBlock(pos, state.setValue(GEM, CapstoneGem.of(capstone.gem())), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 1.2F);
+            // the orb looks at its circle again now, so a gem that finds no match is told so at once
+            EssenceOrbBlockEntity orb = EssenceOrbBlockEntity.near(level, pos);
+            if (orb != null && level instanceof ServerLevel server) {
+                orb.rescan(server);
+                if (orb.status(pos).dud()) {
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 0.6F, 0.6F);
+                }
+            }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -100,7 +116,7 @@ public class EssenceCapstoneBlock extends BaseEntityBlock {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof EssenceCapstoneBlockEntity capstone) {
             ItemStack gem = capstone.gem();
             capstone.setGem(ItemStack.EMPTY);
-            level.setBlock(pos, state.setValue(GEM, CapstoneGem.NONE), Block.UPDATE_ALL);
+            level.setBlock(pos, state.setValue(GEM, CapstoneGem.NONE).setValue(MATCHED, false), Block.UPDATE_ALL);
             if (!player.addItem(gem)) {
                 player.drop(gem, false);
             }

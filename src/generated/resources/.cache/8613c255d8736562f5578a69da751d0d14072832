@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-29T23:12:16.998652	Altered Aether biome modifiers
+// 1.21.1	2026-11-30T12:44:48.4004957	Altered Aether biome modifiers
 a6b67b4c1c313dc7fdb12bbc3331f85be76ab355 data/altered_aether/neoforge/biome_modifier/aether_exclusive.json
 5aa795e9611228495aa045b613bafcf69423632e data/altered_aether/neoforge/biome_modifier/basin_fill.json
 7fb8c799e30de1bc657c97a9046a2e637c6525ba data/altered_aether/neoforge/biome_modifier/basin_seal.json
@@ -31,7 +31,7 @@ aafb16437d09e181ab2f16f286bd43f017ea24a6 data/altered_aether/neoforge/biome_modi
 6aaa8d036ee19fca0f389ee790939d32f89306fd data/altered_aether/neoforge/biome_modifier/spawns/familiars/starbuncle_flashing.json
 6561c62d8d65c1ab55c5f7c43217401c9b5d5074 data/altered_aether/neoforge/biome_modifier/spawns/familiars/vexing_weald_walker.json
 95ead73cb937dd4f05967384c391b7ec3c137c1b data/altered_aether/neoforge/biome_modifier/spawns/familiars/whirlisprig.json
-ec2954edb5b984f3e1cbee399edb33208530a9cb data/altered_aether/neoforge/biome_modifier/spawns/lagoon_life.json
+9dda1b7cc947ab552154941f3b92a66b53bdf396 data/altered_aether/neoforge/biome_modifier/spawns/lagoon_life.json
 21cea7f9adbb6987d065513fb40fea23589a88db data/altered_aether/neoforge/biome_modifier/spawns/lantern.json
 1e95713962c59d40ae28a5377a8bf02528acdaca data/altered_aether/neoforge/biome_modifier/spawns/naga_yagroot.json
 07b03185852b6c6dc999b6686e42b4466e6621c7 data/altered_aether/neoforge/biome_modifier/spawns/snuffle_aerglow.json

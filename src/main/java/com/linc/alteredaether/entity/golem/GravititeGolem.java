@@ -17,6 +17,7 @@ package com.linc.alteredaether.entity.golem;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.advancement.AAAdvancements;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -193,10 +194,13 @@ public class GravititeGolem extends PathfinderMob {
         setPersistenceRequired();
     }
 
+    /** Walking speed. Golems saved before it was halved keep the old one among their attributes; see readAdditionalSaveData. */
+    public static final double WALK_SPEED = 0.1;
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 12)
-                .add(Attributes.MOVEMENT_SPEED, 0.1)
+                .add(Attributes.MOVEMENT_SPEED, WALK_SPEED)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.FOLLOW_RANGE, 64)
                 .add(Attributes.STEP_HEIGHT, 0.6);
@@ -407,7 +411,7 @@ public class GravititeGolem extends PathfinderMob {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(this,
                 GolemPayloads.Glow.golems(GolemPayloads.REFUSE, 60, List.of(getId())));
         Component message = Component.translatable("message." + AlteredAether.MOD_ID + ".golem.network_full", getName(),
-                AACommonConfig.GOLEM_MAX_NETWORK.get());
+                AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK));
         for (ServerPlayer player : server.players()) {
             if (player.distanceToSqr(this) < 24 * 24) {
                 player.displayClientMessage(message, true);
@@ -865,6 +869,8 @@ public class GravititeGolem extends PathfinderMob {
         entityData.set(DATA_COLOR, (byte) DyeColor.byName(tag.getString("color"), DEFAULT_COLOR).getId());
         // so a golem refused before the world was saved doesn't make a fuss about it again when it loads
         entityData.set(DATA_REFUSED, tag.getBoolean("refused"));
+        // golems saved before they were slowed kept the old walking speed among their attributes
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(WALK_SPEED);
     }
 
     // ---------------------------------------------------------------------------------------------------------------

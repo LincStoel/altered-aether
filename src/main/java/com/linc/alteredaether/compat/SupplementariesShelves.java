@@ -42,6 +42,10 @@ public final class SupplementariesShelves {
             return ItemStack.EMPTY;
         }
         BlockPos at = pos.relative(side);
+        if (!level.isLoaded(at)) {
+            // across a chunk border that isn't loaded: don't load it to look
+            return ItemStack.EMPTY;
+        }
         BlockState state = level.getBlockState(at);
         if (!BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(SHELF)
                 || !state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)

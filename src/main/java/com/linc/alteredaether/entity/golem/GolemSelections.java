@@ -99,6 +99,8 @@ public final class GolemSelections {
         int checkedVersion = Integer.MIN_VALUE;
         long checkedTick = Long.MIN_VALUE;
         boolean dirty = true;
+        /** The tablet topped the glow up: re-send where it last was, with the new time, without looking again. */
+        boolean extended;
         List<List<BlockPos>> sent = List.of();
         /** The picks as they were before each {@link #replace} (Clear, JEI's "+"), latest first, for Ctrl+Z. */
         final Deque<List<Pick>> undo = new ArrayDeque<>();
@@ -234,7 +236,7 @@ public final class GolemSelections {
         }
         long until = level.getGameTime() + GLOW_TICKS;
         selection.picks.replaceAll(pick -> pick.until(until));
-        selection.dirty = true;
+        selection.extended = true;
     }
 
     /** The tablet closed: its selection stays picked, glowing out its time, but is no longer the selection. */
@@ -365,6 +367,11 @@ public final class GolemSelections {
         if (!glowing && !selection.dirty) {
             return;
         }
+        if (selection.extended && !selection.dirty && selection.sent.size() == selection.picks.size()) {
+            // only the time moved on: where the picks glow is as last sent unless the storage changed (below)
+            selection.extended = false;
+            sendGlow(player, selection, selection.sent, now);
+        }
         GolemNetworks.Net net = GolemNetworks.get(level).net(selection.net);
         int version = net == null ? -1 : GolemSorter.contentsVersion(level, net.id);
         boolean due = selection.dirty || version != selection.checkedVersion && now - selection.checkedTick >= CHECK_INTERVAL;
@@ -393,6 +400,11 @@ public final class GolemSelections {
             return;
         }
         selection.sent = where;
+        selection.extended = false;
+        sendGlow(player, selection, where, now);
+    }
+
+    private static void sendGlow(ServerPlayer player, Selection selection, List<List<BlockPos>> where, long now) {
         List<GolemPayloads.SelectionGlow.Lit> lit = new ArrayList<>();
         for (int i = 0; i < selection.picks.size(); i++) {
             Pick pick = selection.picks.get(i);
@@ -428,5 +440,6 @@ public final class GolemSelections {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         ALL.clear();
+        GolemStorage.clearViewPins();
     }
 }

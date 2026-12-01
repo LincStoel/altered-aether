@@ -16,6 +16,7 @@ package com.linc.alteredaether.worldgen.feature;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.worldgen.WorldgenConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import com.linc.alteredaether.worldgen.LootChest;
 import com.linc.alteredaether.worldgen.basin.AtollSite;
@@ -137,7 +138,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
             RandomSource random = RandomSource.create(level.getSeed() ^ TREASURE_SALT ^ Mth.getSeed(spot[0], 0, spot[1]));
-            if (!atoll.isDouble() && random.nextDouble() >= AACommonConfig.ATOLL_CHEST_CHANCE.get()) {
+            if (!atoll.isDouble() && random.nextDouble() >= WorldgenConfig.get(AACommonConfig.ATOLL_CHEST_CHANCE)) {
                 continue;
             }
             BasinSite lagoon = atoll.lagoonBasin();
@@ -249,7 +250,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
     @org.jetbrains.annotations.Nullable
     public static BlockState lakeShore(BasinField field, BasinSite site) {
         float roll = field.randomAt(SHORE_SALT, site.x(), site.z()).nextFloat();
-        Block mud = AACommonConfig.COMPAT_ENABLED.get("deep_aether").get() ? block("deep_aether:aether_mud", null) : null;
+        Block mud = WorldgenConfig.get(AACommonConfig.COMPAT_ENABLED.get("deep_aether")) ? block("deep_aether:aether_mud", null) : null;
         Block quicksoil = block("aether:quicksoil", Blocks.SAND);
         Block shore;
         if (site.type() == BasinType.FROZEN_LAKE) {
@@ -462,7 +463,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static BlockState liquid(BasinType type) {
-        if (type.fluid() == BasinType.Fluid.POISON && AACommonConfig.COMPAT_ENABLED.get("deep_aether").get()) {
+        if (type.fluid() == BasinType.Fluid.POISON && WorldgenConfig.get(AACommonConfig.COMPAT_ENABLED.get("deep_aether"))) {
             Block poison = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("deep_aether:poison")).orElse(null);
             if (poison != null) {
                 return poison.defaultBlockState();
@@ -497,7 +498,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
         }
         double patch = field.noise(FLOOR_SALT, floor.getX(), floor.getZ(), 6);
         // A mud-shored lake has a muddy bed where the others have clay, and so does every poison lake Deep Aether fills.
-        Block mud = site.type() == BasinType.POISON_LAKE && AACommonConfig.COMPAT_ENABLED.get("deep_aether").get()
+        Block mud = site.type() == BasinType.POISON_LAKE && WorldgenConfig.get(AACommonConfig.COMPAT_ENABLED.get("deep_aether"))
                 ? block("deep_aether:aether_mud", null) : null;
         Block clay = mud != null ? mud : lakeShore != null && !lakeShore.is(block("aether:quicksoil", Blocks.SAND))
                 ? lakeShore.getBlock() : Blocks.CLAY;
@@ -516,7 +517,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Density 1 puts about two thirds of a lagoon's floor under reef; 4 covers nearly all of it. */
     private static double reefThreshold() {
-        return -0.25 - 0.25 * Math.log(AACommonConfig.CORAL_DENSITY.get()) / Math.log(2);
+        return -0.25 - 0.25 * Math.log(WorldgenConfig.get(AACommonConfig.CORAL_DENSITY)) / Math.log(2);
     }
 
     /**
@@ -527,7 +528,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
      * the lagoon, so colonies stop short of the surface and never cut into the shore.
      */
     private static void colonies(WorldGenLevel level, BasinField field, ChunkPos chunk, BasinSite site) {
-        double density = AACommonConfig.CORAL_DENSITY.get();
+        double density = WorldgenConfig.get(AACommonConfig.CORAL_DENSITY);
         if (density <= 0) {
             return;
         }
@@ -740,7 +741,7 @@ public final class BasinFillFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static void seabed(WorldGenLevel level, BasinField field, ChunkPos chunk, BasinSite site, int bottom,
                                RandomSource random) {
-        double density = AACommonConfig.CORAL_DENSITY.get();
+        double density = WorldgenConfig.get(AACommonConfig.CORAL_DENSITY);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {

@@ -240,6 +240,12 @@ public final class GolemPayloads {
     }
 
     private static final StreamCodec<ByteBuf, List<Long>> LONGS = ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list());
+    /**
+     * Storage keys a client sends: no more than a network can link (max_links, at most 256, times 16 golems), so a
+     * client can't send a list of any length. Keys outside the network are dropped where they are used.
+     */
+    private static final StreamCodec<ByteBuf, List<Long>> CLIENT_KEYS =
+            ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(256 * 16));
 
     /**
      * The player's picks in the network the screen open as {@code containerId} shows, in order, with their colours;
@@ -322,7 +328,7 @@ public final class GolemPayloads {
     public record ChestPick(int containerId, List<Long> chests) implements CustomPacketPayload {
         public static final Type<ChestPick> TYPE = new Type<>(AlteredAether.id("golem_chest_pick"));
         public static final StreamCodec<ByteBuf, ChestPick> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, ChestPick::containerId, LONGS, ChestPick::chests, ChestPick::new);
+                ByteBufCodecs.VAR_INT, ChestPick::containerId, CLIENT_KEYS, ChestPick::chests, ChestPick::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -358,8 +364,8 @@ public final class GolemPayloads {
         public static final long BOTTOM = Long.MIN_VALUE;
         public static final Type<TabletReorder> TYPE = new Type<>(AlteredAether.id("golem_tablet_reorder"));
         public static final StreamCodec<ByteBuf, TabletReorder> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, TabletReorder::containerId, LONGS, TabletReorder::block, ByteBufCodecs.VAR_LONG,
-                TabletReorder::before, TabletReorder::new);
+                ByteBufCodecs.VAR_INT, TabletReorder::containerId, CLIENT_KEYS, TabletReorder::block,
+                ByteBufCodecs.VAR_LONG, TabletReorder::before, TabletReorder::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -383,7 +389,7 @@ public final class GolemPayloads {
     public record TabletSelect(int containerId, List<Long> chests) implements CustomPacketPayload {
         public static final Type<TabletSelect> TYPE = new Type<>(AlteredAether.id("golem_tablet_select"));
         public static final StreamCodec<ByteBuf, TabletSelect> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, TabletSelect::containerId, LONGS, TabletSelect::chests, TabletSelect::new);
+                ByteBufCodecs.VAR_INT, TabletSelect::containerId, CLIENT_KEYS, TabletSelect::chests, TabletSelect::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

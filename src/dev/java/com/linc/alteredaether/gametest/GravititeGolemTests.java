@@ -32,12 +32,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
@@ -77,6 +79,21 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class GravititeGolemTests {
     private static final BlockPos HOME = new BlockPos(16, 2, 16);
+
+    /** A golem saved before golems were slowed walks at the new speed once it loads. */
+    @GameTest(template = "arena")
+    public static void aGolemSavedAtTheOldSpeedLoadsAtTheNewOne(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem old = golem(helper, new BlockPos(10, 2, 10));
+        old.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.2);
+        CompoundTag saved = old.saveWithoutId(new CompoundTag());
+        old.discard();
+        GravititeGolem loaded = AARegistries.GRAVITITE_GOLEM.get().create(helper.getLevel());
+        loaded.load(saved);
+        helper.assertValueEqual(loaded.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue(), GravititeGolem.WALK_SPEED,
+                "the loaded golem's walking speed");
+        helper.succeed();
+    }
 
     private GravititeGolemTests() {
     }
@@ -1220,7 +1237,7 @@ public final class GravititeGolemTests {
     @GameTest(template = "arena", timeoutTicks = 400)
     public static void aGolemPastTheCapIsRefused(GameTestHelper helper) {
         floor(helper);
-        int cap = com.linc.alteredaether.config.AACommonConfig.GOLEM_MAX_NETWORK.get();
+        int cap = com.linc.alteredaether.config.AAServerConfig.GOLEM_MAX_NETWORK.get();
         List<GravititeGolem> golems = new ArrayList<>();
         for (int i = 0; i < cap; i++) {
             golems.add(golem(helper, new BlockPos(12 + (i % 3) * 3, 2, 12 + (i / 3) * 3)));
