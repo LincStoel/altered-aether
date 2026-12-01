@@ -19,7 +19,6 @@ aerogel, skyroot and the vanilla lightning rod for most of their look; these are
   empty, then blending toward a glowing blue-white with more sparks at each quarter of charge (drawn full bright).
 - block/creative_aether_jar_foil: the full foil, its band purple, for the creative jar.
 - block/storm_aercloud: a dark slate aercloud with forks of light running through it, 4 animated frames.
-- block/squall_generator_spark: the crackle on a lit generator's bowl floor, 4 animated frames.
 - item/static_boots: vanilla's leather boots in storm grey, a yellow zig-zag up each side.
 
 Usage:  python tools/textures/electricity.py   (overwrites all of them)
@@ -112,27 +111,6 @@ def storm_aercloud():
     return img
 
 
-def generator_spark():
-    frames = 4
-    img = Image.new("RGBA", (16, 16 * frames), (0, 0, 0, 0))
-    px = img.load()
-    for f in range(frames):
-        rnd = random.Random(50 + f)
-        for _ in range(3):
-            tile = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-            fork(tile.load(), rnd, SPARK, 16, 16)
-            for y in range(16):
-                for x in range(16):
-                    if tile.getpixel((x, y))[3]:
-                        px[x, f * 16 + y] = SPARK + (255,)
-                        # a soft blue edge
-                        for dx, dy in ((1, 0), (-1, 0)):
-                            nx = x + dx
-                            if 0 <= nx < 16 and not px[nx, f * 16 + y][3]:
-                                px[nx, f * 16 + y] = HAZE + (140,)
-    return img
-
-
 def static_boots():
     with zipfile.ZipFile(VANILLA) as jar:
         boots = Image.open(io.BytesIO(jar.read("assets/minecraft/textures/item/leather_boots.png"))).convert("RGBA")
@@ -160,7 +138,6 @@ def main():
         save(jar_foil(step), ROOT / f"block/aether_jar_foil_{step}.png")
     save(creative_foil(), ROOT / "block/creative_aether_jar_foil.png")
     save(storm_aercloud(), ROOT / "block/storm_aercloud.png", frames=3)
-    save(generator_spark(), ROOT / "block/squall_generator_spark.png", frames=2)
     save(static_boots(), ROOT / "item/static_boots.png")
 
 

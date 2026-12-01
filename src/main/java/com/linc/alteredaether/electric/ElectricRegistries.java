@@ -19,6 +19,8 @@ import com.linc.alteredaether.compat.CreateElectric;
 import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -62,6 +64,12 @@ public final class ElectricRegistries {
             DeferredRegister.create(Registries.RECIPE_TYPE, AlteredAether.MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, AlteredAether.MOD_ID);
+    public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
+            DeferredRegister.create(Registries.PARTICLE_TYPE, AlteredAether.MOD_ID);
+
+    /** A light yellow spark crackling round the inside of a lit Squall Generator's bowl. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SQUALL_SPARK =
+            PARTICLE_TYPES.register("squall_spark", () -> new SimpleParticleType(false));
 
     /** FE held in an Aether Jar item, so a broken jar keeps its charge. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> STORED_ENERGY =
@@ -162,6 +170,7 @@ public final class ElectricRegistries {
         DATA_COMPONENTS.register(modBus);
         RECIPE_TYPES.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
+        PARTICLE_TYPES.register(modBus);
     }
 
     private ElectricRegistries() {

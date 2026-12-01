@@ -22,6 +22,8 @@ import com.linc.alteredaether.electric.SquallGeneratorBlock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.GlowParticle;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -40,6 +42,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -181,6 +184,21 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ElectricRegistries.SQUALL_GENERATOR_BLOCK_ENTITY.get(),
                     SquallGeneratorRenderer::new);
+        }
+
+        /** The generator's crackle: vanilla's electric spark, tinted light yellow. */
+        @SubscribeEvent
+        public static void registerParticles(RegisterParticleProvidersEvent event) {
+            event.registerSpriteSet(ElectricRegistries.SQUALL_SPARK.get(), sprites -> {
+                GlowParticle.ElectricSparkProvider spark = new GlowParticle.ElectricSparkProvider(sprites);
+                return (type, level, x, y, z, dx, dy, dz) -> {
+                    Particle particle = spark.createParticle(type, level, x, y, z, dx, dy, dz);
+                    if (particle != null) {
+                        particle.setColor(1.0F, 0.95F, 0.6F);
+                    }
+                    return particle;
+                };
+            });
         }
 
         private Registration() {

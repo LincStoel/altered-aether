@@ -122,11 +122,56 @@ public class SquallGeneratorBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (type != ElectricRegistries.SQUALL_GENERATOR_BLOCK_ENTITY.get()
-                || level.isClientSide && !SquallGeneratorHost.createKind()) {
+        if (type != ElectricRegistries.SQUALL_GENERATOR_BLOCK_ENTITY.get()) {
             return null;
         }
+        if (level.isClientSide) {
+            boolean create = SquallGeneratorHost.createKind();
+            return (l, p, s, entity) -> {
+                if (create) {
+                    ((SquallGeneratorHost) entity).hostTick();
+                }
+                crackle(l, p, s);
+            };
+        }
         return (l, p, s, entity) -> ((SquallGeneratorHost) entity).hostTick();
+    }
+
+    /** How far the inside of the bowl's walls is from the block's middle, across its facing. */
+    private static final double WALL = 0.29;
+    /** Where the bowl's inside runs along its facing, from the block's middle: its floor to its rim. */
+    private static final double FLOOR = -6 / 16.0, RIM = 1 / 16.0;
+
+    /**
+     * A lit generator's crackle, each client tick: light yellow sparks flicking over the inside of the bowl's four
+     * walls, wherever it faces.
+     */
+    private static void crackle(Level level, BlockPos pos, BlockState state) {
+        if (!state.getValue(LIT)) {
+            return;
+        }
+        RandomSource random = level.random;
+        Direction facing = state.getValue(FACING);
+        // the two axes across the facing; a wall is one of them pinned at +-WALL, the spark anywhere along the other
+        Direction.Axis[] across = switch (facing.getAxis()) {
+            case X -> new Direction.Axis[]{Direction.Axis.Y, Direction.Axis.Z};
+            case Y -> new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z};
+            case Z -> new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Y};
+        };
+        for (int i = random.nextInt(3); i > 0; i--) {
+            double[] at = {0, 0, 0};
+            double[] speed = {0, 0, 0};
+            int pinned = random.nextInt(2);
+            at[across[pinned].ordinal()] = random.nextBoolean() ? WALL : -WALL;
+            at[across[1 - pinned].ordinal()] = (random.nextDouble() * 2 - 1) * WALL;
+            double along = FLOOR + random.nextDouble() * (RIM - FLOOR);
+            at[facing.getAxis().ordinal()] = along * facing.getAxisDirection().getStep();
+            for (Direction.Axis axis : across) {
+                speed[axis.ordinal()] = (random.nextDouble() - 0.5) * 0.3;
+            }
+            level.addParticle(ElectricRegistries.SQUALL_SPARK.get(), pos.getX() + 0.5 + at[0], pos.getY() + 0.5 + at[1],
+                    pos.getZ() + 0.5 + at[2], speed[0], speed[1], speed[2]);
+        }
     }
 
     /** Feeding it by hand, as a blaze burner is fed. */

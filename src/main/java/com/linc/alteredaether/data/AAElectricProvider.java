@@ -463,35 +463,23 @@ public final class AAElectricProvider extends JsonDataProvider {
 
     /**
      * The Squall Insulator and Generator: a bowl of aerogel on a skyroot base with a skyroot rim, its open top turned
-     * the way the block faces. A lit generator crackles on the bowl's floor; the squall itself is drawn by its renderer.
+     * the way the block faces. The squall itself is drawn by its renderer, and a lit generator's crackle is sparks
+     * (SquallGeneratorBlock.crackle), so lit or not the block looks the same.
      */
     private void bowls() {
-        asset("models/block", AlteredAether.id("squall_insulator"), elementModel(bowl(false), bowlTextures(), true));
-        asset("models/block", AlteredAether.id("squall_generator"), elementModel(bowl(false), bowlTextures(), true));
-        Map<String, String> lit = bowlTextures();
-        lit.put("spark", M + "block/squall_generator_spark");
-        asset("models/block", AlteredAether.id("squall_generator_lit"), elementModel(bowl(true), lit, true));
+        asset("models/block", AlteredAether.id("squall_insulator"), elementModel(bowl(), bowlTextures(), true));
+        asset("models/block", AlteredAether.id("squall_generator"), elementModel(bowl(), bowlTextures(), true));
 
         JsonObject insulator = new JsonObject();
-        JsonArray generator = new JsonArray();
+        JsonObject generator = new JsonObject();
         FACINGS.forEach((facing, rotation) -> {
             insulator.add("facing=" + facing, modelRef("squall_insulator", rotation[0], rotation[1]));
-            for (boolean on : new boolean[]{false, true}) {
-                JsonObject when = new JsonObject();
-                when.addProperty("facing", facing);
-                when.addProperty("lit", Boolean.toString(on));
-                JsonObject part = new JsonObject();
-                part.add("when", when);
-                part.add("apply", modelRef(on ? "squall_generator_lit" : "squall_generator", rotation[0], rotation[1]));
-                generator.add(part);
-            }
+            generator.add("facing=" + facing, modelRef("squall_generator", rotation[0], rotation[1]));
         });
         blockstate("squall_insulator", insulator);
-        JsonObject multipart = new JsonObject();
-        multipart.add("multipart", generator);
-        asset("blockstates", AlteredAether.id("squall_generator"), multipart);
+        blockstate("squall_generator", generator);
         itemFromBlock("squall_insulator", "squall_insulator");
-        itemFromBlock("squall_generator", "squall_generator_lit");
+        itemFromBlock("squall_generator", "squall_generator");
         blockLoot("squall_insulator", null);
         blockLoot("squall_generator", null);
 
@@ -500,6 +488,13 @@ public final class AAElectricProvider extends JsonDataProvider {
         key.add("A", item("aether:aerogel"));
         key.add("P", item("aether:skyroot_planks"));
         shaped("squall_insulator", "redstone", key, 1, "S S", "A A", "PPP");
+
+        // a lit generator's crackle: vanilla's electric spark sprite, tinted light yellow by its provider
+        JsonObject spark = new JsonObject();
+        JsonArray sprites = new JsonArray();
+        sprites.add("minecraft:glow");
+        spark.add("textures", sprites);
+        asset("particles", AlteredAether.id("squall_spark"), spark);
     }
 
     private static Map<String, String> bowlTextures() {
@@ -510,7 +505,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         return textures;
     }
 
-    private static JsonArray bowl(boolean lit) {
+    private static JsonArray bowl() {
         JsonArray elements = new JsonArray();
         elements.add(element(new double[]{2, 0, 2}, new double[]{14, 2, 14}, "#wood", null));
         elements.add(element(new double[]{2, 2, 2}, new double[]{14, 9, 3}, "#glass", null));
@@ -521,30 +516,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         elements.add(element(new double[]{1, 9, 13}, new double[]{15, 10, 15}, "#wood", null));
         elements.add(element(new double[]{1, 9, 3}, new double[]{3, 10, 13}, "#wood", null));
         elements.add(element(new double[]{13, 9, 3}, new double[]{15, 10, 13}, "#wood", null));
-        if (lit) {
-            // the crackle runs over the inside of the four walls, just off the glass
-            double in = 3.05, out = 12.95;
-            elements.add(spark(new double[]{3, 2, in}, new double[]{13, 9, in}, "south"));
-            elements.add(spark(new double[]{3, 2, out}, new double[]{13, 9, out}, "north"));
-            elements.add(spark(new double[]{in, 2, 3}, new double[]{in, 9, 13}, "east"));
-            elements.add(spark(new double[]{out, 2, 3}, new double[]{out, 9, 13}, "west"));
-        }
         return elements;
-    }
-
-    /** One flat sheet of the generator's crackle, showing toward {@code face}. */
-    private static JsonObject spark(double[] from, double[] to, String face) {
-        JsonObject spark = new JsonObject();
-        spark.add("from", numbers(from[0], from[1], from[2]));
-        spark.add("to", numbers(to[0], to[1], to[2]));
-        JsonObject faces = new JsonObject();
-        JsonObject side = new JsonObject();
-        side.addProperty("texture", "#spark");
-        side.add("uv", numbers(3, 4, 13, 11));
-        faces.add(face, side);
-        spark.add("faces", faces);
-        spark.addProperty("shade", false);
-        return spark;
     }
 
     /** A cold aercloud's shape, and its drop, in storm grey; a squall drops it (see AALootProvider). */
