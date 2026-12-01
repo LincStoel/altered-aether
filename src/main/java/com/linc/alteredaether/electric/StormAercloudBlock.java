@@ -18,7 +18,6 @@ import com.aetherteam.aether.block.natural.AercloudBlock;
 import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.entity.Squall;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -49,11 +48,16 @@ public class StormAercloudBlock extends AercloudBlock {
         }
     }
 
+    /**
+     * The cloud's crackle: a burst of light yellow sparks through it. A block is picked for this only every couple
+     * of seconds, so each pick flashes several.
+     */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(6) == 0) {
-            level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(),
-                    pos.getZ() + random.nextDouble(), 0, 0, 0);
+        for (int i = 2 + random.nextInt(3); i > 0; i--) {
+            level.addParticle(ElectricRegistries.SQUALL_SPARK.get(), pos.getX() + random.nextDouble(),
+                    pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), (random.nextDouble() - 0.5) * 0.3,
+                    (random.nextDouble() - 0.5) * 0.3, (random.nextDouble() - 0.5) * 0.3);
         }
     }
 }

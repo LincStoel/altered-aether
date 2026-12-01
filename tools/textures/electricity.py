@@ -18,7 +18,7 @@ aerogel, skyroot and the vanilla lightning rod for most of their look; these are
 - block/aether_jar_foil_0..4: the copper foil round the jar's lower half, as on a real Leyden jar: plain copper when
   empty, then blending toward a glowing blue-white with more sparks at each quarter of charge (drawn full bright).
 - block/creative_aether_jar_foil: the full foil, its band purple, for the creative jar.
-- block/storm_aercloud: a dark slate aercloud with forks of light running through it, 4 animated frames.
+- block/storm_aercloud: a dark slate aercloud (its crackle is spark particles, not texture).
 - item/static_boots: vanilla's leather boots in storm grey, a yellow zig-zag up each side.
 
 Usage:  python tools/textures/electricity.py   (overwrites all of them)
@@ -81,33 +81,15 @@ def creative_foil():
     return img
 
 
-def fork(px, rnd, colour, w, h, x0=None):
-    """A jagged bolt from the top of a w*h tile down to its bottom."""
-    x = rnd.randrange(w) if x0 is None else x0
-    for y in range(h):
-        px[x % w, y] = colour + (255,)
-        x += rnd.choice((-1, 0, 0, 1))
-
-
 def storm_aercloud():
-    frames = 4
-    img = Image.new("RGBA", (16, 16 * frames))
+    """Plain dark slate; its crackle is light yellow spark particles (StormAercloudBlock.animateTick)."""
+    img = Image.new("RGBA", (16, 16))
     px = img.load()
-    for f in range(frames):
-        rnd = random.Random(7)
-        for y in range(16):
-            for x in range(16):
-                v = 70 + int(25 * rnd.random())
-                px[x, f * 16 + y] = (v - 10, v, v + 22, 200)
-        # forks of light: one every frame, two in the last
-        frnd = random.Random(31 + f)
-        for _ in range(1 if f < frames - 1 else 2):
-            tile = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-            fork(tile.load(), frnd, SPARK, 16, 16)
-            for y in range(16):
-                for x in range(16):
-                    if tile.getpixel((x, y))[3]:
-                        px[x, f * 16 + y] = SPARK + (230,)
+    rnd = random.Random(7)
+    for y in range(16):
+        for x in range(16):
+            v = 70 + int(25 * rnd.random())
+            px[x, y] = (v - 10, v, v + 22, 200)
     return img
 
 
@@ -137,7 +119,7 @@ def main():
     for step in range(0, 5):
         save(jar_foil(step), ROOT / f"block/aether_jar_foil_{step}.png")
     save(creative_foil(), ROOT / "block/creative_aether_jar_foil.png")
-    save(storm_aercloud(), ROOT / "block/storm_aercloud.png", frames=3)
+    save(storm_aercloud(), ROOT / "block/storm_aercloud.png")
     save(static_boots(), ROOT / "item/static_boots.png")
 
 

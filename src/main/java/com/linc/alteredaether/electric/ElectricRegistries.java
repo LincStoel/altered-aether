@@ -67,7 +67,7 @@ public final class ElectricRegistries {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, AlteredAether.MOD_ID);
 
-    /** A light yellow spark crackling round the inside of a lit Squall Generator's bowl. */
+    /** A light yellow spark: the crackle of a lit Squall Generator and of a storm aercloud. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SQUALL_SPARK =
             PARTICLE_TYPES.register("squall_spark", () -> new SimpleParticleType(false));
 
