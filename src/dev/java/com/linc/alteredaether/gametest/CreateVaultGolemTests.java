@@ -239,6 +239,38 @@ public final class CreateVaultGolemTests {
     // ---------------------------------------------------------------------------------------------------------------
 
     /** Every block of a vault is the same inventory to the golem. */
+    /**
+     * A vault two wide, two tall and three long glows as a whole: the glow box from any of its blocks is the whole
+     * vault's, whichever block is its controller.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void aWholeVaultGlowsFromAnyOfItsBlocks(GameTestHelper helper) {
+        if (noCreate(helper)) {
+            return;
+        }
+        floor(helper);
+        BlockPos start = new BlockPos(10, 2, 10);
+        List<BlockPos> blocks = new ArrayList<>();
+        for (int y = 0; y < 2; y++) {
+            for (int z = 0; z < 2; z++) {
+                blocks.addAll(vault(helper, start.offset(0, y, z), 3));
+            }
+        }
+        helper.succeedWhen(() -> {
+            assertFormed(helper, start, 12);
+            BlockPos low = helper.absolutePos(start);
+            net.minecraft.world.phys.AABB whole = new net.minecraft.world.phys.AABB(low.getX(), low.getY(), low.getZ(),
+                    low.getX() + 3, low.getY() + 2, low.getZ() + 2);
+            for (BlockPos pos : blocks) {
+                net.minecraft.world.phys.AABB box = com.linc.alteredaether.compat.CreateVaults.bounds(helper.getLevel(),
+                        helper.absolutePos(pos));
+                helper.assertTrue(whole.equals(box), "the glow box from " + pos + " is " + box + ", not " + whole);
+                helper.assertValueEqual(com.linc.alteredaether.compat.CreateVaults.blocks(helper.getLevel(),
+                        helper.absolutePos(pos)).size(), 12, "the vault's blocks from " + pos);
+            }
+        });
+    }
+
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void everyBlockOfAVaultIsOneInventory(GameTestHelper helper) {
         if (noCreate(helper)) {

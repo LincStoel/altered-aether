@@ -499,13 +499,16 @@ public final class GolemTabletTests {
     }
 
     /**
-     * Not a check but a measure (audit G2): the worst server tick while a 30-chest network with a tablet sorts from
-     * scratch, mixed items in every slot. Logged, never failed; other tests run alongside, so it is an upper bound.
+     * A network over 512 slots (30 chests, 810 slots, with a tablet) plans its sort rounds on the planner thread, and
+     * stays light on the server thread: no round, snapshot and apply included, takes it {@link #ON_THREAD_BUDGET_MS}.
+     * Every item is still there afterwards, the stray stacks have gone home (fewer chests hold each kind), and a second
+     * full sort moves nothing.
      */
-    @GameTest(template = "arena", timeoutTicks = 1300, required = false)
-    public static void sortTickProbe(GameTestHelper helper) {
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void aLargeNetworkPlansOffTheServerThread(GameTestHelper helper) {
         floor(helper);
         GravititeGolem golem = golem(helper, HOME);
+        golem(helper, HOME.east(2));
         tablet(helper);
         List<BlockPos> chests = new ArrayList<>();
         for (int x : new int[]{7, 10, 13, 19, 22, 25}) {
@@ -513,37 +516,88 @@ public final class GolemTabletTests {
                 chests.add(new BlockPos(x, 2, z));
             }
         }
-        java.util.Random random = new java.util.Random(42);
-        List<Item> items = new ArrayList<>();
-        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            if (item != Items.AIR && new ItemStack(item).getMaxStackSize() == 64) {
-                items.add(item);
+        Item[] kinds = {Items.COBBLESTONE, Items.DIRT, Items.SAND, Items.GRAVEL, Items.OAK_LOG, Items.IRON_INGOT,
+                Items.REDSTONE, Items.COAL, Items.WHEAT, Items.BONE, Items.STRING, Items.FEATHER, Items.GUNPOWDER,
+                Items.LEATHER, Items.CLAY_BALL, Items.BRICK, Items.GLASS, Items.WHITE_WOOL, Items.PAPER, Items.ARROW,
+                Items.SNOWBALL, Items.SLIME_BALL, Items.GLOWSTONE_DUST, Items.QUARTZ, Items.FLINT, Items.LAPIS_LAZULI,
+                Items.AMETHYST_SHARD, Items.KELP, Items.CACTUS, Items.PUMPKIN};
+        List<BaseContainerBlockEntity> containers = new ArrayList<>();
+        for (int i = 0; i < chests.size(); i++) {
+            ItemStack[] stacks = new ItemStack[7];
+            for (int s = 0; s < 6; s++) {
+                stacks[s] = new ItemStack(kinds[i], 64);
             }
+            // a stray stack of the next chest's kind in every third chest
+            stacks[6] = i % 3 == 0 ? new ItemStack(kinds[(i + 1) % kinds.length], 64) : ItemStack.EMPTY;
+            containers.add(chest(helper, chests.get(i), stacks));
         }
-        for (BlockPos pos : chests) {
-            ItemStack[] stacks = new ItemStack[27];
-            for (int i = 0; i < 27; i++) {
-                stacks[i] = new ItemStack(items.get(random.nextInt(Math.min(items.size(), 400))), 1 + random.nextInt(64));
-            }
-            chest(helper, pos, stacks);
-        }
-        long[] worst = new long[1];
+        java.util.Map<Item, Integer> before = totals(containers);
+        int pairsBefore = kindChestPairs(containers);
+        List<java.util.Set<Item>> settled = new ArrayList<>();
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             link(helper, golem, chests.toArray(BlockPos[]::new));
             linkTablet(helper, golem);
-            GolemSorter.longestRound(true);
-            GolemSorter.longestSnapshot(true);
             GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
-        }).thenExecuteFor(1200, () -> {
-            net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
-            long[] times = server.getTickTimesNanos();
-            worst[0] = Math.max(worst[0], times[(server.getTickCount() + times.length - 1) % times.length]);
-        }).thenExecute(() -> AlteredAether.LOGGER.info(
-                "G2 probe: longest sort round {} ms (snapshot {} ms); worst server tick {} ms (other tests included); {}",
-                String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestRound(false) / 1e6),
-                String.format(java.util.Locale.ROOT, "%.2f", GolemSorter.longestSnapshot(false) / 1e6),
-                String.format(java.util.Locale.ROOT, "%.2f", worst[0] / 1e6),
-                GolemSorter.report(helper.getLevel(), net(helper, golem)))).thenSucceed();
+        }).thenWaitUntil(() -> {
+            assertSettled(helper, golem);
+            helper.assertTrue(GolemSorter.planningStats(helper.getLevel(), net(helper, golem)).offThreadRounds() > 0,
+                    "no round was planned off the server thread");
+        }).thenExecute(() -> {
+            helper.assertValueEqual(totals(containers), before, "the items on the network");
+            int pairs = kindChestPairs(containers);
+            helper.assertTrue(pairs < pairsBefore, "the strays didn't go home: " + pairs + " kind-chest pairs, "
+                    + pairsBefore + " before");
+            settled.addAll(kindsIn(containers));
+            GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
+        }).thenIdle(120).thenExecute(() -> {
+            assertSettled(helper, golem);
+            helper.assertValueEqual(kindsIn(containers), settled, "what each chest holds after a second sort");
+            GolemSorter.PlanningStats stats = GolemSorter.planningStats(helper.getLevel(), net(helper, golem));
+            AlteredAether.LOGGER.info("Large network: {} rounds off the server thread, longest on it {} ms",
+                    stats.offThreadRounds(), String.format(java.util.Locale.ROOT, "%.2f", stats.longestOnThread() / 1e6));
+            helper.assertTrue(stats.longestOnThread() < ON_THREAD_BUDGET_MS * 1_000_000L, "a round took the server "
+                    + String.format(java.util.Locale.ROOT, "%.2f", stats.longestOnThread() / 1e6) + " ms");
+        }).thenSucceed();
+    }
+
+    /** The most a large network's round may hold up the server thread; generous, as other tests run alongside. */
+    private static final int ON_THREAD_BUDGET_MS = 20;
+
+    private static java.util.Map<Item, Integer> totals(List<BaseContainerBlockEntity> containers) {
+        java.util.Map<Item, Integer> totals = new java.util.HashMap<>();
+        for (BaseContainerBlockEntity container : containers) {
+            for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                ItemStack stack = container.getItem(slot);
+                if (!stack.isEmpty()) {
+                    totals.merge(stack.getItem(), stack.getCount(), Integer::sum);
+                }
+            }
+        }
+        return totals;
+    }
+
+    /** How many (kind, chest) pairs there are: each kind counted once in every chest holding it. */
+    private static int kindChestPairs(List<BaseContainerBlockEntity> containers) {
+        int pairs = 0;
+        for (java.util.Set<Item> kinds : kindsIn(containers)) {
+            pairs += kinds.size();
+        }
+        return pairs;
+    }
+
+    /** The kinds of item each chest holds, in order. */
+    private static List<java.util.Set<Item>> kindsIn(List<BaseContainerBlockEntity> containers) {
+        List<java.util.Set<Item>> out = new ArrayList<>();
+        for (BaseContainerBlockEntity container : containers) {
+            java.util.Set<Item> kinds = new java.util.HashSet<>();
+            for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                if (!container.getItem(slot).isEmpty()) {
+                    kinds.add(container.getItem(slot).getItem());
+                }
+            }
+            out.add(kinds);
+        }
+        return out;
     }
 
     /** Revert puts the list back as this player saw it when the screen opened, even after another player's move. */

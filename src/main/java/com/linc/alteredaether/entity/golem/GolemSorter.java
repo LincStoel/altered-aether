@@ -260,6 +260,20 @@ public final class GolemSorter {
                 targets);
     }
 
+    /**
+     * How a network's planning has gone, for measuring: rounds planned off the server thread, and the longest the
+     * server thread itself spent on one round (taking the snapshot and planning or sending it off, or applying a plan
+     * the planner thread finished), in nanoseconds.
+     */
+    public record PlanningStats(int offThreadRounds, long longestOnThread) {
+    }
+
+    public static PlanningStats planningStats(ServerLevel level, GolemNetworks.Net net) {
+        Runtime runtime = existing(level, net.id);
+        return runtime == null ? new PlanningStats(0, 0)
+                : new PlanningStats(runtime.offThreadRounds, runtime.longestOnThread);
+    }
+
     /** Calls off every flight {@code golem} takes part in; the items stay where they are. */
     public static void cancelFlights(GravititeGolem golem) {
         if (!(golem.level() instanceof ServerLevel level)) {
@@ -493,6 +507,9 @@ public final class GolemSorter {
     /** One network's sorting, kept while the server runs. */
     private static final class Runtime {
         final UUID netId;
+        /** Rounds sent to the planner thread, and the longest the server thread spent on one; see {@link PlanningStats}. */
+        int offThreadRounds;
+        long longestOnThread;
         final InvCache cache = new InvCache();
         final SortTriggers triggers = new SortTriggers();
         final Deque<Planned> queue = new ArrayDeque<>();
@@ -623,11 +640,15 @@ public final class GolemSorter {
                     finishPending = false;
                     finish(level, net, team);
                 } else if (pending != null) {
+                    long start = System.nanoTime();
                     applyPending(level, networks, net, team, now);
+                    longestOnThread = Math.max(longestOnThread, System.nanoTime() - start);
                 } else {
                     long start = System.nanoTime();
                     round(level, networks, net, team, now);
-                    LONGEST_ROUND.accumulateAndGet(System.nanoTime() - start, Math::max);
+                    long took = System.nanoTime() - start;
+                    LONGEST_ROUND.accumulateAndGet(took, Math::max);
+                    longestOnThread = Math.max(longestOnThread, took);
                 }
             }
             if (!queue.isEmpty()) {
@@ -843,6 +864,7 @@ public final class GolemSorter {
                 // a big network's plan can take tens of milliseconds: worked out on the planner thread from the
                 // snapshot (which nothing changes once taken), and applied on a later tick (see applyPending)
                 SortTriggers.Round asked = round;
+                offThreadRounds++;
                 pending = new Pending(CompletableFuture.supplyAsync(
                         () -> Planner.planRound(snap.snapshot, mode, focus, settings, true), Planning.EXECUTOR),
                         asked, snap, sources, wholeAsked);
