@@ -163,11 +163,11 @@ public final class SolarPonder implements PonderPlugin {
         scene.idle(100);
         line(scene, text, 6, util.vector().topOf(util.grid().at(9, 1, 6)), 90);
         scene.idle(100);
-        scene.overlay().showControls(util.vector().blockSurface(top, Direction.WEST), Pointing.LEFT, 70)
+        scene.overlay().showControls(util.vector().blockSurface(top, Direction.WEST), Pointing.LEFT, 200)
                 .withItem(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         ResourceLocation.fromNamespaceAndPath("create", "goggles"))));
-        line(scene, text, 7, util.vector().blockSurface(top, Direction.WEST), 70);
-        scene.idle(80);
+        line(scene, text, 7, util.vector().blockSurface(top, Direction.WEST), 200);
+        scene.idle(220);
         scene.markAsFinished();
     }
 
