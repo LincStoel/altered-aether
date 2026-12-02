@@ -191,6 +191,20 @@ public final class AARegistries {
     }
 
     /**
+     * Zanite crystal glass and its pane: tinted glass pressed from zanite gemstones (see data/AASolarProvider), a
+     * building block and the stuff of the solar plant's lenses and receiver casings (compat/CreateSolar).
+     */
+    public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> ZANITE_CRYSTAL_GLASS =
+            BLOCKS.registerBlock("zanite_crystal_glass", net.minecraft.world.level.block.TransparentBlock::new,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).mapColor(MapColor.COLOR_PURPLE));
+    public static final DeferredItem<BlockItem> ZANITE_CRYSTAL_GLASS_ITEM = ITEMS.registerSimpleBlockItem(ZANITE_CRYSTAL_GLASS);
+    public static final DeferredBlock<net.minecraft.world.level.block.IronBarsBlock> ZANITE_CRYSTAL_GLASS_PANE =
+            BLOCKS.registerBlock("zanite_crystal_glass_pane", net.minecraft.world.level.block.IronBarsBlock::new,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS_PANE).mapColor(MapColor.COLOR_PURPLE));
+    public static final DeferredItem<BlockItem> ZANITE_CRYSTAL_GLASS_PANE_ITEM =
+            ITEMS.registerSimpleBlockItem(ZANITE_CRYSTAL_GLASS_PANE);
+
+    /**
      * Gravitite as a modern ore (see data/AAGravititeProvider): the ore drops raw gravitite, which only enchanting
      * turns into the enchanted ingot. The raw block floats up as the ore does. Every item drifts upward when dropped
      * (see item/GravititeItem); crushed raw gravitite is for Create and the dusts for Oritech.

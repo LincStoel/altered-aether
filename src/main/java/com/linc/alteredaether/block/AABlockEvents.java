@@ -73,6 +73,10 @@ public final class AABlockEvents {
             }
         }
         if (event.getTabKey().equals(AetherCreativeTabs.AETHER_BUILDING_BLOCKS.getKey())) {
+            // the zanite glass follows the Aether's own quicksoil glass
+            ItemLike glass = TabInserts.after(event, AetherBlocks.QUICKSOIL_GLASS_PANE.get(),
+                    AARegistries.ZANITE_CRYSTAL_GLASS_ITEM.get());
+            TabInserts.after(event, glass, AARegistries.ZANITE_CRYSTAL_GLASS_PANE_ITEM.get());
             ItemLike after = AetherBlocks.HOLYSTONE_BRICK_WALL.get();
             for (StoneSet stone : StoneSet.ALL) {
                 for (DeferredBlock<? extends Block> block : stone.blocks()) {

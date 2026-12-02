@@ -525,6 +525,7 @@ public final class AABlockProvider extends JsonDataProvider {
         AAGolemProvider.language(lang);
         AAElectricProvider.language(lang);
         AAEssenceProvider.language(lang);
+        AASolarProvider.language(lang);
         JsonObject json = new JsonObject();
         lang.forEach(json::addProperty);
         asset("lang", AlteredAether.id("en_us"), json);
