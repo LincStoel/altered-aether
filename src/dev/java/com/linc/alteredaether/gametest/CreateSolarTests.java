@@ -85,6 +85,20 @@ public final class CreateSolarTests {
         }
     }
 
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void placingOnAWideReceiverFillsTheLayer(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.placeLayer(helper, 8, 4);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void tooFewReceiversPlaceOnlyOne(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.placeLayer(helper, 2, 1);
+        }
+    }
+
     @GameTest(template = "arena")
     public static void theSunRampsUpFromTheHorizon(GameTestHelper helper) {
         if (create(helper)) {

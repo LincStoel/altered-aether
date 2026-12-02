@@ -19,6 +19,7 @@ import com.linc.alteredaether.compat.create.solar.CreateSolarClient;
 import com.linc.alteredaether.essence.EssenceRegistries;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlock;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
+import com.linc.alteredaether.compat.create.solar.SolarReceiverItem;
 import com.linc.alteredaether.compat.create.solar.SolarIndex;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlock;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
@@ -78,7 +79,7 @@ public final class CreateSolar {
     public static final DeferredBlock<SolarReceiverBlock> SOLAR_RECEIVER = BLOCKS.registerBlock("solar_receiver",
             SolarReceiverBlock::new, receiver());
     public static final DeferredItem<BlockItem> SOLAR_RECEIVER_ITEM = ITEMS.register("solar_receiver",
-            () -> new EssenceRegistries.TooltipBlockItem(SOLAR_RECEIVER.get(), new Item.Properties()));
+            () -> new SolarReceiverItem(SOLAR_RECEIVER.get(), new Item.Properties()));
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarReceiverBlockEntity>> SOLAR_RECEIVER_BLOCK_ENTITY =
             BLOCK_ENTITY_TYPES.register("solar_receiver", () -> BlockEntityType.Builder.of(SolarReceiverBlockEntity::new,

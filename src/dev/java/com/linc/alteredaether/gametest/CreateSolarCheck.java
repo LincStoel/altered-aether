@@ -216,6 +216,42 @@ final class CreateSolarCheck {
         });
     }
 
+    /**
+     * A receiver placed on top of a 2x2 receiver fills the whole layer when the player holds enough (taking one each),
+     * and only its own block when they hold too few.
+     */
+    static void placeLayer(GameTestHelper helper, int held, int expectedPlaced) {
+        column(helper, BASE, 2, 1);
+        helper.runAfterDelay(5, () -> {
+            net.minecraft.world.entity.player.Player player =
+                    net.neoforged.neoforge.common.util.FakePlayerFactory.get(helper.getLevel(),
+                            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "solar_placer"));
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(
+                    CreateSolar.SOLAR_RECEIVER_ITEM.get(), held);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+            BlockPos top = helper.absolutePos(BASE.offset(1, 0, 1));
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(player,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                            Vec3.atCenterOf(top).add(0, 0.5, 0), Direction.UP, top, false)));
+            int placed = 0;
+            for (int x = 0; x < 2; x++) {
+                for (int z = 0; z < 2; z++) {
+                    if (SolarReceiverBlock.isReceiver(helper.getBlockState(BASE.offset(x, 1, z)))) {
+                        placed++;
+                    }
+                }
+            }
+            helper.assertValueEqual(placed, expectedPlaced, "receiver blocks placed in the new layer");
+            helper.assertValueEqual(stack.getCount(), held - expectedPlaced, "receivers taken from the stack");
+            helper.runAfterDelay(5, () -> {
+                if (expectedPlaced == 4) {
+                    helper.assertValueEqual(receiver(helper, BASE).layers(), 2, "the receiver grows a layer");
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     // -- the field --
 
     static void sunRamp(GameTestHelper helper) {
