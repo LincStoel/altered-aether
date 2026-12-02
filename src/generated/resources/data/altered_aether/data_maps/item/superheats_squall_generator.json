@@ -1,0 +1,22 @@
+{
+  "values": {
+    "deep_aether:chromatic_aercloud": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "deep_aether"
+        }
+      ],
+      "value": 1600
+    },
+    "deep_aether:sterling_aercloud": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "deep_aether"
+        }
+      ],
+      "value": 3200
+    }
+  }
+}

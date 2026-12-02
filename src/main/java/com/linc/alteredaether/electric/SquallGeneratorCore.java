@@ -22,11 +22,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.ExtraCodecs;
+import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -53,10 +54,12 @@ import java.util.Optional;
  * What a Squall Generator does, shared by its plain block entity and the one it has with Create (which adds holding
  * items on a belt or depot under it; see compat/CreateElectric).
  *
- * <p>It runs on ambrosium, a shard keeping it going as long as a lump of coal keeps a furnace (the Aether gives them the
- * same burn time), or else on FE, {@code generator_fe_cost} a tick, taken in on any side but its front and back. Like a
- * blaze burner, once lit it burns whether or not anything uses it, and it holds no stack of fuel: it takes ambrosium
- * (and superheating aerclouds) one at a time, straight into its fire, while what is burning is under {@link #MAX_BURN} ticks,
+ * <p>It runs on aerclouds, each burning for the ticks the {@link #FUEL} data map gives it (a cold aercloud hardly at
+ * all, a blue one half as long as a lump of coal in a furnace, a golden one six times that), or else on FE,
+ * {@code generator_fe_cost} a tick, taken in on any side but its front and back. Like a
+ * blaze burner, once lit it burns whether or not anything uses it, and it holds no stack of fuel: it takes aerclouds
+ * (and superheating ones, by the {@link #SUPERHEAT} data map) one at a time, straight into its fire, while what is
+ * burning is under {@link #MAX_BURN} ticks,
  * so a hopper or funnel can't load more into it than that. While running it
  * <ul>
  * <li>counts as heated for a Create basin above it, or superheated while a sterling aercloud fed to it lasts;</li>
@@ -65,14 +68,20 @@ import java.util.Optional;
  * if oxidised copper, loses a stage (as a lightning rod does), mobs along the way are hurt and thrown back
  * ({@link Zaps}), dropped items there flash blast ({@link FlashBlasting}), a rod it reaches is powered as if struck,
  * and the block in front gets a short redstone pulse. If that rod is on top of an Aether Jar, the shock charges the jar
- * with {@code generator_charge_efficiency} of the FE the generator burnt since its last shock (ambrosium counted at
- * {@code generator_fe_cost} a tick, as if it ran on FE).</li>
+ * with {@code generator_charge_efficiency} of the FE the generator burnt since its last shock (burning aerclouds
+ * counted at {@code generator_fe_cost} a tick, as if it ran on FE).</li>
  * </ul>
  */
 public final class SquallGeneratorCore {
-    public static final TagKey<Item> FUEL = TagKey.create(Registries.ITEM, AlteredAether.id("squall_generator_fuel"));
-    public static final TagKey<Item> SUPERHEATERS =
-            TagKey.create(Registries.ITEM, AlteredAether.id("superheats_squall_generator"));
+    /** Ticks an item burns in the generator. */
+    public static final DataMapType<Item, Integer> FUEL = DataMapType.builder(AlteredAether.id("squall_generator_fuel"),
+            Registries.ITEM, ExtraCodecs.POSITIVE_INT).synced(ExtraCodecs.POSITIVE_INT, false).build();
+    /** Ticks an item keeps the generator superheated. */
+    public static final DataMapType<Item, Integer> SUPERHEAT = DataMapType.builder(
+            AlteredAether.id("superheats_squall_generator"), Registries.ITEM, ExtraCodecs.POSITIVE_INT)
+            .synced(ExtraCodecs.POSITIVE_INT, false).build();
+    /** What a superheater from an older save, no longer in {@link #SUPERHEAT}, is worth: a Create blaze cake. */
+    private static final int LEGACY_SUPERHEAT = 3_200;
     public static final int FUEL_SLOT = 0, SUPERHEAT_SLOT = 1;
     /** How long the redstone pulse of a shock lasts. */
     private static final int PULSE_TICKS = 2;
@@ -176,11 +185,23 @@ public final class SquallGeneratorCore {
     }
 
     public static boolean isFuel(ItemStack stack) {
-        return stack.is(FUEL) && stack.getBurnTime(RecipeType.SMELTING) > 0;
+        return fuelTicks(stack) > 0;
     }
 
     public static boolean isSuperheater(ItemStack stack) {
-        return stack.is(SUPERHEATERS);
+        return superheatTicks(stack) > 0;
+    }
+
+    /** Ticks one of {@code stack} burns for; 0 if it isn't fuel. */
+    public static int fuelTicks(ItemStack stack) {
+        Integer ticks = stack.isEmpty() ? null : stack.getItemHolder().getData(FUEL);
+        return ticks == null ? 0 : ticks;
+    }
+
+    /** Ticks one of {@code stack} keeps the generator superheated; 0 if it doesn't. */
+    public static int superheatTicks(ItemStack stack) {
+        Integer ticks = stack.isEmpty() ? null : stack.getItemHolder().getData(SUPERHEAT);
+        return ticks == null ? 0 : ticks;
     }
 
     private static int bufferSize() {
@@ -216,15 +237,15 @@ public final class SquallGeneratorCore {
     }
 
     /**
-     * Burns one item of {@code stack} at once if there is room for it under {@link #MAX_BURN}: ambrosium adds its burn
-     * time, a cloud a spell of superheat. Returns the rest of the stack, or all of it if there is no room.
+     * Burns one item of {@code stack} at once if there is room for it under {@link #MAX_BURN}: fuel adds its burn
+     * time, a superheater a spell of superheat. Returns the rest of the stack, or all of it if there is no room.
      */
     private ItemStack take(ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) {
             return stack;
         }
         if (isFuel(stack)) {
-            int time = stack.getBurnTime(RecipeType.SMELTING);
+            int time = fuelTicks(stack);
             if (burnTime + time > MAX_BURN) {
                 return stack;
             }
@@ -234,7 +255,7 @@ public final class SquallGeneratorCore {
                 owner.setChanged();
             }
         } else if (isSuperheater(stack)) {
-            int time = AACommonConfig.GENERATOR_SUPERHEAT_TICKS.get();
+            int time = superheatTicks(stack);
             if (superheat + time > Math.max(MAX_BURN, time)) {
                 return stack;
             }
@@ -258,7 +279,8 @@ public final class SquallGeneratorCore {
             if (superheat <= 0) {
                 ItemStack cloud = items.extractItem(SUPERHEAT_SLOT, 1, false);
                 if (!cloud.isEmpty()) {
-                    superheat = AACommonConfig.GENERATOR_SUPERHEAT_TICKS.get();
+                    int time = superheatTicks(cloud);
+                    superheat = time > 0 ? time : LEGACY_SUPERHEAT;
                 }
             }
             if (++zapTimer >= AACommonConfig.GENERATOR_ZAP_INTERVAL.get()) {
@@ -285,14 +307,17 @@ public final class SquallGeneratorCore {
         }
     }
 
-    /** Spends a tick of fuel, lighting more ambrosium or drawing FE if need be; false if there is none. */
+    /**
+     * Spends a tick of fuel, lighting what an older save held or drawing FE if need be; false if there is none. Fuel
+     * from before aerclouds (ambrosium) still burns for its furnace time.
+     */
     private boolean burn() {
         if (burnTime > 0) {
             burnTime--;
             return true;
         }
         ItemStack fuel = items.getStackInSlot(FUEL_SLOT);
-        int time = fuel.isEmpty() ? 0 : fuel.getBurnTime(RecipeType.SMELTING);
+        int time = fuel.isEmpty() ? 0 : fuelTicks(fuel) > 0 ? fuelTicks(fuel) : fuel.getBurnTime(RecipeType.SMELTING);
         if (time > 0) {
             items.extractItem(FUEL_SLOT, 1, false);
             burnTotal = time;

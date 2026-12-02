@@ -551,7 +551,7 @@ public final class ElectricTests {
         // a jar behind the generator, as it used to be charged, now gets nothing
         floor(helper, generatorPos.south().below());
         AetherJarBlockEntity behind = jar(helper, generatorPos.south(), Direction.NORTH);
-        host(helper, generatorPos).core().insert(new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get()));
+        host(helper, generatorPos).core().insert(new ItemStack(AetherBlocks.BLUE_AERCLOUD.get()));
         int perShock = com.linc.alteredaether.electric.SquallGeneratorCore.chargePerShock();
         helper.assertValueEqual(perShock, (int) Math.round(AACommonConfig.GENERATOR_ZAP_INTERVAL.get()
                 * AACommonConfig.GENERATOR_FE_COST.get() * 0.75), "FE a shock puts in");
@@ -560,7 +560,7 @@ public final class ElectricTests {
                     && jar.energy() % perShock == 0, "the jar's charge: " + jar.energy());
             helper.assertValueEqual(behind.energy(), 0, "the charge of the jar behind it");
             int burn = host(helper, generatorPos).core().burnTime();
-            helper.assertTrue(burn >= 1600 - 103 && burn <= 1600 - 98, "ambrosium left: " + burn);
+            helper.assertTrue(burn >= 800 - 103 && burn <= 800 - 98, "aercloud left: " + burn);
             helper.assertTrue(helper.getBlockState(generatorPos).getValue(SquallGeneratorBlock.LIT), "it isn't lit");
             helper.assertValueEqual(helper.getBlockState(generatorPos).getValue(SquallGeneratorBlock.HEAT),
                     SquallGeneratorBlock.Heat.HEATED, "its heat");
@@ -607,7 +607,7 @@ public final class ElectricTests {
     }
 
     /**
-     * Like a blaze burner, the generator holds no stack of fuel: a hopper feeds it shards one at a time, straight into
+     * Like a blaze burner, the generator holds no stack of fuel: a hopper feeds it aerclouds one at a time, straight into
      * the fire, only while what is burning is under the cap, and the rest stays in the hopper.
      */
     @GameTest(template = "arena", timeoutTicks = 100)
@@ -616,15 +616,15 @@ public final class ElectricTests {
         helper.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.HopperBlock.FACING, Direction.DOWN));
         ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
-                .setItem(0, new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get(), 16));
-        int shard = new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get())
-                .getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
-        int most = SquallGeneratorCore.MAX_BURN / shard;
+                .setItem(0, new ItemStack(AetherBlocks.BLUE_AERCLOUD.get(), 16));
+        int cloud = SquallGeneratorCore.fuelTicks(new ItemStack(AetherBlocks.BLUE_AERCLOUD.get()));
+        helper.assertValueEqual(cloud, 800, "a blue aercloud's burn time");
+        int most = SquallGeneratorCore.MAX_BURN / cloud;
         helper.runAfterDelay(80, () -> {
             SquallGeneratorCore core = host(helper, pos).core();
             int left = ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
                     .getItem(0).getCount();
-            helper.assertValueEqual(16 - left, most, "shards the generator took");
+            helper.assertValueEqual(16 - left, most, "aerclouds the generator took");
             helper.assertTrue(core.burnTime() <= SquallGeneratorCore.MAX_BURN, "burn time over the cap");
             helper.assertTrue(core.items().getStackInSlot(SquallGeneratorCore.FUEL_SLOT).isEmpty(),
                     "the generator holds a stack of fuel");
@@ -686,6 +686,41 @@ public final class ElectricTests {
         });
     }
 
+    /** Aerclouds are the fuel, the cold one poor and the golden one best; ambrosium no longer burns. */
+    @GameTest(template = "arena")
+    public static void aercloudsAreTheGeneratorsFuel(GameTestHelper helper) {
+        helper.assertValueEqual(SquallGeneratorCore.fuelTicks(new ItemStack(AetherBlocks.COLD_AERCLOUD.get())), 100,
+                "a cold aercloud's burn time");
+        helper.assertValueEqual(SquallGeneratorCore.fuelTicks(new ItemStack(AetherBlocks.GOLDEN_AERCLOUD.get())), 4_800,
+                "a golden aercloud's burn time");
+        helper.assertFalse(SquallGeneratorCore.isFuel(new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get())),
+                "ambrosium is still fuel");
+        helper.assertFalse(SquallGeneratorCore.isFuel(new ItemStack(Items.COAL)), "coal is fuel");
+        BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.UP);
+        ItemStack shard = new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get());
+        helper.assertValueEqual(host(helper, pos).core().insert(shard).getCount(), 1, "ambrosium left after feeding it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aSquallIsCaughtByHandAtAnyHealth(GameTestHelper helper) {
+        floor(helper, new BlockPos(10, 2, 10));
+        Squall squall = helper.spawn(AARegistries.SQUALL.get(), new Vec3(10.5, 6, 10.5));
+        squall.setPersistenceRequired();
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "catcher"));
+        player.moveTo(helper.absoluteVec(new Vec3(12.5, 3, 10.5)));
+        helper.getLevel().addNewPlayer(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ElectricRegistries.SQUALL_INSULATOR_ITEM.get()));
+        helper.assertFalse(squall.isSpent(), "the fresh squall is spent");
+        helper.assertTrue(player.getMainHandItem().interactLivingEntity(player, squall, InteractionHand.MAIN_HAND)
+                .consumesAction(), "a fresh squall wasn't caught");
+        helper.assertTrue(squall.isRemoved(), "the caught squall is still out");
+        helper.assertTrue(player.getMainHandItem().is(ElectricRegistries.SQUALL_GENERATOR_ITEM.get()),
+                "the bowl in hand didn't become a generator");
+        helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        helper.succeed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void aSpentSquallIsCaughtByHand(GameTestHelper helper) {
         floor(helper, new BlockPos(10, 2, 10));
@@ -696,8 +731,6 @@ public final class ElectricTests {
         helper.getLevel().addNewPlayer(player);
         ItemStack bowl = new ItemStack(ElectricRegistries.SQUALL_INSULATOR_ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, bowl);
-        helper.assertFalse(bowl.interactLivingEntity(player, squall, InteractionHand.MAIN_HAND).consumesAction(),
-                "a fresh squall was caught");
         squall.setHealth(squall.getMaxHealth() * 0.2F);
         helper.succeedWhen(() -> {
             helper.assertTrue(squall.isSpent(), "the worn-down squall isn't spent");
@@ -709,18 +742,24 @@ public final class ElectricTests {
         });
     }
 
-    /** With Deep Aether, its sterling aercloud superheats a generator; without it, the tag holds nothing. */
+    /**
+     * With Deep Aether, its sterling aercloud superheats a generator, and its chromatic one for half as long; without
+     * it, nothing superheats.
+     */
     @GameTest(template = "arena")
     public static void sterlingAercloudSuperheatsWithDeepAether(GameTestHelper helper) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("deep_aether", "sterling_aercloud");
         if (!ModList.get().isLoaded("deep_aether")) {
-            helper.assertTrue(BuiltInRegistries.ITEM.getTag(SquallGeneratorCore.SUPERHEATERS)
-                    .map(set -> set.size() == 0).orElse(true), "superheaters without Deep Aether");
+            helper.assertTrue(BuiltInRegistries.ITEM.getDataMap(SquallGeneratorCore.SUPERHEAT).isEmpty(),
+                    "superheaters without Deep Aether");
             helper.succeed();
             return;
         }
         ItemStack sterling = new ItemStack(BuiltInRegistries.ITEM.get(id));
-        helper.assertTrue(SquallGeneratorCore.isSuperheater(sterling), "the sterling aercloud is a superheater");
+        ItemStack chromatic = new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("deep_aether", "chromatic_aercloud")));
+        helper.assertValueEqual(SquallGeneratorCore.superheatTicks(sterling), 3_200, "the sterling aercloud's superheat");
+        helper.assertValueEqual(SquallGeneratorCore.superheatTicks(chromatic), 1_600, "the chromatic aercloud's superheat");
         BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.UP);
         fuel(helper, pos);
         ItemStack left = host(helper, pos).core().insert(sterling);
@@ -794,7 +833,7 @@ public final class ElectricTests {
     }
 
     private static void fuel(GameTestHelper helper, BlockPos pos) {
-        host(helper, pos).core().insert(new ItemStack(com.aetherteam.aether.item.AetherItems.AMBROSIUM_SHARD.get(), 4));
+        host(helper, pos).core().insert(new ItemStack(AetherBlocks.BLUE_AERCLOUD.get(), 4));
     }
 
     private ElectricTests() {

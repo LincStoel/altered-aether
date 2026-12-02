@@ -14,7 +14,7 @@
  */
 package com.linc.alteredaether.gametest;
 
-import com.aetherteam.aether.item.AetherItems;
+import com.aetherteam.aether.block.AetherBlocks;
 import com.linc.alteredaether.compat.CreateElectric;
 import com.linc.alteredaether.compat.create.AerogelWheelBlockEntity;
 import com.linc.alteredaether.config.AACommonConfig;
@@ -57,7 +57,7 @@ final class CreateElectricCheck {
         lit.insertItem(0, new ItemStack(Items.RAW_GOLD, 2), false);
         late.insertItem(0, new ItemStack(Items.RAW_IRON, 3), false);
         helper.runAfterDelay(30, () -> ((SquallGeneratorHost) helper.getBlockEntity(new BlockPos(7, 4, 5))).core()
-                .insert(new ItemStack(AetherItems.AMBROSIUM_SHARD.get(), 4)));
+                .insert(new ItemStack(AetherBlocks.BLUE_AERCLOUD.get(), 4)));
         helper.succeedWhen(() -> {
             ItemStack first = lit.getStackInSlot(0), second = late.getStackInSlot(0);
             helper.assertTrue(first.is(Items.GOLD_INGOT) && first.getCount() == 2, "on the first depot: " + first);
@@ -73,7 +73,7 @@ final class CreateElectricCheck {
                 .setValue(SquallGeneratorBlock.FACING, Direction.DOWN));
         if (fuelled) {
             ((SquallGeneratorHost) helper.getBlockEntity(generator)).core()
-                    .insert(new ItemStack(AetherItems.AMBROSIUM_SHARD.get(), 4));
+                    .insert(new ItemStack(AetherBlocks.BLUE_AERCLOUD.get(), 4));
         }
         IItemHandler held = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(depot),
                 Direction.UP);
@@ -156,6 +156,36 @@ final class CreateElectricCheck {
             helper.assertTrue(wheel.running(), "the wheel isn't turning: " + wheel.stop());
             helper.assertTrue(west.energy() < AetherJarBlockEntity.capacity(), "the hanging jar wasn't drawn on");
             helper.assertTrue(east.energy() < AetherJarBlockEntity.capacity(), "the sideways jar wasn't drawn on");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A wheel on its side, axle along Z, turns from rods out along X, with a block right under it; turned so its axle
+     * runs along X, toward the rods, it has no frame.
+     */
+    static void wheelOnItsSide(GameTestHelper helper) {
+        BlockPos wheelPos = frame(helper);
+        helper.setBlock(wheelPos, CreateElectric.AEROGEL_WHEEL.get().defaultBlockState()
+                .setValue(com.linc.alteredaether.compat.create.AerogelWheelBlock.AXIS, Direction.Axis.Z));
+        helper.setBlock(wheelPos.below(), Blocks.STONE);
+        helper.runAfterDelay(60, () -> {
+            AerogelWheelBlockEntity wheel = wheel(helper, wheelPos);
+            helper.assertTrue(wheel.running(), "the wheel on its side isn't turning: " + wheel.stop());
+            helper.setBlock(wheelPos, CreateElectric.AEROGEL_WHEEL.get().defaultBlockState()
+                    .setValue(com.linc.alteredaether.compat.create.AerogelWheelBlock.AXIS, Direction.Axis.X));
+        });
+        helper.runAfterDelay(120, () -> {
+            AerogelWheelBlockEntity wheel = wheel(helper, wheelPos);
+            helper.assertFalse(wheel.running(), "a wheel with its axle toward the rods turns");
+            helper.assertValueEqual(wheel.stop(), AerogelWheelBlockEntity.Stop.FRAME, "why it stopped");
+            // a block between a rod and the wheel stops it too
+            helper.setBlock(wheelPos, CreateElectric.AEROGEL_WHEEL.get());
+            helper.setBlock(wheelPos.east(), Blocks.STONE);
+        });
+        helper.runAfterDelay(180, () -> {
+            helper.assertValueEqual(wheel(helper, wheelPos).stop(), AerogelWheelBlockEntity.Stop.FRAME,
+                    "a wheel with a block between it and a rod");
             helper.succeed();
         });
     }

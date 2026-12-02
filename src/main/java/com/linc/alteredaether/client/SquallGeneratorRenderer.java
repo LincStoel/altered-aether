@@ -53,7 +53,7 @@ import java.util.WeakHashMap;
  * The squall caught in a Squall Generator: the zephyr's model, a bit under half size, in the squall's texture, resting
  * in the bowl's mouth with its face looking out over the rim and its tail curled up behind, its open top whichever way
  * the block faces. Like the blaze in Create's blaze burner, it turns to look at the player, about the bowl's own up.
- * Lit, it glows at full brightness and bobs faster.
+ * Lit, it glows at full brightness and bobs faster; unlit, it sinks down into the bowl, rising again when lit.
  */
 public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity> {
     private static final ResourceLocation TEXTURE = AlteredAether.id("textures/entity/mobs/squall/squall.png");
@@ -63,6 +63,10 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
      * the bowl's walls, under the rim, so its face (the lower part of it) shows over the rim.
      */
     private static final double UNDERSIDE = 8.6 / 16 - 0.5;
+    /** How far down into the bowl the squall sinks while the generator is out, in blocks. */
+    private static final float SINK = 5 / 16F;
+    /** The share of the way to its rest height the squall moves each tick, sinking or rising. */
+    private static final float SINK_SPEED = 0.08F;
     /** How far the model's lowest point (its body's underside) sits above its feet, in model pixels. */
     private static final float BODY_LIFT = 11;
     /** The share of the way to the player the squall turns each tick, as the blaze burner's head chases. */
@@ -95,13 +99,14 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
         int side = state.getValue(SquallGeneratorBlock.FACING).ordinal();
         Quaternionf facing = FACINGS[side];
         Look look = looks.computeIfAbsent(entity, key -> new Look());
-        look.update(level.getGameTime(), target(entity.getBlockPos(), UNFACINGS[side], look.yaw));
+        look.update(level.getGameTime(), target(entity.getBlockPos(), UNFACINGS[side], look.yaw), lit);
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(facing);
-        // resting in the bowl's mouth, bobbing faster while it works
+        // resting in the bowl's mouth, bobbing faster while it works, sunk down into the bowl while it doesn't
         float bob = (1 + Mth.sin(time * (lit ? 0.25F : 0.08F))) * 0.02F;
-        pose.translate(0, UNDERSIDE - BODY_LIFT / 16 * SCALE + bob, 0);
+        float sink = Mth.lerp(partialTick, look.sinkO, look.sink) * SINK;
+        pose.translate(0, UNDERSIDE - BODY_LIFT / 16 * SCALE + bob - sink, 0);
         pose.mulPose(Axis.YP.rotation(Mth.lerp(partialTick, look.yawO, look.yaw)));
         // entity models are drawn upside down from their feet, as LivingEntityRenderer sets them up
         pose.scale(-SCALE, -SCALE, SCALE);
@@ -135,12 +140,21 @@ public class SquallGeneratorRenderer implements BlockEntityRenderer<BlockEntity>
     /** A squall's turn, chased a tick at a time toward the player, as Create chases the blaze burner's head. */
     private static final class Look {
         private float yaw, yawO;
+        /** How far sunk into the bowl, 0 (up, lit) to 1 (down, out), and the tick before's. */
+        private float sink, sinkO;
         private long tick;
         private boolean seen;
 
-        void update(long now, float target) {
+        void update(long now, float target, boolean lit) {
             if (seen && now == tick) {
                 return;
+            }
+            float rest = lit ? 0 : 1;
+            if (!seen || now < tick || now - tick > SNAP_TICKS) {
+                sink = sinkO = rest;
+            } else {
+                sinkO = sink;
+                sink += (rest - sink) * SINK_SPEED;
             }
             // the short way round, kept continuous so the lerp between ticks never spins
             float goal = yaw + Mth.wrapDegrees((target - yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;

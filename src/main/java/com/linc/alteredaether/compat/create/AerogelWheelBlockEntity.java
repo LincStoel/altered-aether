@@ -22,7 +22,6 @@ import com.linc.alteredaether.electric.AetherJarBlockEntity;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.SquallGeneratorCore;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
-import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.motor.KineticScrollValueBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
@@ -45,9 +44,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Franklin's electric wheel. Two lightning rods stand level with it, two blocks out to either side, each on top of an
- * Aether Jar: the jar may be on any side of its rod and turned any way, so long as the rod's foot sits on the jar's top. The blocks
- * between the rods and the wheel are air, and under the wheel is air or a shaft. Set up so, the jars' charge spins it, as a Create Crafts & Additions electric motor would be spun: its speed
+ * Franklin's electric wheel. Two lightning rods stand level with it, two blocks out to either side in the plane of its
+ * disc (either way for an upright wheel, across its axle for one on its side), each on top of an Aether Jar: the jar
+ * may be on any side of its rod and turned any way, so long as the rod's foot sits on the jar's top. The blocks between
+ * the rods and the wheel are air; nothing else round it matters. Set up so, the jars' charge spins it, as a Create Crafts & Additions electric motor would be spun: its speed
  * is set like a motor's, 1 to 256 RPM either way; it gives {@code wheel_stress_per_rpm} stress units per RPM; and it
  * draws {@code wheel_fe_at_max_rpm} FE a tick at 256 RPM, less in step with its speed but never under
  * {@code wheel_min_consumption}, half from each jar. Out of charge in either jar, or given a redstone signal, it stops.
@@ -122,7 +122,7 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
             return;
         }
         if (frame == null || --recheck <= 0) {
-            frame = frameAxis(level, worldPosition);
+            frame = frameAxis(level, worldPosition, getBlockState());
             recheck = RECHECK;
         }
         Stop now = frame == null ? Stop.FRAME : level.hasNeighborSignal(worldPosition) ? Stop.REDSTONE
@@ -175,16 +175,16 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
         return at != null && level.getBlockEntity(at) instanceof AetherJarBlockEntity jar ? jar : null;
     }
 
-    /** The line, X or Z, a wheel at {@code pos} has a full frame along; null if neither. */
+    /**
+     * The level line, X or Z, a wheel at {@code pos} has a full frame along; null if neither. It must lie in the
+     * disc's plane: across the axle of a wheel on its side, either way for an upright one.
+     */
     @Nullable
-    public static Direction.Axis frameAxis(Level level, BlockPos pos) {
-        BlockState under = level.getBlockState(pos.below());
-        if (!under.isAir() && !(under.getBlock() instanceof IRotate rotate
-                && rotate.hasShaftTowards(level, pos.below(), under, Direction.UP))) {
-            return null;
-        }
+    public static Direction.Axis frameAxis(Level level, BlockPos pos, BlockState wheel) {
+        Direction.Axis axle = wheel.hasProperty(AerogelWheelBlock.AXIS) ? wheel.getValue(AerogelWheelBlock.AXIS)
+                : Direction.Axis.Y;
         for (Direction.Axis axis : new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z}) {
-            if (side(level, pos, axis, 1) && side(level, pos, axis, -1)) {
+            if (axis != axle && side(level, pos, axis, 1) && side(level, pos, axis, -1)) {
                 return axis;
             }
         }
@@ -227,7 +227,10 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
         super.read(tag, registries, clientPacket);
     }
 
-    /** The speed panel, on any side, above the disc. */
+    /**
+     * The speed panel: on an upright wheel, on any side above the disc; on a wheel on its side, on either face of the
+     * disc, above the hub.
+     */
     private static final class SideValueBox extends ValueBoxTransform.Sided {
         @Override
         protected Vec3 getSouthLocation() {
@@ -236,7 +239,9 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
 
         @Override
         protected boolean isSideActive(BlockState state, Direction direction) {
-            return direction.getAxis().isHorizontal();
+            Direction.Axis axle = state.hasProperty(AerogelWheelBlock.AXIS) ? state.getValue(AerogelWheelBlock.AXIS)
+                    : Direction.Axis.Y;
+            return axle == Direction.Axis.Y ? direction.getAxis().isHorizontal() : direction.getAxis() == axle;
         }
     }
 }

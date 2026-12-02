@@ -35,7 +35,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Tempest Peaks electricity: a jar's charge and the copper it is electrifying, a Squall
- * Generator's ambrosium, superheat and FE. Their state lives on the server, so it is sent across.
+ * Generator's burning aercloud, superheat and FE. Their state lives on the server, so it is sent across.
  */
 final class ElectricJade {
     private static final String KEY = "jade." + AlteredAether.MOD_ID + ".";

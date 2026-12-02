@@ -16,7 +16,6 @@ package com.linc.alteredaether.electric;
 
 import com.linc.alteredaether.AlteredAether;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -64,7 +63,7 @@ public record ArcPayload(Vec3 from, Vec3 to) implements CustomPacketPayload {
         for (int i = 1; i <= steps; i++) {
             Vec3 at = from.add(step.scale(i));
             for (int n = 0; n < SPARKS; n++) {
-                level.addParticle(ParticleTypes.ELECTRIC_SPARK,
+                level.addParticle(ElectricRegistries.SQUALL_SPARK.get(),
                         at.x + random.nextGaussian() * 0.08, at.y + random.nextGaussian() * 0.08,
                         at.z + random.nextGaussian() * 0.08,
                         random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);

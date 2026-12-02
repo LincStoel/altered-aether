@@ -43,6 +43,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 
 import java.util.List;
 
@@ -162,6 +163,10 @@ public final class ElectricRegistries {
         RECIPE_TYPES.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
         PARTICLE_TYPES.register(modBus);
+        modBus.addListener((RegisterDataMapTypesEvent event) -> {
+            event.register(SquallGeneratorCore.FUEL);
+            event.register(SquallGeneratorCore.SUPERHEAT);
+        });
     }
 
     private ElectricRegistries() {

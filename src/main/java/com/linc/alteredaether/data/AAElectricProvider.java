@@ -65,6 +65,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         wheel();
         flashBlasting();
         tags();
+        generatorFuels();
         JsonObject damage = new JsonObject();
         damage.addProperty("exhaustion", 0.1);
         damage.addProperty("message_id", AlteredAether.MOD_ID + "_electrocution");
@@ -85,8 +86,8 @@ public final class AAElectricProvider extends JsonDataProvider {
         lang.put(block + "aerogel_wheel", "Aerogel Wheel");
         lang.put("item." + AlteredAether.MOD_ID + ".static_boots", "Static Boots");
         lang.put(tip + "energy", "%s / %s Æ");
-        lang.put(tip + "squall_insulator", "Catch a squall: let its lightning strike the bowl, or wear it down and use this on it");
-        lang.put(tip + "squall_generator", "Burns ambrosium or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top");
+        lang.put(tip + "squall_insulator", "Catch a squall: let its lightning strike the bowl, or use this on it");
+        lang.put(tip + "squall_generator", "Burns aerclouds or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top");
         lang.put(tip + "static_boots", "Grounded: resists knockback, sinks faster, jumps no higher than plain");
         lang.put(tip + "aerogel_wheel", "Spun by two charged Aether Jars through lightning rods on their tops, two blocks either side");
         lang.put("death.attack." + AlteredAether.MOD_ID + "_electrocution", "%1$s was electrocuted");
@@ -94,9 +95,9 @@ public final class AAElectricProvider extends JsonDataProvider {
                 "%1$s was electrocuted while fighting %2$s");
         lang.put(jade + "energy", "Charge: %s / %s Æ");
         lang.put(jade + "live_copper", "Electrifying %s copper blocks");
-        lang.put(jade + "generator.fuel", "Ambrosium: %s s left");
+        lang.put(jade + "generator.fuel", "Aercloud: %s s left");
         lang.put(jade + "generator.superheated", "Superheated: %s s left");
-        lang.put(jade + "generator.idle", "Needs ambrosium or Æ");
+        lang.put(jade + "generator.idle", "Needs an aercloud or Æ");
         lang.put(jade + "wheel.incomplete", "Needs a lightning rod two blocks out on each side, on top of an Aether Jar");
         lang.put(jade + "wheel.drained", "A jar is out of charge");
         lang.put("jei." + AlteredAether.MOD_ID + ".flash_blasting", "Flash Blasting");
@@ -536,7 +537,7 @@ public final class AAElectricProvider extends JsonDataProvider {
     }
 
     /**
-     * The Aerogel Wheel, Create only: an aerogel disc on a skyroot hub, turning on a vertical axle, as thick as Create's
+     * The Aerogel Wheel, Create only: an aerogel disc on a skyroot hub, turning on an axle along its axis, as thick as Create's
      * crushing wheel (12 px) with the hub standing a pixel proud of each face. The block draws nothing itself; its
      * renderer spins this model.
      */
@@ -558,7 +559,10 @@ public final class AAElectricProvider extends JsonDataProvider {
         textures.put("particle", LOG_TOP);
         asset("models/block", AlteredAether.id("aerogel_wheel"), elementModel(elements, textures, true));
         JsonObject variants = new JsonObject();
-        variants.add("", modelRef("aerogel_wheel", 0, 0));
+        // the model's axle is upright; tipped over onto Z, then turned onto X
+        variants.add("axis=y", modelRef("aerogel_wheel", 0, 0));
+        variants.add("axis=z", modelRef("aerogel_wheel", 90, 0));
+        variants.add("axis=x", modelRef("aerogel_wheel", 90, 90));
         blockstate("aerogel_wheel", variants);
         itemFromBlock("aerogel_wheel", "aerogel_wheel");
         JsonObject loot = blockLootJson("aerogel_wheel", null);
@@ -592,11 +596,43 @@ public final class AAElectricProvider extends JsonDataProvider {
 
     private void tags() {
         tag("item", ResourceLocation.fromNamespaceAndPath("accessories", "shoes"), M + "static_boots");
-        tag("item", AlteredAether.id("squall_generator_fuel"), "aether:ambrosium_shard", "aether:ambrosium_block");
-        // only Deep Aether's for now; something of our own is still to be chosen
-        tag("item", AlteredAether.id("superheats_squall_generator"), "deep_aether:sterling_aercloud");
         tag("damage_type", ResourceLocation.withDefaultNamespace("no_knockback"), M + "electrocution");
         tag("damage_type", ResourceLocation.withDefaultNamespace("bypasses_armor"), M + "electrocution");
+    }
+
+    /**
+     * The Squall Generator's fuels and superheaters, in ticks: aerclouds, the cold one barely burning and the golden one
+     * longest; Deep Aether's chromatic and sterling aerclouds superheat, the sterling one longer.
+     */
+    private void generatorFuels() {
+        JsonObject fuel = new JsonObject();
+        fuel.addProperty("aether:cold_aercloud", 100);
+        fuel.addProperty("aether:blue_aercloud", 800);
+        fuel.addProperty("aether:golden_aercloud", 4_800);
+        dataMap("squall_generator_fuel", fuel);
+        JsonObject superheat = new JsonObject();
+        superheat.add("deep_aether:chromatic_aercloud", onlyWith("deep_aether", 1_600));
+        superheat.add("deep_aether:sterling_aercloud", onlyWith("deep_aether", 3_200));
+        dataMap("superheats_squall_generator", superheat);
+    }
+
+    private void dataMap(String name, JsonObject values) {
+        JsonObject json = new JsonObject();
+        json.add("values", values);
+        data("data_maps/item", AlteredAether.id(name), json);
+    }
+
+    /** A data map value loaded only with {@code mod}. */
+    private static JsonObject onlyWith(String mod, int value) {
+        JsonObject condition = new JsonObject();
+        condition.addProperty("type", "neoforge:mod_loaded");
+        condition.addProperty("modid", mod);
+        JsonArray conditions = new JsonArray();
+        conditions.add(condition);
+        JsonObject entry = new JsonObject();
+        entry.add("neoforge:conditions", conditions);
+        entry.addProperty("value", value);
+        return entry;
     }
 
     private void tag(String registry, ResourceLocation id, String... entries) {

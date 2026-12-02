@@ -138,24 +138,26 @@ Energy under another name: other mods' cables and machines connect to these bloc
   them takes a heart of damage and is thrown back the way it came. Leather and gem boots insulate, as they do against
   the storms. A full 64-block floor drains a jar in about 20 minutes, a single block in about 20 hours.
 - **Squall Insulator and Generator.** A bowl of aerogel on a skyroot base and rim. Catch a squall in it, either by
-  standing on or beside it until the squall's own bolt lands there, or by wearing a squall down until it sinks,
-  spent, and using the bowl on it. The Squall Generator that makes burns ambrosium (a shard lasts as long as coal) or
-  takes Æ on any side but its front. Like a blaze burner it holds no fuel: shards go straight into the fire one at a
+  standing on or beside it until the squall's own bolt lands there, or by using the bowl on a squall. The Squall
+  Generator that makes burns aerclouds (a cold one for 5 seconds, a blue one 40, a golden one 4 minutes) or takes Æ on
+  any side but its front. Like a blaze burner it holds no fuel: aerclouds go straight into the fire one at a
   time, by hand, hopper or funnel, while it has under about 8 minutes of burning left, and once lit it burns until it
   runs out. While running:
   - every second shocks what its open top faces, up to two blocks out, or up to eight to a lightning rod in line with
     it (the rod is powered as if struck): mobs along the arc are hurt and thrown back, copper where it ends loses a
     stage of oxidation, the block in front gets a redstone pulse, and dropped items are flash blasted: anything a blast
     furnace smelts, plus sand and red sand into glass and quicksoil into quicksoil glass, a whole stack at once;
-  - if the rod it arcs to is on top of an Aether Jar, charges the jar with 75% of what it burns (60 Æ a tick, an
-    ambrosium shard counting the same), so a shard puts in 72,000 Æ and a jar takes 10 shards.
+  - if the rod it arcs to is on top of an Aether Jar, charges the jar with 75% of what it burns (60 Æ a tick, a
+    burning aercloud counting the same), so a blue aercloud puts in 36,000 Æ and a golden one 216,000; a jar takes 20
+    blue aerclouds.
 - **Static Boots.** Leather boots and a blue aercloud, worn in the Accessories shoes slot. Knockback resistance, you
   sink a quarter faster (gliders too), boosted jumps lose half their height but never drop below a plain jump, and
   blue aerclouds don't bounce you.
-- **With Create.** A basin over a running generator is heated, and superheated for a while after Deep Aether's sterling
-  aercloud is fed in. A generator facing down two blocks over a belt or depot holds each stack
-  under it and flash blasts it, as a press does. The **Aerogel Wheel** is Franklin's electric wheel: set a lightning
-  rod level with it two blocks out on each side, each on top of an Aether Jar. The jar can be on any side of its rod,
+- **With Create.** A basin over a running generator is heated, and superheated for a while after one of Deep Aether's
+  aerclouds is fed in: 80 seconds for a chromatic one, 160 for a sterling one. A generator facing down two blocks over a belt or depot holds each stack
+  under it and flash blasts it, as a press does. The **Aerogel Wheel** is Franklin's electric wheel, laid flat or stood on
+  its side like a waterwheel: set a lightning rod level with it two blocks out on each side, in the plane of its disc,
+  each on top of an Aether Jar. The jar can be on any side of its rod,
   turned any way, so long as the rod's foot sits on the jar's top.
   It works like a Crafts & Additions electric motor: set its speed on the side panel (up to 256 RPM either way), 64
   stress units per RPM, drawing 480 Æ a tick at full speed (15 at 8 RPM), half from each jar. It stops when a jar
@@ -167,12 +169,13 @@ Energy under another name: other mods' cables and machines connect to these bloc
 Channels hang over Highlands islets, uncommon and never within 256 blocks of each other; each
 landmark but the Great Fracture has a stronger Wellspring over its highest point. A **Dowsing Rod** glows icy blue when
 pointed toward the nearest one within 256 blocks.
-- **The circle.** Set an **Essence Capstone** level with the orb at each of the eight compass points (3 to 6 blocks out
+- **The circle.** Set an **Essence Capstone** level with the orb at each of the eight compass points (2 to 6 blocks out
   on the north, south, east and west; 2 to 4 each way on the diagonals), in plain sight of it, with a gem in its
   middle: zanite, skyjade, an enchanted gravitite ingot or an ambrosium shard. Capstones work in opposite pairs, the two
   holding the same gem and standing the same distance from the orb (each pair may have its own gem and distance): each
   such pair catches a quarter of the flow and lights a ring of an armillary sphere round the orb, while a capstone with
-  no matching partner across the orb catches nothing.
+  no matching partner across the orb catches nothing and its gem goes dim. Away from any orb a gemmed capstone is just
+  decoration, and its gem glows.
 - **Flow.** A Channel gives a full circle 24 to 80 Æ a tick, most near 40; a Wellspring 80 to 128. It swells and ebbs
   a quarter either way over about 20 minutes.
 - **Charging.** Æ leaves only in Aether Jars. An **Essence Plinth** set right below the orb (up to six down) holds items

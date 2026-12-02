@@ -171,7 +171,6 @@ public final class AACommonConfig {
     public static final DoubleValue GENERATOR_CHARGE_EFFICIENCY;
     public static final IntValue GENERATOR_FE_COST;
     public static final IntValue GENERATOR_ZAP_INTERVAL;
-    public static final IntValue GENERATOR_SUPERHEAT_TICKS;
     public static final IntValue WHEEL_FE_AT_MAX_RPM;
     public static final IntValue WHEEL_MIN_CONSUMPTION;
     public static final IntValue WHEEL_STRESS_PER_RPM;
@@ -563,17 +562,14 @@ public final class AACommonConfig {
                 .defineInRange("zap_damage", 2.0, 0.0, 100.0);
         LIVE_ROD_DAMAGE = b.comment("Damage a live lightning rod on a charged Aether Jar's top does to what touches it.")
                 .defineInRange("live_rod_damage", 1.0, 0.0, 100.0);
-        GENERATOR_CHARGE_EFFICIENCY = b.comment("Share of the FE a Squall Generator burns (ambrosium counted at",
+        GENERATOR_CHARGE_EFFICIENCY = b.comment("Share of the FE a Squall Generator burns (aerclouds counted at",
                         "generator_fe_cost a tick) that its shocks put into an Aether Jar through a lightning rod on the",
                         "jar's top.")
                 .defineInRange("generator_charge_efficiency", 0.75, 0.0, 1.0);
-        GENERATOR_FE_COST = b.comment("FE per tick a Squall Generator runs on when it has no ambrosium burning.")
+        GENERATOR_FE_COST = b.comment("FE per tick a Squall Generator runs on when it has no aercloud burning.")
                 .defineInRange("generator_fe_cost", 60, 0, 1_000_000);
         GENERATOR_ZAP_INTERVAL = b.comment("Ticks between a running Squall Generator's shocks.")
                 .defineInRange("generator_zap_interval", 20, 1, 1200);
-        GENERATOR_SUPERHEAT_TICKS = b.comment("Ticks a superheater (Deep Aether's sterling aercloud) keeps a Squall Generator",
-                        "superheated; the default is a Create blaze cake's.")
-                .defineInRange("generator_superheat_ticks", 3_200, 1, 1_000_000);
         WHEEL_FE_AT_MAX_RPM = b.comment("FE per tick the Aerogel Wheel draws at 256 RPM, falling in step with its speed.",
                         "The defaults match Create Crafts & Additions' electric motor.")
                 .defineInRange("wheel_fe_at_max_rpm", 480, 0, 1_000_000);

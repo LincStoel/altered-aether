@@ -15,7 +15,6 @@
 package com.linc.alteredaether.debug;
 
 import com.aetherteam.aether.block.AetherBlocks;
-import com.aetherteam.aether.item.AetherItems;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.electric.AetherJarBlock;
 import com.linc.alteredaether.electric.AetherJarBlockEntity;
@@ -240,7 +239,7 @@ public final class ElectricTour {
         level.setBlockAndUpdate(pos, ElectricRegistries.SQUALL_GENERATOR.get().defaultBlockState()
                 .setValue(SquallGeneratorBlock.FACING, facing));
         if (level.getBlockEntity(pos) instanceof SquallGeneratorHost host) {
-            host.core().insert(new ItemStack(AetherItems.AMBROSIUM_SHARD.get(), 16));
+            host.core().insert(new ItemStack(com.aetherteam.aether.block.AetherBlocks.GOLDEN_AERCLOUD.get(), 2));
         }
     }
 

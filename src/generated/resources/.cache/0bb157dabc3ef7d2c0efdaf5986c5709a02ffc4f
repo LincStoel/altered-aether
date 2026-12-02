@@ -1,5 +1,5 @@
-// 1.21.1	2026-12-01T19:33:10.4338449	Altered Aether electricity
-c13b6d28006d3855dedda267c9aeaded6cc18d69 assets/altered_aether/blockstates/aerogel_wheel.json
+// 1.21.1	2026-12-01T22:24:00.2609546	Altered Aether electricity
+7733df4aa7ee437cb98548b5be890e4280e94bf3 assets/altered_aether/blockstates/aerogel_wheel.json
 9899230260d7a9057f43ed9826a8af2f1450fff3 assets/altered_aether/blockstates/aether_jar.json
 f5eca2c2795945eeeb424b5042831822f0c933a0 assets/altered_aether/blockstates/creative_aether_jar.json
 c5594cfb9e3e03391290d4a19c6cc0407510c040 assets/altered_aether/blockstates/squall_generator.json
@@ -860,6 +860,8 @@ c0af2c175adf40f8005a9d3adaa8610e5453a29b assets/altered_aether/models/item/stati
 38254adab0ae585acfb5a1d8704b93f33a2d51f5 assets/altered_aether/particles/squall_spark.json
 2dcbea4ad33cdb25ba7314b200997a50117bd1b0 data/accessories/tags/item/shoes.json
 aea6172dd04838c90d6c7351188fb3e7d1ddf05b data/altered_aether/damage_type/electrocution.json
+d9964d7df54663ef6a02bf0ec73af20ea6ac2736 data/altered_aether/data_maps/item/squall_generator_fuel.json
+f72d90cc15efe5938be0277e721d36727aa39705 data/altered_aether/data_maps/item/superheats_squall_generator.json
 13ff1d34edf518f762aab81957c6fdcdb44795a0 data/altered_aether/loot_table/blocks/aerogel_wheel.json
 f48c2bacad1829eee538560409b1e311a4012ca2 data/altered_aether/loot_table/blocks/aether_jar.json
 a13cac2a74045e03901a4f7b8fd2d1bd7355a088 data/altered_aether/loot_table/blocks/squall_generator.json
@@ -871,7 +873,5 @@ e0062bd23c434ee094e7392547295147ea6bae01 data/altered_aether/recipe/flash_blasti
 b48c1b14d6fc6f682fca56bf6c152eefd3ee51af data/altered_aether/recipe/flash_blasting/sand_to_glass.json
 4d0000e5e5a133e7c4b310b17673f44ec1c2c282 data/altered_aether/recipe/squall_insulator.json
 f42e9107f44b80b3fe6842b2aa1494750e7b37f8 data/altered_aether/recipe/static_boots.json
-4f3dec7a3a12dd4498392ec4d592747580a9b777 data/altered_aether/tags/item/squall_generator_fuel.json
-87e4fe040847af49a492838bd2da23e5f11afc58 data/altered_aether/tags/item/superheats_squall_generator.json
 66840fcfef8eeb57bfa7bab8350670d98bf81c6c data/minecraft/tags/damage_type/bypasses_armor.json
 66840fcfef8eeb57bfa7bab8350670d98bf81c6c data/minecraft/tags/damage_type/no_knockback.json

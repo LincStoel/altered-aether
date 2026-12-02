@@ -52,6 +52,13 @@ public final class CreateElectricTests {
         }
     }
 
+    @GameTest(template = "arena", timeoutTicks = 260)
+    public static void theWheelTurnsOnItsSideWithABlockUnderIt(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateElectricCheck.wheelOnItsSide(helper);
+        }
+    }
+
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void theWheelTakesJarsTurnedAnyWayOnItsRods(GameTestHelper helper) {
         if (create(helper)) {

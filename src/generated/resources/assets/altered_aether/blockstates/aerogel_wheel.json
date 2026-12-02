@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "axis=x": {
+      "model": "altered_aether:block/aerogel_wheel",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
       "model": "altered_aether:block/aerogel_wheel"
+    },
+    "axis=z": {
+      "model": "altered_aether:block/aerogel_wheel",
+      "x": 90
     }
   }
 }

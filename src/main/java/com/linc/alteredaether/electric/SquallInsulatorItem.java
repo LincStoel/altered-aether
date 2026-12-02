@@ -30,8 +30,8 @@ import net.minecraft.world.level.block.Block;
 import java.util.List;
 
 /**
- * A Squall Insulator in hand. Used on a spent squall (see {@link Squall#isSpent}), it catches it, as an empty blaze
- * burner catches a blaze, and becomes a Squall Generator.
+ * A Squall Insulator in hand. Used on a squall, worn down or not, it catches it, as an empty blaze burner catches a
+ * blaze, and becomes a Squall Generator.
  */
 public class SquallInsulatorItem extends BlockItem {
     public SquallInsulatorItem(Block block, Properties properties) {
@@ -41,7 +41,7 @@ public class SquallInsulatorItem extends BlockItem {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target,
                                                   InteractionHand hand) {
-        if (!(target instanceof Squall squall) || !squall.isSpent() || !squall.isAlive()) {
+        if (!(target instanceof Squall squall) || !squall.isAlive()) {
             return InteractionResult.PASS;
         }
         if (!player.level().isClientSide) {
