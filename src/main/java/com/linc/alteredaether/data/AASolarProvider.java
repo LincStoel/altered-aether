@@ -32,7 +32,7 @@ public final class AASolarProvider extends JsonDataProvider {
     private static final String GLASS = "zanite_crystal_glass";
     private static final String PANE = "zanite_crystal_glass_pane";
     /** Blocks mined faster with a pickaxe, for the mineable tag (see AATagProvider); all of them only with Create. */
-    static final String[] PICKAXE = {"?" + M + "steam_coil", "?" + M + "solar_casing", "?" + M + "solar_receiver_controller"};
+    static final String[] PICKAXE = {"?" + M + "steam_coil", "?" + M + "zanite_lens", "?" + M + "solar_casing", "?" + M + "solar_receiver_controller"};
 
     public AASolarProvider(PackOutput output) {
         super(output, "solar");
@@ -46,6 +46,7 @@ public final class AASolarProvider extends JsonDataProvider {
         steamCoil();
         steam();
         receiver();
+        lens();
     }
 
     static void language(Map<String, String> lang) {
@@ -54,6 +55,9 @@ public final class AASolarProvider extends JsonDataProvider {
         lang.put(block + PANE, "Zanite Crystal Glass Pane");
         lang.put(block + "steam_coil", "Steam Coil");
         lang.put(block + "solar_casing", "Solar Casing");
+        lang.put(block + "zanite_lens", "Zanite Lens");
+        lang.put("tooltip." + AlteredAether.MOD_ID + ".zanite_lens",
+                "Aims sunlight at the nearest solar receiver; 64 heat a full boiler");
         lang.put(block + "solar_receiver_controller", "Solar Receiver Controller");
         lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_casing",
                 "Stack on a layer of receiver controllers to build a solar receiver");
@@ -214,6 +218,77 @@ public final class AASolarProvider extends JsonDataProvider {
         key.add("C", item(M + "solar_casing"));
         data("recipe", AlteredAether.id("solar_receiver_controller"),
                 shaped("solar_receiver_controller", "misc", key, 1, "FCF"), "create");
+    }
+
+    /**
+     * The zanite lens (PLACEHOLDER look): a flat andesite foot, a U-shaped frame rising from it, and a rectangle of
+     * zanite crystal glass held upright between the frame's arms.
+     */
+    private void lens() {
+        JsonArray elements = new JsonArray();
+        elements.add(box(new double[]{1, 0, 5}, new double[]{15, 2, 11}, "#frame"));
+        elements.add(box(new double[]{1, 2, 6}, new double[]{3, 12, 10}, "#frame"));
+        elements.add(box(new double[]{13, 2, 6}, new double[]{15, 12, 10}, "#frame"));
+        elements.add(box(new double[]{0.5, 7, 7}, new double[]{1, 9, 9}, "#pivot"));
+        elements.add(box(new double[]{15, 7, 7}, new double[]{15.5, 9, 9}, "#pivot"));
+        elements.add(box(new double[]{3, 4, 7.5}, new double[]{13, 12, 8.5}, "#lens"));
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.addProperty("render_type", "minecraft:translucent");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("frame", "create:block/andesite_casing");
+        textures.addProperty("pivot", "aether:block/construction/enchanted_gravitite");
+        textures.addProperty("lens", M + "block/" + GLASS);
+        textures.addProperty("particle", M + "block/" + GLASS);
+        model.add("textures", textures);
+        model.add("elements", elements);
+        asset("models/block", AlteredAether.id("zanite_lens"), model);
+        JsonObject variants = new JsonObject();
+        variants.add("", modelRef("zanite_lens", 0));
+        JsonObject state = new JsonObject();
+        state.add("variants", variants);
+        asset("blockstates", AlteredAether.id("zanite_lens"), state);
+        JsonObject item = new JsonObject();
+        item.addProperty("parent", M + "block/zanite_lens");
+        asset("models/item", AlteredAether.id("zanite_lens"), item);
+        data("loot_table/blocks", AlteredAether.id("zanite_lens"), blockLoot("zanite_lens"), "create");
+
+        JsonObject key = new JsonObject();
+        key.add("N", item(M + "enchanted_gravitite_nugget"));
+        key.add("P", item(M + PANE));
+        key.add("A", item("create:andesite_alloy"));
+        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "NPN", "AAA"), "create");
+    }
+
+    /** A box with every face drawn with {@code texture}, each face's uv its own extent. */
+    private static JsonObject box(double[] from, double[] to, String texture) {
+        JsonObject json = new JsonObject();
+        JsonArray f = new JsonArray();
+        JsonArray t = new JsonArray();
+        for (int i = 0; i < 3; i++) {
+            f.add(from[i]);
+            t.add(to[i]);
+        }
+        json.add("from", f);
+        json.add("to", t);
+        JsonObject faces = new JsonObject();
+        for (String side : List.of("down", "up", "north", "south", "west", "east")) {
+            double[] uv = switch (side) {
+                case "down", "up" -> new double[]{from[0], from[2], to[0], to[2]};
+                case "north", "south" -> new double[]{from[0], 16 - to[1], to[0], 16 - from[1]};
+                default -> new double[]{from[2], 16 - to[1], to[2], 16 - from[1]};
+            };
+            JsonArray uvs = new JsonArray();
+            for (double v : uv) {
+                uvs.add(Math.max(0, Math.min(16, v)));
+            }
+            JsonObject face = new JsonObject();
+            face.addProperty("texture", texture);
+            face.add("uv", uvs);
+            faces.add(side, face);
+        }
+        json.add("faces", faces);
+        return json;
     }
 
     /** Steam joins the common steam tag, so other mods' steam runs a coil and theirs can use ours. */

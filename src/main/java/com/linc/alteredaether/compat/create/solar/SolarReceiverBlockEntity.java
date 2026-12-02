@@ -15,6 +15,14 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.compat.CreateSolar;
+import com.linc.alteredaether.config.AACommonConfig;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -59,11 +67,277 @@ public class SolarReceiverBlockEntity extends BlockEntity {
     };
     private final IFluidHandler handler = new Handler();
 
+    /** On the master, synced: the lenses counted, the field's height (or {@link #NO_FIELD}) and its radius. */
+    private int lenses;
+    private int fieldY = NO_FIELD;
+    private int radius;
+    /** On the master, synced: heat at full sun, the sky's share now, and so the steam now in mB per tick. */
+    private float maxHeat;
+    private float sun;
+    public static final int NO_FIELD = Integer.MIN_VALUE;
+
+    /** The survey under way on the master (server only): lenses still to check, and those counted so far. */
+    private final LongArrayList pending = new LongArrayList();
+    private final LongOpenHashSet counting = new LongOpenHashSet();
+    private LongOpenHashSet counted = new LongOpenHashSet();
+    private boolean surveying;
+    private int clock;
+    private int nextSurvey;
+    private double steamOwed;
+    private boolean indexed;
+
     public SolarReceiverBlockEntity(BlockPos pos, BlockState state) {
         super(CreateSolar.SOLAR_RECEIVER_BLOCK_ENTITY.get(), pos, state);
     }
 
+    // -- the plant --
+
     void serverTick() {
+        if (!(level instanceof ServerLevel server) || !isMaster()) {
+            return;
+        }
+        if (!indexed) {
+            SolarIndex.of(server).addReceiver(worldPosition, width);
+            indexed = true;
+        }
+        clock++;
+        if (clock % 20 == 0) {
+            float now = SolarSun.factor(server);
+            if (Math.abs(now - sun) > 0.001F) {
+                sun = now;
+                sync();
+            }
+        }
+        if (!surveying && clock >= nextSurvey) {
+            startSurvey(server);
+        }
+        if (surveying) {
+            int budget = AACommonConfig.SOLAR_RAYCASTS_PER_TICK.get();
+            for (int i = 0; i < budget && !pending.isEmpty(); i++) {
+                long lens = pending.removeLong(pending.size() - 1);
+                if (sees(server, lens)) {
+                    counting.add(lens);
+                }
+            }
+            if (pending.isEmpty()) {
+                finishSurvey(server);
+            }
+        }
+        boil();
+    }
+
+    /** Ticks between the end of one survey of the field and the start of the next. */
+    private static final int SURVEY_REST = 100;
+
+    /**
+     * Starts a survey: the field's height is the lens nearest the receiver's height, its radius the receiver's height
+     * above it times {@code radius_per_height} (at most {@code max_radius}), and the lenses to check are those this
+     * receiver is nearest of all, at that height, inside that radius.
+     */
+    private void startSurvey(ServerLevel server) {
+        SolarIndex index = SolarIndex.of(server);
+        double[] centre = centre();
+        int cap = AACommonConfig.SOLAR_MAX_RADIUS.get();
+        LongArrayList mine = new LongArrayList();
+        index.lensesNear(centre[0], centre[1], cap, packed -> {
+            if (worldPosition.equals(index.nearestReceiver(packed, cap + 2))) {
+                mine.add(packed);
+            }
+        });
+        pending.clear();
+        counting.clear();
+        long nearest = 0;
+        double nearestDistance = Double.MAX_VALUE;
+        for (long packed : mine) {
+            double distance = SolarIndex.horizontal(packed, centre[0], centre[1]);
+            if (distance < nearestDistance || distance == nearestDistance && BlockPos.getY(packed) > BlockPos.getY(nearest)) {
+                nearest = packed;
+                nearestDistance = distance;
+            }
+        }
+        if (mine.isEmpty()) {
+            fieldY = NO_FIELD;
+            radius = 0;
+        } else {
+            fieldY = BlockPos.getY(nearest);
+            int height = topY() - fieldY;
+            radius = height <= 0 ? 0 : Math.min(cap,
+                    (int) Math.floor(height * AACommonConfig.SOLAR_RADIUS_PER_HEIGHT.get()));
+            double reach = (double) radius * radius;
+            for (long packed : mine) {
+                if (BlockPos.getY(packed) == fieldY && SolarIndex.horizontal(packed, centre[0], centre[1]) <= reach) {
+                    pending.add(packed);
+                }
+            }
+        }
+        surveying = true;
+    }
+
+    /** Ends a survey: the lenses counted take aim at the receiver's top, those no longer counted rest. */
+    private void finishSurvey(ServerLevel server) {
+        surveying = false;
+        nextSurvey = clock + SURVEY_REST;
+        Vec3 target = target();
+        for (long packed : counted) {
+            if (!counting.contains(packed) && lensAt(server, packed) instanceof ZaniteLensBlockEntity lens) {
+                lens.aim(null);
+            }
+        }
+        for (long packed : counting) {
+            if (lensAt(server, packed) instanceof ZaniteLensBlockEntity lens) {
+                lens.aim(target);
+            }
+        }
+        counted = new LongOpenHashSet(counting);
+        int before = lenses;
+        float maxBefore = maxHeat;
+        lenses = counted.size();
+        maxHeat = heatFor(lenses, blocks());
+        if (before != lenses || maxBefore != maxHeat || clock < SURVEY_REST * 2) {
+            sync();
+        }
+    }
+
+    /** Lets every lens it counted rest, and leaves the index: it is no longer a receiver's master. */
+    private void release() {
+        if (level instanceof ServerLevel server) {
+            for (long packed : counted) {
+                if (lensAt(server, packed) instanceof ZaniteLensBlockEntity lens) {
+                    lens.aim(null);
+                }
+            }
+            if (indexed) {
+                SolarIndex.of(server).removeReceiver(worldPosition);
+            }
+        }
+        counted = new LongOpenHashSet();
+        counting.clear();
+        pending.clear();
+        surveying = false;
+        indexed = false;
+        lenses = 0;
+        fieldY = NO_FIELD;
+        radius = 0;
+        maxHeat = 0;
+        steamOwed = 0;
+    }
+
+    @Nullable
+    private static BlockEntity lensAt(ServerLevel server, long packed) {
+        BlockPos pos = BlockPos.of(packed);
+        return server.isLoaded(pos) ? server.getBlockEntity(pos) : null;
+    }
+
+    /** Whether the lens at {@code packed} is still there, with open sky over it and a clear line to the receiver. */
+    private boolean sees(ServerLevel server, long packed) {
+        BlockPos pos = BlockPos.of(packed);
+        if (!server.isLoaded(pos) || !ZaniteLensBlock.isLens(server.getBlockState(pos))) {
+            return false;
+        }
+        if (server.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) > pos.getY() + 1) {
+            return false;
+        }
+        Vec3 from = Vec3.atCenterOf(pos);
+        Boolean blocked = BlockGetter.traverseBlocks(from, target(), server, (world, at) -> {
+            if (at.equals(pos)) {
+                return null;
+            }
+            BlockState state = world.getBlockState(at);
+            if (state.isAir() || ZaniteLensBlock.isLens(state) || SolarReceiverBlock.isReceiver(state)
+                    || state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)) {
+                return null;
+            }
+            return state.getCollisionShape(world, at).isEmpty() ? null : Boolean.TRUE;
+        }, world -> Boolean.FALSE);
+        return !blocked;
+    }
+
+    /** Heat at full sun for {@code lenses} counted lenses and a receiver of {@code blocks} blocks. */
+    public static float heatFor(int lenses, int blocks) {
+        float fromLenses = lenses * 18.0F / AACommonConfig.SOLAR_MIRRORS_PER_BOILER.get();
+        return Math.min(fromLenses, (float) blocks * AACommonConfig.SOLAR_HEAT_PER_CASING.get());
+    }
+
+    /** Boils water into steam at the heat the sky allows now. */
+    private void boil() {
+        steamOwed += steamRate();
+        int amount = (int) steamOwed;
+        if (amount <= 0) {
+            return;
+        }
+        int room = steam.getCapacity() - steam.getFluidAmount();
+        int made = Math.min(amount, Math.min(water.getFluidAmount(), room));
+        if (made > 0) {
+            water.drain(made, IFluidHandler.FluidAction.EXECUTE);
+            steam.fill(new FluidStack(CreateSolar.STEAM.get(), made), IFluidHandler.FluidAction.EXECUTE);
+        }
+        // steam it couldn't make (no water, no room) is not owed later
+        steamOwed = made < amount ? 0 : steamOwed - amount;
+    }
+
+    /** The column's centre across, as x and z. */
+    private double[] centre() {
+        return new double[]{worldPosition.getX() + width / 2.0, worldPosition.getZ() + width / 2.0};
+    }
+
+    /** The point the lenses aim at: the middle of the receiver's top block layer. */
+    public Vec3 target() {
+        double[] centre = centre();
+        return new Vec3(centre[0], topY() + 0.5, centre[1]);
+    }
+
+    public int lenses() {
+        return lenses;
+    }
+
+    public int fieldY() {
+        return fieldY;
+    }
+
+    public int radius() {
+        return radius;
+    }
+
+    public float maxHeat() {
+        return maxHeat;
+    }
+
+    public float sun() {
+        return sun;
+    }
+
+    /** Heat now, with the sky's share. */
+    public float heat() {
+        return maxHeat * sun;
+    }
+
+    /** Steam made now in mB per tick, water permitting. */
+    public float steamRate() {
+        return heat() * AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
+    }
+
+    private void sync() {
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (isMaster()) {
+            release();
+        }
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (isMaster() && level instanceof ServerLevel server && indexed) {
+            SolarIndex.of(server).removeReceiver(worldPosition);
+            indexed = false;
+        }
+        super.onChunkUnloaded();
     }
 
     // -- the receiver it belongs to --
@@ -125,8 +399,13 @@ public class SolarReceiverBlockEntity extends BlockEntity {
 
     /** Joins a receiver ({@code master} null: none). A master sizes its tanks; anything over the new size is lost. */
     void join(@Nullable BlockPos master, int width, int layers) {
+        // a master that stays master of a column as wide keeps its lenses aimed; the next survey sets them right
+        if (isMaster() && (!worldPosition.equals(master) || width != this.width)) {
+            release();
+        }
         this.master = master == null ? null : master.immutable();
         boolean leads = worldPosition.equals(master);
+        nextSurvey = clock;
         this.width = leads ? width : 0;
         this.layers = leads ? layers : 0;
         int capacity = leads ? CAPACITY_PER_BLOCK * width * width * layers : 0;
@@ -166,6 +445,11 @@ public class SolarReceiverBlockEntity extends BlockEntity {
         master = tag.contains("Master") ? NbtUtils.readBlockPos(tag, "Master").orElse(null) : null;
         width = tag.getInt("Width");
         layers = tag.getInt("Layers");
+        lenses = tag.getInt("Lenses");
+        fieldY = tag.contains("FieldY") ? tag.getInt("FieldY") : NO_FIELD;
+        radius = tag.getInt("Radius");
+        maxHeat = tag.getFloat("MaxHeat");
+        sun = tag.getFloat("Sun");
         int capacity = isMaster() ? CAPACITY_PER_BLOCK * blocks() : 0;
         water.setCapacity(capacity);
         steam.setCapacity(capacity);
@@ -179,6 +463,11 @@ public class SolarReceiverBlockEntity extends BlockEntity {
         }
         tag.putInt("Width", width);
         tag.putInt("Layers", layers);
+        tag.putInt("Lenses", lenses);
+        tag.putInt("FieldY", fieldY);
+        tag.putInt("Radius", radius);
+        tag.putFloat("MaxHeat", maxHeat);
+        tag.putFloat("Sun", sun);
     }
 
     @Override

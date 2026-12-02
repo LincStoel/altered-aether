@@ -92,6 +92,55 @@ public final class CreateSolarTests {
         }
     }
 
+    @GameTest(template = "arena")
+    public static void theSunRampsUpFromTheHorizon(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.sunRamp(helper);
+        }
+    }
+
+    @GameTest(template = "arena")
+    public static void heatIsMirrorsCappedByCasings(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.heatFormula(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_radius")
+    public static void lensesCountOutToTwiceTheReceiversHeight(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.fieldRadius(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_blocked")
+    public static void lensesNeedSkyAndASightLine(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.fieldBlocked(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_height")
+    public static void theNearestLensSetsTheFieldsHeight(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.fieldHeight(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_boil")
+    public static void aLitReceiverBoilsWaterIntoSteam(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.boils(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_night")
+    public static void aReceiverMakesNothingAtNight(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.night(helper);
+        }
+    }
+
     private static boolean create(GameTestHelper helper) {
         if (ModList.get().isLoaded(CreateCompat.MOD)) {
             return true;

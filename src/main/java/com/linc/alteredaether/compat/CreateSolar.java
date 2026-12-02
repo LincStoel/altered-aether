@@ -19,7 +19,10 @@ import com.linc.alteredaether.compat.create.solar.CreateSolarClient;
 import com.linc.alteredaether.essence.EssenceRegistries;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlock;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
+import com.linc.alteredaether.compat.create.solar.SolarIndex;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
+import com.linc.alteredaether.compat.create.solar.ZaniteLensBlock;
+import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlockEntity;
 import com.linc.alteredaether.compat.create.solar.SteamFluidType;
 import com.simibubi.create.api.boiler.BoilerHeater;
@@ -37,6 +40,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -99,6 +103,18 @@ public final class CreateSolar {
             BLOCK_ENTITY_TYPES.register("solar_receiver", () -> BlockEntityType.Builder.of(SolarReceiverBlockEntity::new,
                     SOLAR_CASING.get(), SOLAR_RECEIVER_CONTROLLER.get()).build(null));
 
+    /** The mirror of the field: a zanite crystal glass lens in a U-shaped frame. */
+    public static final DeferredBlock<ZaniteLensBlock> ZANITE_LENS = BLOCKS.registerBlock("zanite_lens",
+            ZaniteLensBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.0F, 3.0F)
+                    .sound(SoundType.LANTERN).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false));
+    public static final DeferredItem<BlockItem> ZANITE_LENS_ITEM = ITEMS.register("zanite_lens",
+            () -> new EssenceRegistries.TooltipBlockItem(ZANITE_LENS.get(), new Item.Properties()));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ZaniteLensBlockEntity>> ZANITE_LENS_BLOCK_ENTITY =
+            BLOCK_ENTITY_TYPES.register("zanite_lens",
+                    () -> BlockEntityType.Builder.of(ZaniteLensBlockEntity::new, ZANITE_LENS.get()).build(null));
+
     private static BlockBehaviour.Properties receiver() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 6.0F)
                 .sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
@@ -117,6 +133,7 @@ public final class CreateSolar {
         FLUIDS.register(modBus);
         modBus.addListener(CreateSolar::setup);
         modBus.addListener(CreateSolar::capabilities);
+        NeoForge.EVENT_BUS.addListener(SolarIndex::onServerStopped);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             CreateSolarClient.register(modBus);
         }
@@ -139,6 +156,7 @@ public final class CreateSolar {
 
     /** Lists the plant in the mod's creative tab. */
     public static void creativeTab(CreativeModeTab.Output output) {
+        output.accept(ZANITE_LENS_ITEM.get());
         output.accept(SOLAR_CASING_ITEM.get());
         output.accept(SOLAR_RECEIVER_CONTROLLER_ITEM.get());
         output.accept(STEAM_COIL_ITEM.get());

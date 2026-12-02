@@ -16,7 +16,10 @@ package com.linc.alteredaether.gametest;
 
 import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
+import com.linc.alteredaether.compat.create.solar.SolarSun;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
+import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
+import net.minecraft.world.level.block.Blocks;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlockEntity;
 import com.linc.alteredaether.config.AACommonConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -154,6 +157,143 @@ final class CreateSolarCheck {
                 helper.succeed();
             });
         });
+    }
+
+    // -- the field --
+
+    static void sunRamp(GameTestHelper helper) {
+        helper.assertValueEqual(SolarSun.ramp(-5, 30), 0.0F, "below the horizon");
+        helper.assertValueEqual(SolarSun.ramp(0, 30), 0.0F, "at the horizon");
+        helper.assertValueEqual(SolarSun.ramp(15, 30), 0.5F, "halfway up the ramp");
+        helper.assertValueEqual(SolarSun.ramp(60, 30), 1.0F, "high sun");
+        helper.assertTrue(Math.abs(SolarSun.elevation(0) - 90) < 0.01F, "noon is overhead");
+        helper.assertTrue(Math.abs(SolarSun.elevation((float) Math.PI / 2)) < 0.01F, "sunset is on the horizon");
+        helper.succeed();
+    }
+
+    static void heatFormula(GameTestHelper helper) {
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(64, 3), 18.0F, "64 lenses, 3 blocks");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(64, 1), 6.0F, "64 lenses capped by 1 block");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(32, 10), 9.0F, "32 lenses");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(0, 10), 0.0F, "no lenses");
+        helper.succeed();
+    }
+
+    /** A receiver whose top is 6 above the field (y2 to y8) counts lenses out to 12 blocks, not 13. */
+    static void fieldRadius(GameTestHelper helper) {
+        noon(helper);
+        BlockPos tower = new BlockPos(24, 2, 24);
+        column(helper, tower, 1, 6);
+        lens(helper, tower.offset(3, 0, 0));
+        lens(helper, tower.offset(0, 0, -7));
+        lens(helper, tower.offset(12, 0, 0));
+        lens(helper, tower.offset(-13, 0, 0));
+        helper.succeedWhen(() -> {
+            SolarReceiverBlockEntity master = receiver(helper, tower);
+            helper.assertValueEqual(master.fieldY(), helper.absolutePos(tower).getY(), "the field's height");
+            helper.assertValueEqual(master.radius(), 12, "the radius");
+            helper.assertValueEqual(master.lenses(), 3, "lenses counted");
+            helper.assertTrue(aimed(helper, tower.offset(12, 0, 0)), "the edge lens aims");
+            helper.assertTrue(!aimed(helper, tower.offset(-13, 0, 0)), "the lens past the edge rests");
+        });
+    }
+
+    /** A lens under a roof, and one behind a wall, don't count; one in the open, behind glass, does. */
+    static void fieldBlocked(GameTestHelper helper) {
+        noon(helper);
+        BlockPos tower = new BlockPos(24, 2, 24);
+        column(helper, tower, 1, 8);
+        lens(helper, tower.offset(4, 0, 0));
+        lens(helper, tower.offset(-4, 0, 0));
+        helper.setBlock(tower.offset(-4, 3, 0), Blocks.STONE);
+        lens(helper, tower.offset(0, 0, 6));
+        helper.setBlock(tower.offset(0, 1, 5), Blocks.STONE);
+        helper.setBlock(tower.offset(0, 2, 5), Blocks.STONE);
+        lens(helper, tower.offset(0, 0, -6));
+        helper.setBlock(tower.offset(0, 1, -5), Blocks.GLASS);
+        helper.succeedWhen(() -> helper.assertValueEqual(receiver(helper, tower).lenses(), 2, "lenses counted"));
+    }
+
+    /** The lens nearest the receiver sets the field's height; lenses at another height don't count. */
+    static void fieldHeight(GameTestHelper helper) {
+        noon(helper);
+        BlockPos tower = new BlockPos(24, 2, 24);
+        column(helper, tower, 1, 10);
+        lens(helper, tower.offset(2, 1, 0));
+        helper.setBlock(tower.offset(2, 0, 0), Blocks.STONE);
+        lens(helper, tower.offset(5, 1, 0));
+        helper.setBlock(tower.offset(5, 0, 0), Blocks.STONE);
+        lens(helper, tower.offset(4, 0, 4));
+        helper.succeedWhen(() -> {
+            SolarReceiverBlockEntity master = receiver(helper, tower);
+            helper.assertValueEqual(master.fieldY(), helper.absolutePos(tower).getY() + 1, "the field's height");
+            helper.assertValueEqual(master.radius(), 18, "the radius (9 high)");
+            helper.assertValueEqual(master.lenses(), 2, "lenses counted");
+        });
+    }
+
+    /** Eight lenses (2.25 heat) and water: the receiver fills with steam. */
+    static void boils(GameTestHelper helper) {
+        noon(helper);
+        BlockPos tower = new BlockPos(24, 2, 24);
+        column(helper, tower, 1, 6);
+        for (int i = 0; i < 8; i++) {
+            lens(helper, tower.offset(2 + i, 0, 3));
+        }
+        helper.runAfterDelay(5, () -> receiver(helper, tower).fluids()
+                .fill(new FluidStack(Fluids.WATER, 5_000), IFluidHandler.FluidAction.EXECUTE));
+        helper.succeedWhen(() -> {
+            SolarReceiverBlockEntity master = receiver(helper, tower);
+            helper.assertValueEqual(master.lenses(), 8, "lenses counted");
+            helper.assertTrue(Math.abs(master.maxHeat() - 2.25F) < 0.001F, "heat at full sun");
+            helper.assertTrue(master.steamTank().getFluidAmount() >= 200, "steam made");
+            helper.assertTrue(master.steamTank().getFluid().is(SteamCoilBlockEntity.STEAM), "it is steam");
+            helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(), 5_000,
+                    "water boiled one for one");
+        });
+    }
+
+    /** At midnight the lenses still count, but nothing boils. */
+    static void night(GameTestHelper helper) {
+        helper.getLevel().setDayTime(18_000);
+        helper.getLevel().setWeatherParameters(6_000, 0, false, false);
+        BlockPos tower = new BlockPos(24, 2, 24);
+        column(helper, tower, 1, 6);
+        lens(helper, tower.offset(3, 0, 0));
+        helper.runAfterDelay(5, () -> receiver(helper, tower).fluids()
+                .fill(new FluidStack(Fluids.WATER, 1_000), IFluidHandler.FluidAction.EXECUTE));
+        helper.runAfterDelay(60, () -> {
+            SolarReceiverBlockEntity master = receiver(helper, tower);
+            helper.assertValueEqual(master.lenses(), 1, "lenses counted");
+            helper.assertValueEqual(master.sun(), 0.0F, "the sun's share");
+            helper.assertValueEqual(master.steamTank().getFluidAmount(), 0, "steam made");
+            helper.getLevel().setDayTime(6_000);
+            helper.succeed();
+        });
+    }
+
+    private static void noon(GameTestHelper helper) {
+        helper.getLevel().setDayTime(6_000);
+        helper.getLevel().setWeatherParameters(6_000, 0, false, false);
+    }
+
+    /**
+     * Sets a lens and opens the sky over it: the GameTest framework roofs every test with barriers, which would
+     * shade it.
+     */
+    private static void lens(GameTestHelper helper, BlockPos pos) {
+        helper.setBlock(pos, CreateSolar.ZANITE_LENS.get());
+        BlockPos above = helper.absolutePos(pos).above();
+        while (above.getY() < helper.getLevel().getMaxBuildHeight()) {
+            if (helper.getLevel().getBlockState(above).is(Blocks.BARRIER)) {
+                helper.getLevel().setBlock(above, Blocks.AIR.defaultBlockState(), 3);
+            }
+            above = above.above();
+        }
+    }
+
+    private static boolean aimed(GameTestHelper helper, BlockPos pos) {
+        return ((ZaniteLensBlockEntity) helper.getBlockEntity(pos)).target() != null;
     }
 
     /** A {@code width} square of controllers at {@code corner} with {@code casings} layers of casings on it. */

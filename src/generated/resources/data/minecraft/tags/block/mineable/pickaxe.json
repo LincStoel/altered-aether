@@ -54,6 +54,10 @@
       "required": false
     },
     {
+      "id": "altered_aether:zanite_lens",
+      "required": false
+    },
+    {
       "id": "altered_aether:solar_casing",
       "required": false
     },

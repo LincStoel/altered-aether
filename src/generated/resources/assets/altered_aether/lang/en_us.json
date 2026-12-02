@@ -168,6 +168,7 @@
   "block.altered_aether.sylicite_wall": "Sylicite Wall",
   "block.altered_aether.zanite_crystal_glass": "Zanite Crystal Glass",
   "block.altered_aether.zanite_crystal_glass_pane": "Zanite Crystal Glass Pane",
+  "block.altered_aether.zanite_lens": "Zanite Lens",
   "config.jade.plugin_altered_aether.aether_jar": "Aether jar",
   "config.jade.plugin_altered_aether.essence_capstone": "Essence capstone",
   "config.jade.plugin_altered_aether.essence_orb": "Æ orb",
@@ -467,5 +468,6 @@
   "tooltip.altered_aether.squall_generator": "Burns aerclouds or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top",
   "tooltip.altered_aether.squall_insulator": "Catch a squall: let its lightning strike the bowl, or use this on it",
   "tooltip.altered_aether.static_boots": "Grounded: resists knockback, sinks faster, jumps no higher than plain",
-  "tooltip.altered_aether.steam_coil": "Under a boiler, burns steam into heat and gives back the water"
+  "tooltip.altered_aether.steam_coil": "Under a boiler, burns steam into heat and gives back the water",
+  "tooltip.altered_aether.zanite_lens": "Aims sunlight at the nearest solar receiver; 64 heat a full boiler"
 }

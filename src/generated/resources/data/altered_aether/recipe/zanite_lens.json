@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "N": {
+      "item": "altered_aether:enchanted_gravitite_nugget"
+    },
+    "P": {
+      "item": "altered_aether:zanite_crystal_glass_pane"
+    }
+  },
+  "pattern": [
+    "NPN",
+    "AAA"
+  ],
+  "result": {
+    "count": 2,
+    "id": "altered_aether:zanite_lens"
+  }
+}
