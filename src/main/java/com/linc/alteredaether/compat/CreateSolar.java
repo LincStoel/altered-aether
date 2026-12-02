@@ -118,7 +118,9 @@ public final class CreateSolar {
     private static BlockBehaviour.Properties receiver() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 6.0F)
                 .sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
-                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false);
+                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+                .lightLevel(SolarReceiverBlock::light)
+                .emissiveRendering((state, level, pos) -> state.getValue(SolarReceiverBlock.GLOW) > 0);
     }
 
     private static BaseFlowingFluid.Properties steam() {

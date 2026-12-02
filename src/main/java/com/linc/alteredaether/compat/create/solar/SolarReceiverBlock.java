@@ -27,6 +27,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -36,11 +38,37 @@ import org.jetbrains.annotations.Nullable;
  * of its blocks works the receivers about it out afresh, a tick later.
  */
 public class SolarReceiverBlock extends Block implements EntityBlock, IWrenchable {
+    /** How brightly the receiver glows, stepping up with the heat focused on it (see {@link #glowFor}). */
+    public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 3);
     private final boolean controller;
 
     public SolarReceiverBlock(boolean controller, Properties properties) {
         super(properties);
         this.controller = controller;
+        registerDefaultState(defaultBlockState().setValue(GLOW, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(GLOW);
+    }
+
+    /** The glow step for a receiver focusing {@code heat}: none, under a boiler's third, under a full boiler, more. */
+    public static int glowFor(float heat) {
+        if (heat <= 0) {
+            return 0;
+        }
+        return heat < 6 ? 1 : heat < 18 ? 2 : 3;
+    }
+
+    /** Light given off at each glow step. */
+    public static int light(BlockState state) {
+        return switch (state.getValue(GLOW)) {
+            case 1 -> 7;
+            case 2 -> 11;
+            case 3 -> 15;
+            default -> 0;
+        };
     }
 
     /** Whether this is a receiver controller (the bottom layer) rather than a casing. */

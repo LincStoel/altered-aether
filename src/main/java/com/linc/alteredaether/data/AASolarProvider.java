@@ -222,36 +222,50 @@ public final class AASolarProvider extends JsonDataProvider {
     }
 
     /**
-     * The zanite lens (PLACEHOLDER look): a flat andesite foot, a U-shaped frame rising from it, and a rectangle of
-     * zanite crystal glass held upright between the frame's arms.
+     * The zanite lens (PLACEHOLDER look), in three models: the block is only its fixed base (a plate and a short post);
+     * the frame (a flat-bottomed U turning on the post) and the lens (a rectangle of zanite crystal glass tilting on
+     * the frame's gravitite pivots, 8 px up) are partials that {@link
+     * com.linc.alteredaether.compat.create.solar.ZaniteLensVisual} turns to aim. The item shows all three, lens flat.
      */
-    private void lens() {
-        JsonArray elements = new JsonArray();
-        elements.add(box(new double[]{1, 0, 5}, new double[]{15, 2, 11}, "#frame"));
-        elements.add(box(new double[]{1, 2, 6}, new double[]{3, 12, 10}, "#frame"));
-        elements.add(box(new double[]{13, 2, 6}, new double[]{15, 12, 10}, "#frame"));
-        elements.add(box(new double[]{0.5, 7, 7}, new double[]{1, 9, 9}, "#pivot"));
-        elements.add(box(new double[]{15, 7, 7}, new double[]{15.5, 9, 9}, "#pivot"));
-        elements.add(box(new double[]{3, 4, 7.5}, new double[]{13, 12, 8.5}, "#lens"));
+    private static JsonObject lensModel(JsonArray elements, String renderType) {
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
-        model.addProperty("render_type", "minecraft:translucent");
+        model.addProperty("render_type", "minecraft:" + renderType);
         JsonObject textures = new JsonObject();
         textures.addProperty("frame", "create:block/andesite_casing");
         textures.addProperty("pivot", "aether:block/construction/enchanted_gravitite");
         textures.addProperty("lens", M + "block/" + GLASS);
-        textures.addProperty("particle", M + "block/" + GLASS);
+        textures.addProperty("particle", "create:block/andesite_casing");
         model.add("textures", textures);
         model.add("elements", elements);
-        asset("models/block", AlteredAether.id("zanite_lens"), model);
+        return model;
+    }
+
+    private void lens() {
+        JsonArray base = new JsonArray();
+        base.add(box(new double[]{2, 0, 2}, new double[]{14, 1, 14}, "#frame"));
+        base.add(box(new double[]{6, 1, 6}, new double[]{10, 2, 10}, "#frame"));
+        JsonArray frame = new JsonArray();
+        frame.add(box(new double[]{1, 2, 6}, new double[]{15, 3, 10}, "#frame"));
+        frame.add(box(new double[]{1, 3, 6}, new double[]{3, 10, 10}, "#frame"));
+        frame.add(box(new double[]{13, 3, 6}, new double[]{15, 10, 10}, "#frame"));
+        frame.add(box(new double[]{0.5, 7, 7}, new double[]{1, 9, 9}, "#pivot"));
+        frame.add(box(new double[]{15, 7, 7}, new double[]{15.5, 9, 9}, "#pivot"));
+        JsonArray glass = new JsonArray();
+        glass.add(box(new double[]{3, 7.5, 3}, new double[]{13, 8.5, 13}, "#lens"));
+        JsonArray all = new JsonArray();
+        all.addAll(base);
+        all.addAll(frame);
+        all.addAll(glass);
+        asset("models/block", AlteredAether.id("zanite_lens"), lensModel(base, "cutout"));
+        asset("models/block", AlteredAether.id("zanite_lens/frame"), lensModel(frame, "cutout"));
+        asset("models/block", AlteredAether.id("zanite_lens/glass"), lensModel(glass, "translucent"));
+        asset("models/item", AlteredAether.id("zanite_lens"), lensModel(all, "translucent"));
         JsonObject variants = new JsonObject();
         variants.add("", modelRef("zanite_lens", 0));
         JsonObject state = new JsonObject();
         state.add("variants", variants);
         asset("blockstates", AlteredAether.id("zanite_lens"), state);
-        JsonObject item = new JsonObject();
-        item.addProperty("parent", M + "block/zanite_lens");
-        asset("models/item", AlteredAether.id("zanite_lens"), item);
         data("loot_table/blocks", AlteredAether.id("zanite_lens"), blockLoot("zanite_lens"), "create");
 
         JsonObject key = new JsonObject();

@@ -148,6 +148,13 @@ public final class CreateSolarTests {
         }
     }
 
+    @GameTest(template = "arena")
+    public static void lensesFaceBetweenSunAndReceiver(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.aim(helper);
+        }
+    }
+
     private static boolean create(GameTestHelper helper) {
         if (ModList.get().isLoaded(CreateCompat.MOD)) {
             return true;

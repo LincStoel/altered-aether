@@ -32,6 +32,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -89,6 +90,8 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     private int nextSurvey;
     private double steamOwed;
     private boolean indexed;
+    /** On the master, not saved: the glow step its column was last set to; -1 to set it afresh. */
+    private int shownGlow = -1;
     /** On the master, synced: whether it has run out of water. */
     private boolean dry = true;
 
@@ -130,6 +133,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
             }
         }
         boil();
+        glow(server);
     }
 
     /** Ticks between the end of one survey of the field and the start of the next. */
@@ -262,6 +266,29 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     public static float heatFor(int lenses, int blocks) {
         float fromLenses = lenses * 18.0F / AACommonConfig.SOLAR_MIRRORS_PER_BOILER.get();
         return Math.min(fromLenses, (float) blocks * AACommonConfig.SOLAR_HEAT_PER_CASING.get());
+    }
+
+    /** Sets every block of the column to the glow step for the heat focused on it now, when that step changes. */
+    private void glow(ServerLevel server) {
+        int step = SolarReceiverBlock.glowFor(heat());
+        if (step == shownGlow) {
+            return;
+        }
+        shownGlow = step;
+        for (int y = 0; y < layers; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    setGlow(server, worldPosition.offset(x, y, z), step);
+                }
+            }
+        }
+    }
+
+    private static void setGlow(Level level, BlockPos pos, int step) {
+        BlockState state = level.getBlockState(pos);
+        if (SolarReceiverBlock.isReceiver(state) && state.getValue(SolarReceiverBlock.GLOW) != step) {
+            level.setBlock(pos, state.setValue(SolarReceiverBlock.GLOW, step), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** Boils water into steam at the heat the sky allows now. */
@@ -430,6 +457,10 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         this.width = leads ? width : 0;
         this.layers = leads ? layers : 0;
         int capacity = leads ? CAPACITY_PER_BLOCK * width * width * layers : 0;
+        shownGlow = -1;
+        if (master == null && level != null && !level.isClientSide) {
+            setGlow(level, worldPosition, 0);
+        }
         resize(water, capacity);
         resize(steam, capacity);
         setChanged();

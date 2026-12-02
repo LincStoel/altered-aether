@@ -21,9 +21,12 @@ import com.simibubi.create.foundation.block.connected.CTModel;
 import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
 import com.simibubi.create.foundation.block.connected.CTSpriteShifter;
 import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
+import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -31,7 +34,8 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 
 /**
  * The solar plant on the client, with Create: how steam looks in Create's pipes and tanks, and the solar casing's
- * connected texture (Linc's sheet, in Create's own omnidirectional layout), joined as Create joins its casings.
+ * connected texture (Linc's sheet, in Create's own omnidirectional layout), joined as Create joins its casings, and the
+ * zanite lens's moving frame and lens.
  */
 public final class CreateSolarClient {
     private static final CTSpriteShiftEntry CASING = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
@@ -42,6 +46,20 @@ public final class CreateSolarClient {
     public static void register(IEventBus modBus) {
         modBus.addListener(CreateSolarClient::extensions);
         modBus.addListener(CreateSolarClient::models);
+        modBus.addListener(CreateSolarClient::renderers);
+        modBus.addListener(CreateSolarClient::setup);
+        SolarPartials.init();
+    }
+
+    /** The lens's fallback renderer, for when Flywheel draws nothing (its backend off). */
+    private static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(CreateSolar.ZANITE_LENS_BLOCK_ENTITY.get(), ZaniteLensRenderer::new);
+    }
+
+    /** Lenses drawn by Flywheel where it can, the renderer standing down. */
+    private static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> SimpleBlockEntityVisualizer.builder(CreateSolar.ZANITE_LENS_BLOCK_ENTITY.get())
+                .factory(ZaniteLensVisual::new).skipVanillaRender(lens -> true).apply());
     }
 
     /** Wraps every solar casing model so neighbouring casings share one seamless face. */

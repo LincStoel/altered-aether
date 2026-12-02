@@ -16,9 +16,12 @@ package com.linc.alteredaether.gametest;
 
 import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
+import com.linc.alteredaether.compat.create.solar.LensAim;
 import com.linc.alteredaether.compat.create.solar.SolarGoggles;
+import com.linc.alteredaether.compat.create.solar.SolarReceiverBlock;
 import com.linc.alteredaether.compat.create.solar.SolarSun;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.phys.Vec3;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
 import net.minecraft.world.level.block.Blocks;
@@ -252,7 +255,31 @@ final class CreateSolarCheck {
             helper.assertTrue(master.steamTank().getFluid().is(SteamCoilBlockEntity.STEAM), "it is steam");
             helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(), 5_000,
                     "water boiled one for one");
+            for (int y = 0; y < 6; y++) {
+                helper.assertBlockProperty(tower.above(y), SolarReceiverBlock.GLOW, 1);
+            }
         });
+    }
+
+    /**
+     * A lens faces halfway between the sun and its receiver: at noon, with the receiver on the horizon due south, it
+     * tilts 45 degrees toward the south; with the receiver straight up it lies flat; at night it rests flat.
+     */
+    static void aim(GameTestHelper helper) {
+        BlockPos at = BlockPos.ZERO;
+        LensAim south = LensAim.of(at, new Vec3(0.5, LensAim.PIVOT, 100.5), 0);
+        helper.assertTrue(Math.abs(south.pitch() - Math.PI / 4) < 1.0E-3, "tilt toward a receiver on the horizon");
+        helper.assertTrue(Math.abs(south.yaw()) < 1.0E-3, "turned south");
+        LensAim east = LensAim.of(at, new Vec3(100.5, LensAim.PIVOT, 0.5), 0);
+        helper.assertTrue(Math.abs(east.yaw() - Math.PI / 2) < 1.0E-3, "turned east");
+        LensAim up = LensAim.of(at, new Vec3(0.5, 50, 0.5), 0);
+        helper.assertTrue(up.pitch() < 1.0E-3, "flat under its receiver at noon");
+        helper.assertValueEqual(LensAim.of(at, new Vec3(0.5, LensAim.PIVOT, 100.5), (float) Math.PI), LensAim.REST,
+                "resting at midnight");
+        helper.assertValueEqual(LensAim.of(at, null, 0), LensAim.REST, "resting with no receiver");
+        helper.assertValueEqual(SolarReceiverBlock.glowFor(0), 0, "dark without heat");
+        helper.assertValueEqual(SolarReceiverBlock.glowFor(18), 3, "brightest at a full boiler");
+        helper.succeed();
     }
 
     /** At midnight the lenses still count, but nothing boils. */
