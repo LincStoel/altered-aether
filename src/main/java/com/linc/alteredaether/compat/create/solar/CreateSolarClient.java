@@ -26,8 +26,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 /**
- * The solar plant on the client, with Create: how steam looks in Create's pipes and tanks, the receiver drawn whole and
- * stretched, the zanite lens's moving frame and lens, and the Ponder scenes.
+ * The solar plant on the client, with Create: how steam looks in Create's pipes and tanks, the zanite lens's moving frame and lens, and the Ponder scenes.
  */
 public final class CreateSolarClient {
     private static final ResourceLocation STEAM_STILL = AlteredAether.id("block/steam_still");
@@ -40,10 +39,9 @@ public final class CreateSolarClient {
         SolarPartials.init();
     }
 
-    /** The receiver's renderer, and the lens's fallback for when Flywheel draws nothing (its backend off). */
+    /** The lens's fallback renderer, for when Flywheel draws nothing (its backend off, or in Ponder). */
     private static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CreateSolar.ZANITE_LENS_BLOCK_ENTITY.get(), ZaniteLensRenderer::new);
-        event.registerBlockEntityRenderer(CreateSolar.SOLAR_RECEIVER_BLOCK_ENTITY.get(), SolarReceiverRenderer::new);
     }
 
     /**

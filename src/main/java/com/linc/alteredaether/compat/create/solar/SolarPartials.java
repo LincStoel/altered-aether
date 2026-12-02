@@ -17,16 +17,10 @@ package com.linc.alteredaether.compat.create.solar;
 import com.linc.alteredaether.AlteredAether;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 
-/**
- * Models baked apart from their blocks: the zanite lens's turning frame and tilting lens, and the solar receiver's
- * plates and middle, which {@link SolarReceiverRenderer} stretches over a whole receiver.
- */
+/** The zanite lens's moving parts, baked apart from its block model: the turning frame and the tilting lens. */
 public final class SolarPartials {
     public static final PartialModel LENS_FRAME = PartialModel.of(AlteredAether.id("block/zanite_lens/frame"));
     public static final PartialModel LENS_GLASS = PartialModel.of(AlteredAether.id("block/zanite_lens/glass"));
-    public static final PartialModel RECEIVER_BOTTOM = PartialModel.of(AlteredAether.id("block/solar_receiver/bottom"));
-    public static final PartialModel RECEIVER_TOP = PartialModel.of(AlteredAether.id("block/solar_receiver/top"));
-    public static final PartialModel RECEIVER_MIDDLE = PartialModel.of(AlteredAether.id("block/solar_receiver/middle"));
 
     /** Loads the class, so the partials are known before models bake. */
     public static void init() {

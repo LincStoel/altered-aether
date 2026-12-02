@@ -1,7 +1,196 @@
 {
   "variants": {
-    "": {
-      "model": "altered_aether:block/solar_receiver"
+    "bottom=false,east=false,north=false,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_"
+    },
+    "bottom=false,east=false,north=false,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_w"
+    },
+    "bottom=false,east=false,north=false,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_"
+    },
+    "bottom=false,east=false,north=false,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_w"
+    },
+    "bottom=false,east=false,north=false,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_s"
+    },
+    "bottom=false,east=false,north=false,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_sw"
+    },
+    "bottom=false,east=false,north=false,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_s"
+    },
+    "bottom=false,east=false,north=false,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_sw"
+    },
+    "bottom=false,east=false,north=true,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_n"
+    },
+    "bottom=false,east=false,north=true,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_nw"
+    },
+    "bottom=false,east=false,north=true,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_n"
+    },
+    "bottom=false,east=false,north=true,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_nw"
+    },
+    "bottom=false,east=false,north=true,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_ns"
+    },
+    "bottom=false,east=false,north=true,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_nsw"
+    },
+    "bottom=false,east=false,north=true,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_ns"
+    },
+    "bottom=false,east=false,north=true,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_nsw"
+    },
+    "bottom=false,east=true,north=false,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_e"
+    },
+    "bottom=false,east=true,north=false,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_ew"
+    },
+    "bottom=false,east=true,north=false,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_e"
+    },
+    "bottom=false,east=true,north=false,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_ew"
+    },
+    "bottom=false,east=true,north=false,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_se"
+    },
+    "bottom=false,east=true,north=false,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_sew"
+    },
+    "bottom=false,east=true,north=false,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_se"
+    },
+    "bottom=false,east=true,north=false,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_sew"
+    },
+    "bottom=false,east=true,north=true,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_ne"
+    },
+    "bottom=false,east=true,north=true,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_new"
+    },
+    "bottom=false,east=true,north=true,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_ne"
+    },
+    "bottom=false,east=true,north=true,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_new"
+    },
+    "bottom=false,east=true,north=true,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/_nse"
+    },
+    "bottom=false,east=true,north=true,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/_nsew"
+    },
+    "bottom=false,east=true,north=true,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/t_nse"
+    },
+    "bottom=false,east=true,north=true,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/t_nsew"
+    },
+    "bottom=true,east=false,north=false,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_"
+    },
+    "bottom=true,east=false,north=false,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_w"
+    },
+    "bottom=true,east=false,north=false,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_"
+    },
+    "bottom=true,east=false,north=false,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_w"
+    },
+    "bottom=true,east=false,north=false,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_s"
+    },
+    "bottom=true,east=false,north=false,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_sw"
+    },
+    "bottom=true,east=false,north=false,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_s"
+    },
+    "bottom=true,east=false,north=false,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_sw"
+    },
+    "bottom=true,east=false,north=true,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_n"
+    },
+    "bottom=true,east=false,north=true,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_nw"
+    },
+    "bottom=true,east=false,north=true,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_n"
+    },
+    "bottom=true,east=false,north=true,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_nw"
+    },
+    "bottom=true,east=false,north=true,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_ns"
+    },
+    "bottom=true,east=false,north=true,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_nsw"
+    },
+    "bottom=true,east=false,north=true,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_ns"
+    },
+    "bottom=true,east=false,north=true,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_nsw"
+    },
+    "bottom=true,east=true,north=false,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_e"
+    },
+    "bottom=true,east=true,north=false,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_ew"
+    },
+    "bottom=true,east=true,north=false,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_e"
+    },
+    "bottom=true,east=true,north=false,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_ew"
+    },
+    "bottom=true,east=true,north=false,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_se"
+    },
+    "bottom=true,east=true,north=false,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_sew"
+    },
+    "bottom=true,east=true,north=false,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_se"
+    },
+    "bottom=true,east=true,north=false,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_sew"
+    },
+    "bottom=true,east=true,north=true,south=false,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_ne"
+    },
+    "bottom=true,east=true,north=true,south=false,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_new"
+    },
+    "bottom=true,east=true,north=true,south=false,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_ne"
+    },
+    "bottom=true,east=true,north=true,south=false,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_new"
+    },
+    "bottom=true,east=true,north=true,south=true,top=false,west=false": {
+      "model": "altered_aether:block/solar_receiver/b_nse"
+    },
+    "bottom=true,east=true,north=true,south=true,top=false,west=true": {
+      "model": "altered_aether:block/solar_receiver/b_nsew"
+    },
+    "bottom=true,east=true,north=true,south=true,top=true,west=false": {
+      "model": "altered_aether:block/solar_receiver/bt_nse"
+    },
+    "bottom=true,east=true,north=true,south=true,top=true,west=true": {
+      "model": "altered_aether:block/solar_receiver/bt_nsew"
     }
   }
 }

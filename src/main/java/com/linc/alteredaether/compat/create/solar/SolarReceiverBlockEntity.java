@@ -478,8 +478,8 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         this.layers = leads ? layers : 0;
         int capacity = leads ? CAPACITY_PER_BLOCK * width * width * layers : 0;
         shownGlow = -1;
-        if (master == null && level != null && !level.isClientSide) {
-            setGlow(level, worldPosition, 0);
+        if (level != null && !level.isClientSide) {
+            reshape(master, width, layers);
         }
         resize(water, capacity);
         resize(steam, capacity);
@@ -487,6 +487,21 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         if (level != null) {
             level.invalidateCapabilities(worldPosition);
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Sets this block's plates and tubes for its place in the receiver (and puts out a block that's left out). */
+    private void reshape(@Nullable BlockPos master, int width, int layers) {
+        BlockState state = getBlockState();
+        if (!SolarReceiverBlock.isReceiver(state)) {
+            return;
+        }
+        BlockState shaped = master == null
+                ? SolarReceiverBlock.shaped(state, 0, 0, 0, 1, 1).setValue(SolarReceiverBlock.GLOW, 0)
+                : SolarReceiverBlock.shaped(state, worldPosition.getX() - master.getX(),
+                        worldPosition.getY() - master.getY(), worldPosition.getZ() - master.getZ(), width, layers);
+        if (shaped != state) {
+            level.setBlock(worldPosition, shaped, Block.UPDATE_CLIENTS);
         }
     }
 

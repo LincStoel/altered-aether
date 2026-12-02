@@ -23,34 +23,57 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * A solar receiver block. Receiver blocks merge as Create's fluid tanks do, into receivers up to
- * {@link SolarReceiverMultiblock#MAX_WIDTH} blocks square and any height (see {@link SolarReceiverMultiblock}), each drawn
- * as one stretched receiver. Pipes join on the top face of its top layer and the bottom face of its bottom layer, each
+ * {@link SolarReceiverMultiblock#MAX_WIDTH} blocks square and any height (see {@link SolarReceiverMultiblock}). Like a
+ * tank, each block draws its own part of the whole from its state: a plate where it is the receiver's top or bottom,
+ * and heat-exchanger tubes on the faces that are the receiver's outside ({@link #NORTH} and the rest), so a wall of
+ * them reads as one row of tubes. Pipes join on the top face of its top layer and the bottom face of its bottom layer, each
  * taking water in and giving steam out. Placing or breaking a receiver block works the receivers about it out afresh,
  * a tick later.
  */
 public class SolarReceiverBlock extends Block implements EntityBlock, IWrenchable {
     /** How brightly the receiver glows, stepping up with the heat focused on it (see {@link #glowFor}). */
     public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 3);
+    /** Whether this block is in its receiver's bottom (top) layer, and so carries its bottom (top) plate. */
+    public static final BooleanProperty BOTTOM = BlockStateProperties.BOTTOM;
+    public static final BooleanProperty TOP = BooleanProperty.create("top");
+    /** Whether this block's face that way is on the receiver's outside, and so carries tubes. */
+    public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
+    public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
+    public static final BooleanProperty EAST = BlockStateProperties.EAST;
+    public static final BooleanProperty WEST = BlockStateProperties.WEST;
 
     public SolarReceiverBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(GLOW, 0));
+        // on its own, a block is a whole receiver: plates both ends, tubes all round
+        registerDefaultState(defaultBlockState().setValue(GLOW, 0).setValue(BOTTOM, true).setValue(TOP, true)
+                .setValue(NORTH, true).setValue(SOUTH, true).setValue(EAST, true).setValue(WEST, true));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(GLOW);
+        builder.add(GLOW, BOTTOM, TOP, NORTH, SOUTH, EAST, WEST);
+    }
+
+    /**
+     * {@code state} shaped for the block at ({@code x}, {@code y}, {@code z}) east, up and south of the master of a
+     * receiver {@code width} square and {@code layers} high.
+     */
+    public static BlockState shaped(BlockState state, int x, int y, int z, int width, int layers) {
+        return state.setValue(BOTTOM, y == 0).setValue(TOP, y == layers - 1)
+                .setValue(NORTH, z == 0).setValue(SOUTH, z == width - 1)
+                .setValue(WEST, x == 0).setValue(EAST, x == width - 1);
     }
 
     /** The glow step for a receiver focusing {@code heat}: none, under a boiler's third, under a full boiler, more. */
@@ -75,10 +98,10 @@ public class SolarReceiverBlock extends Block implements EntityBlock, IWrenchabl
         return state.getBlock() instanceof SolarReceiverBlock;
     }
 
-    /** Drawn whole by its master's renderer ({@link SolarReceiverRenderer}), stretched over the receiver. */
+    /** A face on a side that another receiver block covers isn't drawn (its model marks those faces to be culled). */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+    protected boolean skipRendering(BlockState state, BlockState neighbour, Direction side) {
+        return isReceiver(neighbour) || super.skipRendering(state, neighbour, side);
     }
 
     @Override

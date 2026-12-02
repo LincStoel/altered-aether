@@ -175,41 +175,32 @@ public final class AASolarProvider extends JsonDataProvider {
     }
 
     /**
-     * The solar receiver (Linc's model, PLACEHOLDER texture). Its block model is empty but for the particle texture:
-     * {@link com.linc.alteredaether.compat.create.solar.SolarReceiverRenderer} draws a whole receiver from three
-     * partials, the bottom plate and top plate stretched across it and the middle (tubes round a core) stretched to
-     * fill it. The item shows one block of it.
+     * The solar receiver (Linc's model, PLACEHOLDER textures), a model for each place a block can have in a receiver,
+     * as Create's tanks have: the 2 px bottom (top) plate in the bottom (top) layer, the core, and on each face that's
+     * the receiver's outside, that face's heat-exchanger tubes from Linc's model (a corner post on either of its faces).
+     * Tubes and core run the full height where no plate stops them, and the core fills out to every covered side, so a
+     * wide wall reads as one even row of tubes over the glowing core. Every face's uv follows its place in the block,
+     * so the textures tile across blocks; a tube's face takes the tube texture's 3 px (u 0-3) or 4 px (u 4-8) stripe.
      */
     private void receiver() {
-        JsonArray bottom = new JsonArray();
-        JsonArray top = new JsonArray();
-        JsonArray middle = new JsonArray();
-        // converted from E:/blockbench/solar reciever/solar_reciever.bbmodel (48 px box UV, scaled to 16)
-        bottom.add(uvBox(new double[]{0, 0, 0}, new double[]{16, 2, 16}, "north", new double[]{0, 11, 5.3333, 11.6667}, "east", new double[]{0, 11, 5.3333, 11.6667}, "south", new double[]{0, 11, 5.3333, 11.6667}, "west", new double[]{0, 11, 5.3333, 11.6667}, "up", new double[]{5.3333, 11, 0, 5.6667}, "down", new double[]{5.3333, 5.6667, 0, 11}));
-        top.add(uvBox(new double[]{0, 14, 0}, new double[]{16, 16, 16}, "north", new double[]{0, 11, 5.3333, 11.6667}, "east", new double[]{0, 11, 5.3333, 11.6667}, "south", new double[]{0, 11, 5.3333, 11.6667}, "west", new double[]{0, 11, 5.3333, 11.6667}, "up", new double[]{5.3333, 11, 0, 5.6667}, "down", new double[]{5.3333, 5.6667, 0, 11}));
-        middle.add(uvBox(new double[]{1, 2, 1}, new double[]{4, 14, 4}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
-        middle.add(uvBox(new double[]{6, 2, 1}, new double[]{10, 14, 4}, "north", new double[]{1, 1, 2.3333, 5}, "east", new double[]{0, 1, 1, 5}, "south", new double[]{3.3333, 1, 4.6667, 5}, "west", new double[]{2.3333, 1, 3.3333, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{3.6667, 0, 2.3333, 1}));
-        middle.add(uvBox(new double[]{12, 2, 1}, new double[]{15, 14, 4}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
-        middle.add(uvBox(new double[]{12, 2, 6}, new double[]{15, 14, 10}, "north", new double[]{0, 1, 1, 5}, "east", new double[]{1, 1, 2.3333, 5}, "south", new double[]{2.3333, 1, 3.3333, 5}, "west", new double[]{3.3333, 1, 4.6667, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{2.3333, 1, 3.6667, 0}));
-        middle.add(uvBox(new double[]{2, 2, 2}, new double[]{14, 14, 14}, "north", new double[]{9.6667, 1, 13.6667, 5}, "east", new double[]{9.6667, 1, 13.6667, 5}, "south", new double[]{9.6667, 1, 13.6667, 5}, "west", new double[]{9.6667, 1, 13.6667, 5}, "up", new double[]{13.6667, 5, 9.6667, 1}, "down", new double[]{13.6667, 1, 9.6667, 5}));
-        middle.add(uvBox(new double[]{1, 2, 6}, new double[]{4, 14, 10}, "north", new double[]{0, 1, 1, 5}, "east", new double[]{1, 1, 2.3333, 5}, "south", new double[]{2.3333, 1, 3.3333, 5}, "west", new double[]{3.3333, 1, 4.6667, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{2.3333, 1, 3.6667, 0}));
-        middle.add(uvBox(new double[]{12, 2, 12}, new double[]{15, 14, 15}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
-        middle.add(uvBox(new double[]{6, 2, 12}, new double[]{10, 14, 15}, "north", new double[]{1, 1, 2.3333, 5}, "east", new double[]{0, 1, 1, 5}, "south", new double[]{3.3333, 1, 4.6667, 5}, "west", new double[]{2.3333, 1, 3.3333, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{3.6667, 0, 2.3333, 1}));
-        middle.add(uvBox(new double[]{1, 2, 12}, new double[]{4, 14, 15}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
-        JsonArray all = new JsonArray();
-        all.addAll(bottom);
-        all.addAll(middle);
-        all.addAll(top);
-        asset("models/block", AlteredAether.id("solar_receiver"), receiverModel(new JsonArray()));
-        asset("models/block", AlteredAether.id("solar_receiver/bottom"), receiverModel(bottom));
-        asset("models/block", AlteredAether.id("solar_receiver/top"), receiverModel(top));
-        asset("models/block", AlteredAether.id("solar_receiver/middle"), receiverModel(middle));
-        asset("models/item", AlteredAether.id("solar_receiver"), receiverModel(all));
         JsonObject variants = new JsonObject();
-        variants.add("", modelRef("solar_receiver", 0));
+        for (int mask = 0; mask < 64; mask++) {
+            boolean bottom = (mask & 1) != 0, top = (mask & 2) != 0, north = (mask & 4) != 0, south = (mask & 8) != 0,
+                    east = (mask & 16) != 0, west = (mask & 32) != 0;
+            String name = "solar_receiver/" + (bottom ? "b" : "") + (top ? "t" : "") + "_" + (north ? "n" : "")
+                    + (south ? "s" : "") + (east ? "e" : "") + (west ? "w" : "");
+            asset("models/block", AlteredAether.id(name), receiverModel(bottom, top, north, south, east, west));
+            JsonObject ref = new JsonObject();
+            ref.addProperty("model", M + "block/" + name);
+            variants.add("bottom=" + bottom + ",east=" + east + ",north=" + north + ",south=" + south + ",top=" + top
+                    + ",west=" + west, ref);
+        }
         JsonObject state = new JsonObject();
         state.add("variants", variants);
         asset("blockstates", AlteredAether.id("solar_receiver"), state);
+        JsonObject item = new JsonObject();
+        item.addProperty("parent", M + "block/solar_receiver/bt_nsew");
+        asset("models/item", AlteredAether.id("solar_receiver"), item);
         data("loot_table/blocks", AlteredAether.id("solar_receiver"), blockLoot("solar_receiver"), "create");
 
         JsonObject key = new JsonObject();
@@ -218,22 +209,121 @@ public final class AASolarProvider extends JsonDataProvider {
         data("recipe", AlteredAether.id("solar_receiver"), shaped("solar_receiver", "misc", key, 1, "FGF"), "create");
     }
 
-    private static JsonObject receiverModel(JsonArray elements) {
+    /** Linc's tubes, x0, z0, x1, z1, and the sides they stand on (a corner post on two). */
+    private static final int[][] TUBES = {
+            {1, 1, 4, 4}, {12, 1, 15, 4}, {1, 12, 4, 15}, {12, 12, 15, 15},
+            {6, 1, 10, 4}, {6, 12, 10, 15}, {1, 6, 4, 10}, {12, 6, 15, 10}};
+    private static final String[][] TUBE_SIDES = {
+            {"north", "west"}, {"north", "east"}, {"south", "west"}, {"south", "east"},
+            {"north"}, {"south"}, {"west"}, {"east"}};
+
+    private static JsonObject receiverModel(boolean bottom, boolean top, boolean north, boolean south, boolean east,
+                                            boolean west) {
+        java.util.Map<String, Boolean> out = java.util.Map.of("north", north, "south", south, "east", east, "west", west);
+        double y0 = bottom ? 2 : 0;
+        double y1 = top ? 14 : 16;
+        JsonArray elements = new JsonArray();
+        if (bottom) {
+            elements.add(plate(0, 2, "down"));
+        }
+        if (top) {
+            elements.add(plate(14, 16, "up"));
+        }
+        // the core, out to every side another block covers
+        double[] from = {west ? 2 : 0, y0, north ? 2 : 0};
+        double[] to = {east ? 14 : 16, y1, south ? 14 : 16};
+        JsonObject coreFaces = new JsonObject();
+        for (String side : List.of("north", "south", "east", "west")) {
+            coreFaces.add(side, face("#core", worldUv(side, from, to), out.get(side) ? null : side));
+        }
+        if (!bottom) {
+            coreFaces.add("down", face("#core", worldUv("down", from, to), "down"));
+        }
+        if (!top) {
+            coreFaces.add("up", face("#core", worldUv("up", from, to), "up"));
+        }
+        elements.add(element(from, to, coreFaces));
+        // the tubes on the outside faces
+        for (int t = 0; t < TUBES.length; t++) {
+            boolean shown = false;
+            for (String side : TUBE_SIDES[t]) {
+                shown |= out.get(side);
+            }
+            if (!shown) {
+                continue;
+            }
+            int[] tube = TUBES[t];
+            double[] tf = {tube[0], y0, tube[1]};
+            double[] tt = {tube[2], y1, tube[3]};
+            JsonObject faces = new JsonObject();
+            for (String side : List.of("north", "south", "east", "west")) {
+                double width = side.equals("north") || side.equals("south") ? tt[0] - tf[0] : tt[2] - tf[2];
+                double u0 = width < 4 ? 0 : 4;
+                double[] uv = worldUv(side, tf, tt);
+                faces.add(side, face("#tube", new double[]{u0, uv[1], u0 + width, uv[3]}, null));
+            }
+            if (!bottom) {
+                faces.add("down", face("#tube", new double[]{0, 0, tt[0] - tf[0], tt[2] - tf[2]}, "down"));
+            }
+            if (!top) {
+                faces.add("up", face("#tube", new double[]{0, 0, tt[0] - tf[0], tt[2] - tf[2]}, "up"));
+            }
+            elements.add(element(tf, tt, faces));
+        }
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
         model.addProperty("render_type", "minecraft:cutout");
         JsonObject textures = new JsonObject();
-        textures.addProperty("all", M + "block/solar_receiver");
-        textures.addProperty("particle", M + "block/solar_receiver");
+        textures.addProperty("tube", M + "block/solar_receiver_tube");
+        textures.addProperty("core", M + "block/solar_receiver_core");
+        textures.addProperty("plate", M + "block/solar_receiver_plate");
+        textures.addProperty("plate_side", M + "block/solar_receiver_plate_side");
+        textures.addProperty("particle", M + "block/solar_receiver_plate");
         model.add("textures", textures);
-        if (!elements.isEmpty()) {
-            model.add("elements", elements);
-        }
+        model.add("elements", elements);
         return model;
     }
 
-    /** A cube with each face's uv given (side, uv, side, uv, ...), all on {@code #all}. */
-    private static JsonObject uvBox(double[] from, double[] to, Object... faceUvs) {
+    /** A full 16 x 16 plate from {@code y0} to {@code y1}, its outer face toward {@code end}; its sides cull on cover. */
+    private static JsonObject plate(double y0, double y1, String end) {
+        double[] from = {0, y0, 0};
+        double[] to = {16, y1, 16};
+        JsonObject faces = new JsonObject();
+        for (String side : List.of("north", "south", "east", "west")) {
+            faces.add(side, face("#plate_side", worldUv(side, from, to), side));
+        }
+        faces.add("up", face("#plate", worldUv("up", from, to), end.equals("up") ? "up" : null));
+        faces.add("down", face("#plate", worldUv("down", from, to), end.equals("down") ? "down" : null));
+        return element(from, to, faces);
+    }
+
+    /** The uv a face takes from its place in the block (as vanilla's default), so a texture tiles from block to block. */
+    private static double[] worldUv(String side, double[] from, double[] to) {
+        return switch (side) {
+            case "north" -> new double[]{16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1]};
+            case "south" -> new double[]{from[0], 16 - to[1], to[0], 16 - from[1]};
+            case "west" -> new double[]{from[2], 16 - to[1], to[2], 16 - from[1]};
+            case "east" -> new double[]{16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1]};
+            case "up" -> new double[]{from[0], from[2], to[0], to[2]};
+            default -> new double[]{from[0], 16 - to[2], to[0], 16 - from[2]};
+        };
+    }
+
+    private static JsonObject face(String texture, double[] uv, String cullface) {
+        JsonObject face = new JsonObject();
+        face.addProperty("texture", texture);
+        JsonArray uvs = new JsonArray();
+        for (double v : uv) {
+            uvs.add(v);
+        }
+        face.add("uv", uvs);
+        if (cullface != null) {
+            face.addProperty("cullface", cullface);
+        }
+        return face;
+    }
+
+    private static JsonObject element(double[] from, double[] to, JsonObject faces) {
         JsonObject json = new JsonObject();
         JsonArray f = new JsonArray();
         JsonArray t = new JsonArray();
@@ -243,17 +333,6 @@ public final class AASolarProvider extends JsonDataProvider {
         }
         json.add("from", f);
         json.add("to", t);
-        JsonObject faces = new JsonObject();
-        for (int i = 0; i < faceUvs.length; i += 2) {
-            JsonArray uvs = new JsonArray();
-            for (double v : (double[]) faceUvs[i + 1]) {
-                uvs.add(v);
-            }
-            JsonObject face = new JsonObject();
-            face.addProperty("texture", "#all");
-            face.add("uv", uvs);
-            faces.add((String) faceUvs[i], face);
-        }
         json.add("faces", faces);
         return json;
     }

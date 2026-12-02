@@ -100,7 +100,13 @@ def write(file, size, blocks, nbt=None):
 
 
 PLATE = state("aether:holystone_bricks")
-RECEIVER = state("altered_aether:solar_receiver", glow="0")
+
+
+def receiver_state(x, y, z, width, layers):
+    """A receiver block's state for its place in the receiver, as SolarReceiverBlock.shaped sets it."""
+    b = lambda v: "true" if v else "false"
+    return state("altered_aether:solar_receiver", glow="0", bottom=b(y == 0), top=b(y == layers - 1),
+                 north=b(z == 0), south=b(z == width - 1), west=b(x == 0), east=b(x == width - 1))
 
 
 def receiver(blocks, nbt, corner, width, layers):
@@ -111,7 +117,7 @@ def receiver(blocks, nbt, corner, width, layers):
             for z in range(width):
                 pos = (cx + x, cy + y, cz + z)
                 lead = pos == corner
-                blocks[pos] = RECEIVER
+                blocks[pos] = receiver_state(x, y, z, width, layers)
                 nbt[pos] = compound(tag(8, "id", name("altered_aether:solar_receiver")),
                                     tag(11, "Master", struct.pack(">i", 3) + b"".join(struct.pack(">i", v) for v in corner)),
                                     tag(3, "Width", struct.pack(">i", width if lead else 0)),

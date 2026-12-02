@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "all": "altered_aether:block/solar_receiver",
-    "particle": "altered_aether:block/solar_receiver"
-  }
-}

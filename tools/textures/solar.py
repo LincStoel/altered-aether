@@ -17,8 +17,9 @@ casing) are Linc's own hand-made textures: this script never touches them.
 
 - block/steam_still, block/steam_flow: soft white vapour drifting upward (animated).
 - block/steam_coil_side: a copper-rimmed casing with three copper tubes wound across it.
-- block/solar_receiver: a 48 px sheet on the box UV of Linc's model (E:/blockbench/solar reciever): dark iron plates,
-  copper tubes, and a glowing zanite core.
+- block/solar_receiver_tube, _core, _plate, _plate_side: the receiver's parts (Linc's model, E:/blockbench/solar
+  reciever), each tiling from block to block: copper tubes (a 3 px stripe at u 0-3, a 4 px one at u 4-8, a joint
+  ring where blocks meet), a glowing zanite core, dark iron plate faces and their 2 px rims (rows 0-1 and 14-15).
 
 Usage:  python tools/textures/solar.py   (overwrites only the files above)
 """
@@ -126,56 +127,47 @@ def fill(img, box, colour):
             img.putpixel((x, y), colour + (255,))
 
 
-def tube(img, box, rng):
-    """A copper tube strip: a highlight column at the left of each face, shadow at the right, a few dents."""
-    x0, y0, x1, y1 = box
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            colour = COPPER
-            if (x - x0) % 3 == 0:
-                colour = COPPER_LIGHT
-            elif (x - x0) % 3 == 2:
-                colour = COPPER_DARK
-            if y == y0 or y == y1 - 1:
-                colour = COPPER_DEEP
-            elif rng.random() < 0.06:
-                colour = COPPER_DARK
-            img.putpixel((x, y), colour + (255,))
-
-
 def receiver():
-    """Laid out on the model's box UV (48 px): see the uv rectangles in AASolarProvider.receiver()."""
+    """The receiver's tiling parts; see AASolarProvider.receiver() for where each lands."""
     rng = random.Random(31)
-    img = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
-    # plates: their faces (u 0-16, v 17-33) and their 2 px edges (u 0-16, v 33-35)
-    for y in range(17, 33):
+    tube = Image.new("RGBA", (16, 16), COPPER + (255,))
+    for y in range(16):
+        for x0, width in ((0, 3), (4, 4)):
+            for i in range(width):
+                colour = COPPER_LIGHT if i == 0 else COPPER_DARK if i == width - 1 else COPPER
+                if y in (0, 15):
+                    colour = COPPER_LIGHT if y == 0 else COPPER_DEEP  # the joint ring where blocks meet
+                elif colour == COPPER and rng.random() < 0.08:
+                    colour = COPPER_DARK
+                tube.putpixel((x0 + i, y), colour + (255,))
+    tube.save(BLOCK / "solar_receiver_tube.png")
+
+    core = Image.new("RGBA", (16, 16))
+    glow = noise(16, 41, 4)
+    for y in range(16):
         for x in range(16):
-            edge = x in (0, 15) or y in (17, 32)
-            colour = IRON_LIGHT if x == 0 or y == 17 else IRON_DARK if edge else IRON
-            if not edge and rng.random() < 0.12:
-                colour = IRON_DARK
-            if not edge and (x - 1) % 5 == 0 and (y - 18) % 5 == 0:
-                colour = IRON_LIGHT  # rivets
-            img.putpixel((x, y), colour + (255,))
-    for y in range(33, 35):
-        for x in range(16):
-            img.putpixel((x, y), (IRON_LIGHT if y == 33 else IRON_DARK) + (255,))
-    # tubes: the corner posts (u 15-27) and the side posts (u 0-14), with their ends above (v 0-3)
-    tube(img, (0, 3, 14, 15), rng)
-    tube(img, (15, 3, 27, 15), rng)
-    fill(img, (0, 0, 14, 3), COPPER_DEEP)
-    fill(img, (15, 0, 27, 3), COPPER_DEEP)
-    # the core (u 29-41, v 3-15): zanite, brightest in the middle, faint swirl
-    for y in range(3, 15):
-        for x in range(29, 41):
-            dx, dy = x - 34.5, y - 8.5
-            r = math.hypot(dx, dy)
-            angle = math.atan2(dy, dx)
-            swirl = math.sin(angle * 2 + r * 0.9)
-            v = max(0.0, 1 - r / 7) + 0.18 * swirl
+            v = glow[y][x] + 0.25 * math.sin((x + y) * math.pi / 4)
             colour = ZANITE_LIGHT if v > 0.75 else ZANITE if v > 0.35 else ZANITE_DARK
-            img.putpixel((x, y), colour + (255,))
-    img.save(BLOCK / "solar_receiver.png")
+            core.putpixel((x, y), colour + (255,))
+    core.save(BLOCK / "solar_receiver_core.png")
+
+    plate = Image.new("RGBA", (16, 16), IRON + (255,))
+    for y in range(16):
+        for x in range(16):
+            colour = IRON_DARK if rng.random() < 0.12 else IRON
+            if x % 8 == 3 and y % 8 == 3:
+                colour = IRON_LIGHT  # rivets, on a grid that carries on into the next block
+            elif x % 8 == 4 and y % 8 == 4:
+                colour = IRON_DARK
+            plate.putpixel((x, y), colour + (255,))
+    plate.save(BLOCK / "solar_receiver_plate.png")
+
+    rim = Image.new("RGBA", (16, 16), IRON + (255,))
+    for y in range(16):
+        for x in range(16):
+            colour = IRON_LIGHT if y % 2 == 0 else IRON_DARK
+            rim.putpixel((x, y), colour + (255,))
+    rim.save(BLOCK / "solar_receiver_plate_side.png")
 
 
 def main():
