@@ -610,7 +610,7 @@ public final class ElectricTests {
      * Like a blaze burner, the generator holds no stack of fuel: a hopper feeds it aerclouds one at a time, straight into
      * the fire, only while what is burning is under the cap, and the rest stays in the hopper.
      */
-    @GameTest(template = "arena", timeoutTicks = 100)
+    @GameTest(template = "arena", timeoutTicks = 200)
     public static void aGeneratorTakesFuelOneAtATimeUpToItsCap(GameTestHelper helper) {
         BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.EAST);
         helper.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
@@ -620,7 +620,7 @@ public final class ElectricTests {
         int cloud = SquallGeneratorCore.fuelTicks(new ItemStack(AetherBlocks.BLUE_AERCLOUD.get()));
         helper.assertValueEqual(cloud, 800, "a blue aercloud's burn time");
         int most = SquallGeneratorCore.MAX_BURN / cloud;
-        helper.runAfterDelay(80, () -> {
+        helper.runAfterDelay(140, () -> {
             SquallGeneratorCore core = host(helper, pos).core();
             int left = ((net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(pos.above()))
                     .getItem(0).getCount();

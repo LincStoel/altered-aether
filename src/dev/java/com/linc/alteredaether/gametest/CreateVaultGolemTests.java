@@ -241,7 +241,7 @@ public final class CreateVaultGolemTests {
     /** Every block of a vault is the same inventory to the golem. */
     /**
      * A vault two wide, two tall and three long glows as a whole: the glow box from any of its blocks is the whole
-     * vault's, whichever block is its controller.
+     * vault's, whichever block is its controller; and the controller a client is sent knows the vault's size.
      */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void aWholeVaultGlowsFromAnyOfItsBlocks(GameTestHelper helper) {
@@ -267,6 +267,20 @@ public final class CreateVaultGolemTests {
                 helper.assertTrue(whole.equals(box), "the glow box from " + pos + " is " + box + ", not " + whole);
                 helper.assertValueEqual(com.linc.alteredaether.compat.CreateVaults.blocks(helper.getLevel(),
                         helper.absolutePos(pos)).size(), 12, "the vault's blocks from " + pos);
+            }
+            // as a client sees it: each block rebuilt from the tag Create sends players
+            var registries = helper.getLevel().registryAccess();
+            for (BlockPos pos : blocks) {
+                BlockPos abs = helper.absolutePos(pos);
+                var be = helper.getLevel().getBlockEntity(abs);
+                var copy = be.getType().create(abs, be.getBlockState());
+                copy.handleUpdateTag(be.getUpdateTag(registries), registries);
+                var vault = (com.simibubi.create.content.logistics.vault.ItemVaultBlockEntity) copy;
+                if (abs.equals(low)) {
+                    helper.assertTrue(vault.isController() && vault.getWidth() == 2 && vault.getHeight() == 3,
+                            "the client's controller is " + vault.getController() + ", " + vault.getWidth() + " wide, "
+                                    + vault.getHeight() + " long");
+                }
             }
         });
     }
