@@ -240,8 +240,6 @@ final class BoulderSpawner {
         BlockState stone = BoulderOres.pickStone(random).defaultBlockState();
         if (FallingBoulders.spawn(level, pending.origin, stone, ore, ORE_CHANCE, random) == null) {
             AlteredAether.LOGGER.info("Falling boulders: nothing could be made at {}", pending.origin);
-        } else {
-            BoulderRecords.get(level).strike(ChunkPos.asLong(pending.ground));
         }
     }
 
