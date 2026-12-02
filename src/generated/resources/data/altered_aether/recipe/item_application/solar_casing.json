@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    }
+  ],
+  "type": "create:item_application",
+  "ingredients": [
+    {
+      "item": "altered_aether:zanite_crystal_glass"
+    },
+    {
+      "item": "aether:skyroot_planks"
+    }
+  ],
+  "results": [
+    {
+      "id": "altered_aether:solar_casing"
+    }
+  ]
+}

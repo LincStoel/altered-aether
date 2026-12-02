@@ -17,6 +17,8 @@ package com.linc.alteredaether.compat;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.create.solar.CreateSolarClient;
 import com.linc.alteredaether.essence.EssenceRegistries;
+import com.linc.alteredaether.compat.create.solar.SolarReceiverBlock;
+import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlockEntity;
 import com.linc.alteredaether.compat.create.solar.SteamFluidType;
@@ -82,6 +84,27 @@ public final class CreateSolar {
             BLOCK_ENTITY_TYPES.register("steam_coil",
                     () -> BlockEntityType.Builder.of(SteamCoilBlockEntity::new, STEAM_COIL.get()).build(null));
 
+    /** The receiver: solar casings (zanite crystal glass with skyroot planks applied) over receiver controllers. */
+    public static final DeferredBlock<SolarReceiverBlock> SOLAR_CASING = BLOCKS.registerBlock("solar_casing",
+            properties -> new SolarReceiverBlock(false, properties), receiver());
+    public static final DeferredItem<BlockItem> SOLAR_CASING_ITEM = ITEMS.register("solar_casing",
+            () -> new EssenceRegistries.TooltipBlockItem(SOLAR_CASING.get(), new Item.Properties()));
+    public static final DeferredBlock<SolarReceiverBlock> SOLAR_RECEIVER_CONTROLLER = BLOCKS.registerBlock(
+            "solar_receiver_controller", properties -> new SolarReceiverBlock(true, properties), receiver());
+    public static final DeferredItem<BlockItem> SOLAR_RECEIVER_CONTROLLER_ITEM = ITEMS.register(
+            "solar_receiver_controller",
+            () -> new EssenceRegistries.TooltipBlockItem(SOLAR_RECEIVER_CONTROLLER.get(), new Item.Properties()));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarReceiverBlockEntity>> SOLAR_RECEIVER_BLOCK_ENTITY =
+            BLOCK_ENTITY_TYPES.register("solar_receiver", () -> BlockEntityType.Builder.of(SolarReceiverBlockEntity::new,
+                    SOLAR_CASING.get(), SOLAR_RECEIVER_CONTROLLER.get()).build(null));
+
+    private static BlockBehaviour.Properties receiver() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 6.0F)
+                .sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false);
+    }
+
     private static BaseFlowingFluid.Properties steam() {
         return new BaseFlowingFluid.Properties(STEAM_TYPE, STEAM, FLOWING_STEAM);
     }
@@ -110,10 +133,14 @@ public final class CreateSolar {
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, STEAM_COIL_BLOCK_ENTITY.get(),
                 (coil, side) -> coil.fluids());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SOLAR_RECEIVER_BLOCK_ENTITY.get(),
+                (receiver, side) -> receiver.fluids());
     }
 
     /** Lists the plant in the mod's creative tab. */
     public static void creativeTab(CreativeModeTab.Output output) {
+        output.accept(SOLAR_CASING_ITEM.get());
+        output.accept(SOLAR_RECEIVER_CONTROLLER_ITEM.get());
         output.accept(STEAM_COIL_ITEM.get());
     }
 

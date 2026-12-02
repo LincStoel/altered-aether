@@ -52,6 +52,14 @@
     {
       "id": "altered_aether:steam_coil",
       "required": false
+    },
+    {
+      "id": "altered_aether:solar_casing",
+      "required": false
+    },
+    {
+      "id": "altered_aether:solar_receiver_controller",
+      "required": false
     }
   ]
 }

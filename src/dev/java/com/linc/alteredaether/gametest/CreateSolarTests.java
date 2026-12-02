@@ -57,6 +57,41 @@ public final class CreateSolarTests {
         }
     }
 
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aOneWideReceiverTakesWaterOnItsTop(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.oneWideReceiver(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aThreeWideReceiverIsOneReceiver(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.threeWideReceiver(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void casingsWithNoControllerAreNoReceiver(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.noController(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aRaggedBottomLayerSplitsTheReceiver(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.raggedBottom(helper);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 120)
+    public static void breakingATopCasingShortensTheReceiverAndKeepsItsWater(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.breakTop(helper);
+        }
+    }
+
     private static boolean create(GameTestHelper helper) {
         if (ModList.get().isLoaded(CreateCompat.MOD)) {
             return true;

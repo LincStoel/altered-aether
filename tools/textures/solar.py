@@ -17,6 +17,7 @@ casing are Linc's own hand-made textures: this script never touches them.
 
 - block/steam_still, block/steam_flow: soft white vapour drifting upward (animated).
 - block/steam_coil_side: a copper-rimmed casing with three copper tubes wound across it.
+- block/solar_receiver_controller: Linc's solar casing (read, never written) with a copper pipe port in the middle.
 
 Usage:  python tools/textures/solar.py   (overwrites only the files above)
 """
@@ -109,10 +110,31 @@ def coil_side():
     img.save(BLOCK / "steam_coil_side.png")
 
 
+def controller():
+    img = Image.open(BLOCK / "solar_casing.png").convert("RGBA")
+    # a round copper port, 8 px across, its dark mouth in the middle, lit from the top left
+    for y in range(4, 12):
+        for x in range(4, 12):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy)
+            if r > 4.2:
+                continue
+            if r > 2.4:
+                lit = dx + dy < 0
+                colour = COPPER_LIGHT if lit else COPPER_DARK
+                if r > 3.6:
+                    colour = COPPER if lit else COPPER_DEEP
+            else:
+                colour = INTERIOR_DARK if r > 1.2 else (24, 22, 21)
+            img.putpixel((x, y), colour + (255,))
+    img.save(BLOCK / "solar_receiver_controller.png")
+
+
 def main():
     save_animated("steam_still", vapour(16, 32, 11), 3)
     save_animated("steam_flow", vapour(32, 32, 23), 2)
     coil_side()
+    controller()
 
 
 if __name__ == "__main__":

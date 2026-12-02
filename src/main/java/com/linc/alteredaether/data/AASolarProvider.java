@@ -32,7 +32,7 @@ public final class AASolarProvider extends JsonDataProvider {
     private static final String GLASS = "zanite_crystal_glass";
     private static final String PANE = "zanite_crystal_glass_pane";
     /** Blocks mined faster with a pickaxe, for the mineable tag (see AATagProvider); all of them only with Create. */
-    static final String[] PICKAXE = {"?" + M + "steam_coil"};
+    static final String[] PICKAXE = {"?" + M + "steam_coil", "?" + M + "solar_casing", "?" + M + "solar_receiver_controller"};
 
     public AASolarProvider(PackOutput output) {
         super(output, "solar");
@@ -45,6 +45,7 @@ public final class AASolarProvider extends JsonDataProvider {
         glassTags();
         steamCoil();
         steam();
+        receiver();
     }
 
     static void language(Map<String, String> lang) {
@@ -52,6 +53,12 @@ public final class AASolarProvider extends JsonDataProvider {
         lang.put(block + GLASS, "Zanite Crystal Glass");
         lang.put(block + PANE, "Zanite Crystal Glass Pane");
         lang.put(block + "steam_coil", "Steam Coil");
+        lang.put(block + "solar_casing", "Solar Casing");
+        lang.put(block + "solar_receiver_controller", "Solar Receiver Controller");
+        lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_casing",
+                "Stack on a layer of receiver controllers to build a solar receiver");
+        lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_receiver_controller",
+                "The bottom layer of a solar receiver: pipe water in, take steam out");
         lang.put("fluid_type." + AlteredAether.MOD_ID + ".steam", "Steam");
         lang.put("tooltip." + AlteredAether.MOD_ID + ".steam_coil",
                 "Under a boiler, burns steam into heat and gives back the water");
@@ -162,6 +169,51 @@ public final class AASolarProvider extends JsonDataProvider {
         key.add("F", item("create:fluid_pipe"));
         key.add("C", item("create:copper_casing"));
         data("recipe", AlteredAether.id("steam_coil"), shaped("steam_coil", "misc", key, 1, "SSS", "FCF"), "create");
+    }
+
+    /**
+     * The receiver: the solar casing (Linc's texture, joined by Create's connected textures on the client) and the
+     * controller (PLACEHOLDER: the casing with a copper pipe port), both see-through like glass.
+     */
+    private void receiver() {
+        for (String block : List.of("solar_casing", "solar_receiver_controller")) {
+            JsonObject model = new JsonObject();
+            model.addProperty("parent", "minecraft:block/cube_all");
+            model.addProperty("render_type", "minecraft:translucent");
+            JsonObject textures = new JsonObject();
+            textures.addProperty("all", M + "block/" + block);
+            model.add("textures", textures);
+            asset("models/block", AlteredAether.id(block), model);
+            JsonObject variants = new JsonObject();
+            variants.add("", modelRef(block, 0));
+            JsonObject state = new JsonObject();
+            state.add("variants", variants);
+            asset("blockstates", AlteredAether.id(block), state);
+            JsonObject item = new JsonObject();
+            item.addProperty("parent", M + "block/" + block);
+            asset("models/item", AlteredAether.id(block), item);
+            data("loot_table/blocks", AlteredAether.id(block), blockLoot(block), "create");
+        }
+
+        // skyroot planks used on zanite crystal glass make a casing, as Create makes its own casings
+        JsonObject application = new JsonObject();
+        application.addProperty("type", "create:item_application");
+        JsonArray ingredients = new JsonArray();
+        ingredients.add(item(M + GLASS));
+        ingredients.add(item("aether:skyroot_planks"));
+        application.add("ingredients", ingredients);
+        JsonArray results = new JsonArray();
+        JsonObject result = new JsonObject();
+        result.addProperty("id", M + "solar_casing");
+        results.add(result);
+        application.add("results", results);
+        data("recipe", AlteredAether.id("item_application/solar_casing"), application, "create");
+
+        JsonObject key = new JsonObject();
+        key.add("F", item("create:fluid_pipe"));
+        key.add("C", item(M + "solar_casing"));
+        data("recipe", AlteredAether.id("solar_receiver_controller"),
+                shaped("solar_receiver_controller", "misc", key, 1, "FCF"), "create");
     }
 
     /** Steam joins the common steam tag, so other mods' steam runs a coil and theirs can use ours. */
