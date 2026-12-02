@@ -27,8 +27,7 @@ import java.util.Map;
 /**
  * What Create's goggles show on a solar receiver, read from its master's synced state. Its size and the heat it can
  * carry always; once a lens is near, the field's height, the farthest a lens may stand, and the lenses counted; then the
- * heat at full sun as Create's boiler heat bar (filled to 18, a boiler's most) with how many full boilers that is, and
- * the steam it makes now.
+ * heat at full sun as Create's boiler heat bar (filled to 18, a boiler's most), and the steam it makes now.
  */
 public final class SolarGoggles {
     private static final String KEY = "goggles." + AlteredAether.MOD_ID + ".solar.";
@@ -70,7 +69,6 @@ public final class SolarGoggles {
                 .append(bars(maxBars - nowBars, ChatFormatting.DARK_GREEN))
                 .append(bars(BOILER_MAX - maxBars, ChatFormatting.DARK_GRAY));
         line(tooltip, bar);
-        line(tooltip, boilers((int) max).withStyle(ChatFormatting.GRAY));
 
         float sun = master.sun();
         if (sun < 0.999F) {
@@ -81,20 +79,6 @@ public final class SolarGoggles {
         if (master.dry() && master.heat() > 0) {
             line(tooltip, Component.translatable(KEY + "dry").withStyle(ChatFormatting.GOLD));
         }
-    }
-
-    /** "Heat 41: enough for 2 full boilers + 5", worded for none, some, and an exact number. */
-    public static MutableComponent boilers(int heat) {
-        int full = heat / BOILER_MAX;
-        int rest = heat % BOILER_MAX;
-        if (full == 0) {
-            return Component.translatable(KEY + "boilers.none", heat);
-        }
-        String plural = full == 1 ? "one" : "many";
-        if (rest == 0) {
-            return Component.translatable(KEY + "boilers.exact." + plural, heat, full);
-        }
-        return Component.translatable(KEY + "boilers.more." + plural, heat, full, rest);
     }
 
     private static void line(List<Component> tooltip, Component text) {
@@ -118,11 +102,6 @@ public final class SolarGoggles {
         lang.put(KEY + "mirrors", "Lenses counted: %s");
         lang.put(KEY + "too_low", "The receiver must stand above its mirror field");
         lang.put(KEY + "heat", "Max heat:");
-        lang.put(KEY + "boilers.none", "Heat %s: not yet a full boiler");
-        lang.put(KEY + "boilers.exact.one", "Heat %s: enough for %s full boiler");
-        lang.put(KEY + "boilers.exact.many", "Heat %s: enough for %s full boilers");
-        lang.put(KEY + "boilers.more.one", "Heat %s: enough for %s full boiler + %s");
-        lang.put(KEY + "boilers.more.many", "Heat %s: enough for %s full boilers + %s");
         lang.put(KEY + "sun", "Sunlight: %s%%");
         lang.put(KEY + "steam", "Steam: %s mB/t");
         lang.put(KEY + "dry", "Out of water: pipe water in");

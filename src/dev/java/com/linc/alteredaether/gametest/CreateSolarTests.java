@@ -149,13 +149,6 @@ public final class CreateSolarTests {
     }
 
     @GameTest(template = "arena")
-    public static void theGogglesCountFullBoilers(GameTestHelper helper) {
-        if (create(helper)) {
-            CreateSolarCheck.boilerWording(helper);
-        }
-    }
-
-    @GameTest(template = "arena")
     public static void lensesFaceBetweenSunAndReceiver(GameTestHelper helper) {
         if (create(helper)) {
             CreateSolarCheck.aim(helper);
