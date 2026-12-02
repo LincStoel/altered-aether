@@ -35,6 +35,16 @@ public final class FallingBoulderTests {
         FallingBoulderCheck.settles(helper);
     }
 
+    /** One dropped into deep water sinks to the bottom and becomes blocks there, not at the surface. */
+    @GameTest(template = "arena", batch = "boulder_water", timeoutTicks = 1500)
+    public static void boulderSinksInWater(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("sable")) {
+            helper.succeed();
+            return;
+        }
+        FallingBoulderCheck.intoWater(helper);
+    }
+
     /** Gravitite ore, which Sable lifts, doesn't keep a boulder up: it carries it down like any other. */
     @GameTest(template = "arena", batch = "boulder_gravitite", timeoutTicks = 1500)
     public static void gravititeBoulderStillFalls(GameTestHelper helper) {

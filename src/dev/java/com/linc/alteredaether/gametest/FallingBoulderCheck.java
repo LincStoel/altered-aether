@@ -220,6 +220,97 @@ final class FallingBoulderCheck {
         });
     }
 
+    /** How deep the pool in {@link #intoWater} is. */
+    private static final int POOL = 10;
+
+    /**
+     * A boulder dropped into a deep pool slows as it goes in, sinks to the bottom, and turns back into blocks there,
+     * in the water: none left at or above the surface, none dropped as items, the lowest on the pool's floor.
+     */
+    static void intoWater(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FallingBoulders.forgetAll(level);
+        for (int cx = (X - 24) >> 4; cx <= (X + 24) >> 4; cx++) {
+            for (int cz = -2; cz <= 1; cz++) {
+                level.setChunkForced(cx, cz, true);
+            }
+        }
+        clear(level, X - 24, X + 24, FLOOR - SUNK, FLOOR + 60, -24, 24);
+        int surface = FLOOR + POOL;
+        for (int x = X - 24; x <= X + 24; x++) {
+            for (int z = -24; z <= 24; z++) {
+                level.setBlock(new BlockPos(x, FLOOR, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                boolean wall = Math.abs(x - X) == 24 || Math.abs(z) == 24;
+                for (int y = FLOOR + 1; y <= surface; y++) {
+                    level.setBlock(new BlockPos(x, y, z), wall ? Blocks.STONE.defaultBlockState()
+                            : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        ServerSubLevel sub = FallingBoulders.spawn(level, new BlockPos(X, surface + 30, 0),
+                AetherBlocks.HOLYSTONE.get().defaultBlockState(), AetherBlocks.ZANITE_ORE.get().defaultBlockState(),
+                0.25f, level.getRandom());
+        if (sub == null) {
+            helper.fail("no boulder");
+            return;
+        }
+        int blocks = FallingBoulders.blocks(level, sub);
+        int[] ticks = {0};
+        double[] entry = {0};
+        double[] deep = {0};
+        helper.onEachTick(() -> {
+            ticks[0]++;
+            if (!sub.isRemoved()) {
+                double y = sub.logicalPose().position().y();
+                double speed = sub.latestLinearVelocity.length();
+                if (y > surface + 4) {
+                    entry[0] = speed;
+                } else if (y < surface - 4) {
+                    deep[0] = Math.max(deep[0], speed);
+                }
+                if (ticks[0] > 1400) {
+                    clear(level, X - 24, X + 24, FLOOR - SUNK, FLOOR + 60, -24, 24);
+                    release(level);
+                    helper.fail("the boulder never settled");
+                }
+                return;
+            }
+            int below = 0;
+            int above = 0;
+            int lowest = Integer.MAX_VALUE;
+            for (BlockPos pos : BlockPos.betweenClosed(X - 23, FLOOR + 1, -23, X + 23, FLOOR + 50, 23)) {
+                net.minecraft.world.level.block.state.BlockState there = level.getBlockState(pos);
+                if (there.isAir() || there.is(Blocks.WATER)) {
+                    continue;
+                }
+                if (pos.getY() <= surface) {
+                    below++;
+                } else {
+                    above++;
+                }
+                lowest = Math.min(lowest, pos.getY());
+            }
+            int dropped = level.getEntitiesOfClass(ItemEntity.class,
+                    new AABB(X - 24, FLOOR - SUNK, -24, X + 24, FLOOR + 60, 24)).size();
+            log("into water: " + String.format("%.1f", entry[0]) + " blocks/s going in, at most "
+                    + String.format("%.1f", deep[0]) + " deep down; " + below + " blocks under the surface, " + above
+                    + " above, " + dropped + " dropped, of " + blocks + "; lowest at y " + lowest);
+            clear(level, X - 24, X + 24, FLOOR - SUNK, FLOOR + 60, -24, 24);
+            release(level);
+            if (above > 0 || dropped > 0) {
+                helper.fail("the boulder solidified out of the water: " + above + " above it, " + dropped + " dropped");
+            } else if (below != blocks) {
+                helper.fail("the boulder had " + blocks + " blocks and left " + below + " in the pool");
+            } else if (lowest != FLOOR + 1) {
+                helper.fail("the boulder came to rest at y " + lowest + ", not on the pool floor at " + (FLOOR + 1));
+            } else if (deep[0] > 10) {
+                helper.fail("the water never slowed the boulder: " + deep[0] + " blocks/s deep down");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
     /** Empties a box, so a check starts from nothing and a world kept between runs carries none of an earlier one. */
     private static void clear(ServerLevel level, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
         for (BlockPos pos : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
