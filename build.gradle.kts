@@ -75,6 +75,9 @@ neoForge {
                     || electricTour != null || essenceTour != null || tabCheck != null) {
                 programArguments.addAll("--quickPlaySingleplayer", "tour")
             }
+            // -PaaJoinCheck=fall,jump,knockback,range (with -PaaJoin) waits for those server config values to reach the
+            // client without rejoining, logs PASS or FAIL and quits (debug/JoinCheck; tools/server-config-check.sh).
+            systemProperty("altered_aether.join_check", (findProperty("aaJoinCheck") as String?) ?: "")
             // -PaaJoin=host:port joins that server on start, to check a dedicated server end to end.
             val join = findProperty("aaJoin") as String?
             if (join != null) {

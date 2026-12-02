@@ -188,6 +188,7 @@
   "gui.altered_aether.golem_network.click_drop": "Click to drop this pick",
   "gui.altered_aether.golem_network.click_pick": "Click to make the chests holding it glow",
   "gui.altered_aether.golem_network.colours_taken": "All 16 glow colours are in use",
+  "gui.altered_aether.golem_network.divider_click": "Click to make it glow",
   "gui.altered_aether.golem_network.empty": "Nothing stored",
   "gui.altered_aether.golem_network.empty_pick": "Picks show here",
   "gui.altered_aether.golem_network.empty_pick.hint": "Click an item below to make its chests glow",

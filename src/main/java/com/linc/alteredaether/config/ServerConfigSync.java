@@ -1,0 +1,92 @@
+/*
+ * Altered Aether
+ * Copyright (C) 2026 Linc Stoel
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If not, see
+ * <https://www.gnu.org/licenses/>.
+ */
+package com.linc.alteredaether.config;
+
+import com.linc.alteredaether.AlteredAether;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+/**
+ * Keeps players' copies of the server config's client-side values in step while they play. NeoForge sends a world's
+ * server config only to a player joining, so a file edited while the server runs would reach the players only when
+ * they rejoined; when the server reloads it, this sends the values a client reads (the Static Boots' and the dowsing
+ * range) to everyone on, and their game takes them in place of what they had.
+ */
+public record ServerConfigSync(double bootsFall, double bootsJump, double bootsKnockback, int dowsingRange)
+        implements CustomPacketPayload {
+    public static final Type<ServerConfigSync> TYPE = new Type<>(AlteredAether.id("server_config"));
+    public static final StreamCodec<ByteBuf, ServerConfigSync> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.DOUBLE, ServerConfigSync::bootsFall, ByteBufCodecs.DOUBLE, ServerConfigSync::bootsJump,
+            ByteBufCodecs.DOUBLE, ServerConfigSync::bootsKnockback, ByteBufCodecs.VAR_INT, ServerConfigSync::dowsingRange,
+            ServerConfigSync::new);
+
+    /** The values in force on this server now. */
+    public static ServerConfigSync current() {
+        return new ServerConfigSync(AAServerConfig.STATIC_BOOTS_FALL.get(), AAServerConfig.STATIC_BOOTS_JUMP.get(),
+                AAServerConfig.STATIC_BOOTS_KNOCKBACK.get(), AAServerConfig.DOWSING_RANGE.get());
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    /** On the client: takes the server's values into the copy of its config the client holds. */
+    private void apply() {
+        // with the server in this same game (singleplayer, LAN host) the config is the server's own already
+        if (ServerLifecycleHooks.getCurrentServer() != null || !AAServerConfig.SPEC.isLoaded()) {
+            return;
+        }
+        AAServerConfig.STATIC_BOOTS_FALL.set(bootsFall);
+        AAServerConfig.STATIC_BOOTS_JUMP.set(bootsJump);
+        AAServerConfig.STATIC_BOOTS_KNOCKBACK.set(bootsKnockback);
+        AAServerConfig.DOWSING_RANGE.set(dowsingRange);
+        AlteredAether.LOGGER.debug("Took the server's settings: {}", this);
+    }
+
+    @EventBusSubscriber(modid = AlteredAether.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Registration {
+        @SubscribeEvent
+        public static void register(RegisterPayloadHandlersEvent event) {
+            event.registrar("1").optional().playToClient(TYPE, STREAM_CODEC,
+                    (payload, context) -> context.enqueueWork(payload::apply));
+        }
+
+        /** The server reloaded its config (the file was edited): everyone on gets the new values. */
+        @SubscribeEvent
+        public static void reloaded(ModConfigEvent.Reloading event) {
+            ModConfig config = event.getConfig();
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            if (config.getSpec() != AAServerConfig.SPEC || server == null) {
+                return;
+            }
+            // the file watcher's thread: the packets go from the server's own
+            server.execute(() -> PacketDistributor.sendToAllPlayers(current()));
+        }
+
+        private Registration() {
+        }
+    }
+}
