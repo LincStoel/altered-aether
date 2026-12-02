@@ -195,6 +195,11 @@ public final class FallingBoulders {
 
     // ----------------------------------------------------------------------------------------------------- spawning
 
+    /** The height a boulder starts falling from: twenty-four blocks under the top of the world. */
+    public static int dropY(ServerLevel level) {
+        return level.getMaxBuildHeight() - 24;
+    }
+
     /**
      * Builds a boulder in open air with its lowest middle near {@code origin} and lets it go. The blocks form only
      * where there is air, so it can't carve into anything.

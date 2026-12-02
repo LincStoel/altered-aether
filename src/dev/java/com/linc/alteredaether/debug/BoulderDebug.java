@@ -30,12 +30,10 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.fml.ModList;
 
-/** {@code /altered_aether boulder [stone] [ore]}: drops a boulder forty blocks above the block the caller is looking at (traced up to 256 blocks). Needs Sable. */
+/** {@code /altered_aether boulder [stone] [ore]}: drops a boulder, from the height natural ones fall from, over the block the caller is looking at (traced up to 256 blocks). Needs Sable. */
 final class BoulderDebug {
     /** How far the caller's look is traced for the block to drop onto. */
     private static final int REACH = 256;
-    /** How far above that block the boulder starts. */
-    private static final int DROP_HEIGHT = 40;
 
     static int drop(CommandSourceStack source, BlockState stone, BlockState ore) {
         if (!ModList.get().isLoaded(FallingBoulders.MOD)) {
@@ -56,9 +54,9 @@ final class BoulderDebug {
             return 0;
         }
         BlockPos aim = hit.getBlockPos();
-        BlockPos origin = aim.above(DROP_HEIGHT);
+        BlockPos origin = new BlockPos(aim.getX(), FallingBoulders.dropY(level), aim.getZ());
         BlockState chosenStone = stone != null ? stone : BoulderOres.pickStone(level.getRandom()).defaultBlockState();
-        BlockState chosenOre = ore != null ? ore : chooseOre(level, origin);
+        BlockState chosenOre = ore != null ? ore : chooseOre(level, aim.above());
         var sub = FallingBoulders.spawn(level, origin, chosenStone, chosenOre, 0.25f, level.getRandom());
         if (sub == null) {
             source.sendFailure(Component.literal("No room for a boulder at " + origin.toShortString()));

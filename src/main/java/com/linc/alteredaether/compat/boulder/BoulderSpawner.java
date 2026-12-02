@@ -163,7 +163,7 @@ final class BoulderSpawner {
                 why[3]++;
                 continue;
             }
-            BlockPos origin = new BlockPos(x, level.getMaxBuildHeight() - 24, z);
+            BlockPos origin = new BlockPos(x, FallingBoulders.dropY(level), z);
             if (!level.getBlockState(origin).isAir()) {
                 why[4]++;
                 continue;
