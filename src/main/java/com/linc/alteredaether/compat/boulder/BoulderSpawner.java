@@ -59,6 +59,11 @@ final class BoulderSpawner {
     private static final int WARNING_TICKS = 50;
     /** How soon to try again when a spot couldn't be found or there were already too many. */
     private static final int RETRY_TICKS = 20 * 30;
+    /**
+     * A player's timer stands still while they are this close to where any boulder has come down, so one who stays
+     * around home gets a boulder or two there and then none until they go somewhere new.
+     */
+    private static final int SETTLED_DISTANCE = 128;
     /** A boulder counts toward the cap for this long after it starts. */
     private static final int RECENT_TICKS = 20 * 60 * 5;
     /** How much of a boulder is ore. */
@@ -109,6 +114,11 @@ final class BoulderSpawner {
             if (due == null) {
                 // not at once on arriving: somewhere in the first part of an interval
                 NEXT.put(player.getUUID(), now + (long) (interval * (0.25 + random.nextDouble() * 0.75)));
+                continue;
+            }
+            if (BoulderRecords.get(level).struckNear(player.getBlockX(), player.getBlockZ(), SETTLED_DISTANCE)) {
+                // near land a boulder has already come down on: the timer waits
+                NEXT.put(player.getUUID(), Math.max(due, now) + 20);
                 continue;
             }
             if (now < due) {

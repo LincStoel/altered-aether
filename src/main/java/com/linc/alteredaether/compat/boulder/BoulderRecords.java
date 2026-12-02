@@ -100,6 +100,24 @@ public final class BoulderRecords extends SavedData {
         return struck.contains(chunk);
     }
 
+    /** Whether a boulder has come down in any chunk whose middle is within {@code radius} blocks of x, z. */
+    boolean struckNear(int x, int z, int radius) {
+        if (struck.isEmpty()) {
+            return false;
+        }
+        int cx = x >> 4, cz = z >> 4, reach = (radius >> 4) + 1;
+        long limit = (long) radius * radius;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                long bx = ((long) (cx + dx) << 4) + 8 - x, bz = ((long) (cz + dz) << 4) + 8 - z;
+                if (bx * bx + bz * bz <= limit && struck.contains(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Notes that a boulder has come down in this chunk, so no other one is sent there. */
     void strike(long chunk) {
         if (struck.add(chunk)) {
