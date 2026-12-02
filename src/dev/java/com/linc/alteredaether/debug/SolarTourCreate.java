@@ -18,7 +18,6 @@ import com.aetherteam.aether.block.AetherBlocks;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
-import com.linc.alteredaether.compat.create.solar.SteamCoilBlockEntity;
 import net.createmod.catnip.gui.ScreenOpener;
 import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.core.BlockPos;
@@ -33,6 +32,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -42,10 +44,14 @@ import java.util.List;
 
 /**
  * The Create side of {@link SolarTour}: a 2x2 receiver eight high on the field's floor (its top 7 over the field, so
- * lenses count 14 out), the 64 nearest lenses of a grid about it, water in it, and a steam coil under a boiler west of it.
+ * lenses count 14 out), the 64 nearest lenses of a grid about it, water in it, and a boiler west of it
+ * that the tour pipes steam into each tick once its step comes.
  */
 final class SolarTourCreate {
-    static final BlockPos COIL = new BlockPos(-13, 0, 0);
+    static final BlockPos BOILER = new BlockPos(-13, 0, 0);
+    /** Steam piped into the boiler each tick once {@link #steamBoiler} has run. */
+    private static final int STEAM_PER_TICK = 30;
+    private static volatile ServerLevel feeding;
 
     static void stage(ServerLevel level, BlockPos o, ServerPlayer player) {
         var bricks = AetherBlocks.HOLYSTONE_BRICKS.get().defaultBlockState();
@@ -77,10 +83,9 @@ final class SolarTourCreate {
         }
         SolarTour.log("{} lens spots, 64 placed", spots.size());
 
-        BlockPos coil = o.offset(COIL);
-        level.setBlockAndUpdate(coil, CreateSolar.STEAM_COIL.get().defaultBlockState());
-        level.setBlockAndUpdate(coil.above(), block("fluid_tank").defaultBlockState());
-        level.setBlockAndUpdate(coil.above().north(), block("steam_engine").defaultBlockState()
+        BlockPos boiler = o.offset(BOILER);
+        level.setBlockAndUpdate(boiler, block("fluid_tank").defaultBlockState());
+        level.setBlockAndUpdate(boiler.north(), block("steam_engine").defaultBlockState()
                 .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
 
@@ -100,13 +105,24 @@ final class SolarTourCreate {
         log(level);
     }
 
-    /** Fills the coil with steam, so it heats the boiler and wisps. */
-    static void steamCoil(ServerLevel level) {
-        BlockPos coil = SolarTour.origin().offset(COIL);
-        if (level.getBlockEntity(coil) instanceof SteamCoilBlockEntity entity) {
-            int filled = entity.fluids().fill(new FluidStack(CreateSolar.STEAM.get(), 1000),
-                    IFluidHandler.FluidAction.EXECUTE);
-            SolarTour.log("coil took {} mB of steam", filled);
+    /** Starts piping steam into the boiler every server tick, as a receiver's pipe would. */
+    static void steamBoiler(ServerLevel level) {
+        if (feeding == null) {
+            NeoForge.EVENT_BUS.addListener(SolarTourCreate::feed);
+        }
+        feeding = level;
+        SolarTour.log("piping {} mB/t of steam into the boiler", STEAM_PER_TICK);
+    }
+
+    private static void feed(ServerTickEvent.Post event) {
+        ServerLevel level = feeding;
+        BlockPos o = SolarTour.origin();
+        if (level == null || o == null) {
+            return;
+        }
+        IFluidHandler pipe = level.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(BOILER), Direction.WEST);
+        if (pipe != null) {
+            pipe.fill(new FluidStack(CreateSolar.STEAM.get(), STEAM_PER_TICK), IFluidHandler.FluidAction.EXECUTE);
         }
     }
 
@@ -120,8 +136,11 @@ final class SolarTourCreate {
                     m.steamTank().getFluidAmount(), level.getBlockState(o).getValue(
                             com.linc.alteredaether.compat.create.solar.SolarReceiverBlock.GLOW));
         }
-        BlockPos coil = o.offset(COIL);
-        SolarTour.log("coil {}", level.getBlockState(coil));
+        if (level.getBlockEntity(o.offset(BOILER)) instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity tank) {
+            var boiler = tank.getControllerBE().boiler;
+            SolarTour.log("boiler heat {} passive {} water {} mB/t", boiler.activeHeat, boiler.passiveHeat,
+                    boiler.waterSupply);
+        }
     }
 
     static void ponder(String item) {

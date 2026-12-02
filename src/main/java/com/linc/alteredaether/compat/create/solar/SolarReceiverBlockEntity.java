@@ -65,7 +65,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
             setChanged();
         }
     };
-    private final FluidTank steam = new FluidTank(0, stack -> stack.is(SteamCoilBlockEntity.STEAM)) {
+    private final FluidTank steam = new FluidTank(0, stack -> stack.is(SteamFluidType.STEAM)) {
         @Override
         protected void onContentsChanged() {
             setChanged();

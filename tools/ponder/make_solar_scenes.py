@@ -19,8 +19,8 @@ src/main/resources/assets/altered_aether/ponder/:
   west, and one out of its top at (3,5,3) to the east.
 - zanite_lens.nbt (13x8x13): the receiver at (6,1..6,6), its top at y6 over a field at y1 (radius 10): lenses about
   it aimed at its top, one roofed by holystone, one behind a pane of zanite crystal glass, and one a step too high.
-- steam_coil.nbt (7x4x7): a steam coil at (3,1,3) under a fluid tank with a steam engine on its east side, a pipe
-  into the coil's west face and one out of its south face.
+- steam_boiler.nbt (7x4x7): a fluid tank at (3,2,3) over a blaze burner at (3,1,3), a steam engine on its east side
+  and a pipe into its west face from (0..2,2,3).
 """
 import gzip
 import pathlib
@@ -171,14 +171,12 @@ blocks[(6, 1, 11)] = PLATE
 blocks[(6, 2, 11)] = LENS
 write("zanite_lens.nbt", (13, 8, 13), blocks, nbt)
 
-# the steam coil
+# the steam boiler
 blocks = {}
 plate(blocks, 7)
-blocks[(3, 1, 3)] = state("altered_aether:steam_coil", heat="0")
+blocks[(3, 1, 3)] = state("create:blaze_burner", blaze="smouldering", facing="south")
 blocks[(3, 2, 3)] = state("create:fluid_tank", bottom="true", top="true", shape="window")
 blocks[(4, 2, 3)] = state("create:steam_engine", face="wall", facing="east", waterlogged="false")
 for x in (0, 1, 2):
-    blocks[(x, 1, 3)] = pipe("east", "west")
-for z in (4, 5, 6):
-    blocks[(3, 1, z)] = pipe("north", "south")
-write("steam_coil.nbt", (7, 4, 7), blocks)
+    blocks[(x, 2, 3)] = pipe("east", "west")
+write("steam_boiler.nbt", (7, 4, 7), blocks)

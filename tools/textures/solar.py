@@ -16,7 +16,6 @@ PLACEHOLDER textures for the solar thermal plant, to be redrawn by hand. The zan
 casing) are Linc's own hand-made textures: this script never touches them.
 
 - block/steam_still, block/steam_flow: soft white vapour drifting upward (animated).
-- block/steam_coil_side: a copper-rimmed casing with three copper tubes wound across it.
 - block/solar_receiver_tube, _core, _plate, _plate_side: the receiver's parts (Linc's model, E:/blockbench/solar
   reciever), each tiling from block to block: copper tubes (a 3 px stripe at u 0-3, a 4 px one at u 4-8, a joint
   ring where blocks meet), a glowing zanite core, dark iron plate faces and their 2 px rims (rows 0-1 and 14-15).
@@ -37,8 +36,6 @@ COPPER_LIGHT = (231, 140, 98)
 COPPER = (200, 101, 64)
 COPPER_DARK = (150, 72, 46)
 COPPER_DEEP = (104, 50, 34)
-INTERIOR = (58, 52, 48)
-INTERIOR_DARK = (40, 36, 34)
 
 
 def noise(size, seed, cells):
@@ -84,32 +81,6 @@ def save_animated(name, image, frametime):
     image.save(BLOCK / f"{name}.png")
     (BLOCK / f"{name}.png.mcmeta").write_text(
         json.dumps({"animation": {"frametime": frametime}}, indent=2) + "\n", encoding="utf-8")
-
-
-def coil_side():
-    img = Image.new("RGBA", (16, 16), INTERIOR + (255,))
-    rng = random.Random(7)
-    for y in range(1, 15):
-        for x in range(1, 15):
-            if rng.random() < 0.2:
-                img.putpixel((x, y), INTERIOR_DARK + (255,))
-    # the casing's copper rim, lit from the top left
-    for i in range(16):
-        img.putpixel((i, 0), COPPER_LIGHT + (255,))
-        img.putpixel((0, i), COPPER_LIGHT + (255,))
-        img.putpixel((i, 15), COPPER_DEEP + (255,))
-        img.putpixel((15, i), COPPER_DEEP + (255,))
-    img.putpixel((15, 0), COPPER + (255,))
-    img.putpixel((0, 15), COPPER + (255,))
-    # three tubes, each a highlight row over a shadow row, with a bolt at each end
-    for top in (3, 7, 11):
-        for x in range(1, 15):
-            img.putpixel((x, top), COPPER_LIGHT + (255,) if x % 4 else COPPER + (255,))
-            img.putpixel((x, top + 1), COPPER_DARK + (255,))
-        for x in (1, 14):
-            img.putpixel((x, top), COPPER_DEEP + (255,))
-            img.putpixel((x, top + 1), COPPER_DEEP + (255,))
-    img.save(BLOCK / "steam_coil_side.png")
 
 
 IRON_LIGHT = (122, 126, 138)
@@ -173,7 +144,6 @@ def receiver():
 def main():
     save_animated("steam_still", vapour(16, 32, 11), 3)
     save_animated("steam_flow", vapour(32, 32, 23), 2)
-    coil_side()
     receiver()
 
 

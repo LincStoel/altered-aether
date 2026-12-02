@@ -30,30 +30,23 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class CreateSolarTests {
     @GameTest(template = "arena", timeoutTicks = 200)
-    public static void aSteamCoilHeatsTheBoilerOverIt(GameTestHelper helper) {
+    public static void aBoilerTakesSteamAsHeatAndWater(GameTestHelper helper) {
         if (create(helper)) {
-            CreateSolarCheck.coilHeatsBoiler(helper);
+            CreateSolarCheck.boilerTakesSteam(helper);
         }
     }
 
     @GameTest(template = "arena", timeoutTicks = 200)
-    public static void aSteamCoilOnHalfSteamGivesOneLevel(GameTestHelper helper) {
+    public static void steamReplacesTheHeatersUnderABoiler(GameTestHelper helper) {
         if (create(helper)) {
-            CreateSolarCheck.coilHalfSteam(helper);
+            CreateSolarCheck.steamReplacesHeaters(helper);
         }
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)
-    public static void aSteamCoilWithNoBoilerBurnsNothing(GameTestHelper helper) {
+    public static void aBoilerTakesOnlySteamAndWater(GameTestHelper helper) {
         if (create(helper)) {
-            CreateSolarCheck.coilWithoutBoiler(helper);
-        }
-    }
-
-    @GameTest(template = "arena")
-    public static void aSteamCoilTakesOnlySteam(GameTestHelper helper) {
-        if (create(helper)) {
-            CreateSolarCheck.coilTakesOnlySteam(helper);
+            CreateSolarCheck.boilerTakesOnlySteamAndWater(helper);
         }
     }
 

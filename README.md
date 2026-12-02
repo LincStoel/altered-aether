@@ -177,8 +177,9 @@ Energy under another name: other mods' cables and machines connect to these bloc
 - 64 lenses make heat 18, a full boiler, as 10 mB of steam a tick per heat level. There's no limit on lenses, but
   each receiver block carries only 6 heat. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
   halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full.
-- **Steam Coil.** Placed under a boiler tank, it gives heat 1 for 10 mB of steam a tick and heat 2 for 20, and gives
-  the steam back as water to pipe to the receiver. It takes any mod's steam.
+- **Steam runs boilers.** Pipe steam straight into a Create boiler: each 10 mB a tick gives one heat level and the
+  water for it, so it needs no burner and no water line. While steam heats it, the heaters under it don't count. It
+  takes any mod's steam.
 - Engineer's Goggles on a receiver show its field, the heat on a boiler-style bar ("enough for 2 full boilers + 5")
   and its steam. Ponder shows all three. The numbers are in the `[solar]` config section.
 

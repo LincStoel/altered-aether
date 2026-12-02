@@ -46,13 +46,12 @@ public final class SolarPonderText {
             "64 lenses heat one full boiler. A receiver takes as many as you can field, but each of its blocks carries only 6 heat",
             "They work by day, rising from dawn to full sun; rain and storms dim them, except in the Aether",
             "Engineer's Goggles on the receiver show its field, its heat and its steam"));
-    public static final Scene COIL = new Scene("steam_coil", "Heating Boilers with Steam", List.of(
-            "A Steam Coil heats the boiler over it with steam",
-            "Pipe steam into it: 10 mB a tick gives one heat level, 20 gives two",
+    public static final Scene BOILER = new Scene("steam_boiler", "Running Boilers on Steam", List.of(
+            "Pipe steam straight into a boiler: it needs no burner and no water",
+            "Each 10 mB of steam a tick gives one heat level, and the water for it",
             "Steam from other mods works as well",
-            "It gives the steam back as water: pipe it to the receiver to boil again",
-            "It burns steam only with a boiler over it"));
-    public static final List<Scene> ALL = List.of(RECEIVER, LENS, COIL);
+            "While steam heats a boiler, the heaters under it don't count"));
+    public static final List<Scene> ALL = List.of(RECEIVER, LENS, BOILER);
 
     /** The scenes' lines in the language file, as Ponder names them. */
     public static void language(Map<String, String> lang) {

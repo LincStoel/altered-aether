@@ -47,8 +47,8 @@ import java.util.function.Consumer;
  * A scripted look at the solar plant in a running client (needs Create), the parts a GameTest can't see: with the
  * system property {@code altered_aether.solar_tour} set (the client run's {@code -PaaSolarTour=<label>}), it
  * quick-plays the world "tour", builds a 64-lens field about a 2x2 receiver in open sky over the Aether's spawn, with
- * a steam coil under a boiler beside it, and shoots {@code screenshots/solar_<label>/NN_name.png}: the field, lenses
- * close up, the receiver's glow and joined casings, the goggles on it, the coil, and the three Ponder scenes. Then
+ * a boiler beside it fed steam, and shoots {@code screenshots/solar_<label>/NN_name.png}: the field, lenses close
+ * up, the receiver's glow and joined casings, the goggles on it, the steam-fed boiler, and the three Ponder scenes. Then
  * it quits.
  */
 public final class SolarTour {
@@ -127,18 +127,18 @@ public final class SolarTour {
         steps.add(new Step("lenses_east", level -> { }, new Vec3(9.5, 1.4, 1), new Vec3(6, 0.5, 1), 20, false, null));
         steps.add(new Step("receiver_glow", SolarTourCreate::log, new Vec3(1, 5, 6), new Vec3(1, 4, 1), 20, false, null));
         steps.add(new Step("goggles", level -> { }, new Vec3(1, 3.6, 3.8), new Vec3(1, 3.5, 1.2), 40, true, null));
-        steps.add(new Step("coil", SolarTourCreate::steamCoil, new Vec3(-12.5, 2.6, 4.5), new Vec3(-12.5, 0.8, 0.5), 40,
-                false, null));
-        steps.add(new Step("coil_goggles", SolarTourCreate::log, new Vec3(-12.5, 2.2, 2.6), new Vec3(-12.5, 1.5, 0.5), 40,
-                true, null));
+        steps.add(new Step("boiler", SolarTourCreate::steamBoiler, new Vec3(-12.5, 2.6, 4.5), new Vec3(-12.5, 0.5, 0.5),
+                80, false, null));
+        steps.add(new Step("boiler_goggles", SolarTourCreate::log, new Vec3(-12.5, 1.6, 2.4), new Vec3(-12.5, 0.5, 0.5),
+                40, true, null));
         steps.add(new Step("ponder_receiver", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 260, true,
                 () -> SolarTourCreate.ponder("solar_receiver")));
         steps.add(new Step("ponder_field", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 300, true,
                 () -> SolarTourCreate.ponder("zanite_lens")));
         steps.add(new Step("ponder_field_late", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 260, true,
                 () -> { }));
-        steps.add(new Step("ponder_coil", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 200, true,
-                () -> SolarTourCreate.ponder("steam_coil")));
+        steps.add(new Step("ponder_boiler", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 200, true,
+                () -> SolarTourCreate.ponder("solar_receiver")));
         return steps;
     }
 

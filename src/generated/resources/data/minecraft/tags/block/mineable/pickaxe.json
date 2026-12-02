@@ -50,10 +50,6 @@
     "altered_aether:essence_capstone",
     "altered_aether:essence_plinth",
     {
-      "id": "altered_aether:steam_coil",
-      "required": false
-    },
-    {
       "id": "altered_aether:zanite_lens",
       "required": false
     },

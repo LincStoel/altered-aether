@@ -34,13 +34,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The solar plant's Ponder scenes: building a receiver, fielding lenses about it, and heating a boiler with a steam
- * coil. The schematics are tools/ponder/make_solar_scenes.py's; the words are {@link SolarPonderText}'s.
+ * The solar plant's Ponder scenes: building a receiver, fielding lenses about it, and running a boiler on its
+ * steam. The schematics are tools/ponder/make_solar_scenes.py's; the words are {@link SolarPonderText}'s.
  */
 public final class SolarPonder implements PonderPlugin {
     private static final ResourceLocation RECEIVER = AlteredAether.id("solar_receiver");
     private static final ResourceLocation LENS = AlteredAether.id("zanite_lens");
-    private static final ResourceLocation COIL = AlteredAether.id("steam_coil");
 
     @Override
     public String getModId() {
@@ -51,18 +50,17 @@ public final class SolarPonder implements PonderPlugin {
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(RECEIVER)
                 .addStoryBoard(SolarPonderText.RECEIVER.id(), SolarPonder::receiver, AllCreatePonderTags.FLUIDS)
-                .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS);
+                .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS)
+                .addStoryBoard(SolarPonderText.BOILER.id(), SolarPonder::boiler, AllCreatePonderTags.FLUIDS);
         // a lens opens on its field
         helper.forComponents(LENS)
                 .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS)
                 .addStoryBoard(SolarPonderText.RECEIVER.id(), SolarPonder::receiver, AllCreatePonderTags.FLUIDS);
-        helper.forComponents(COIL)
-                .addStoryBoard(SolarPonderText.COIL.id(), SolarPonder::coil, AllCreatePonderTags.FLUIDS);
     }
 
     @Override
     public void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
-        helper.addToTag(AllCreatePonderTags.FLUIDS).add(RECEIVER).add(COIL);
+        helper.addToTag(AllCreatePonderTags.FLUIDS).add(RECEIVER);
     }
 
     /** Layout: a 2x2x3 receiver at (2..3, 2..4, 2..3), a pipe up into its bottom from the west, one out of its top east. */
@@ -171,43 +169,34 @@ public final class SolarPonder implements PonderPlugin {
         scene.markAsFinished();
     }
 
-    /** Layout: the coil at (3,1,3) under a tank with an engine on its east side; steam in from the west, water out south. */
-    private static void coil(SceneBuilder builder, SceneBuildingUtil util) {
+    /** Layout: a tank at (3,2,3) over a blaze burner, an engine on its east side; steam piped in from the west. */
+    private static void boiler(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        SolarPonderText.Scene text = SolarPonderText.COIL;
+        SolarPonderText.Scene text = SolarPonderText.BOILER;
         scene.title(text.id(), text.header());
         scene.configureBasePlate(0, 0, 7);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos coil = util.grid().at(3, 1, 3);
-        scene.world().showSection(util.select().position(coil), Direction.DOWN);
-        scene.idle(10);
+        BlockPos tank = util.grid().at(3, 2, 3);
         scene.world().showSection(util.select().fromTo(3, 2, 3, 4, 2, 3), Direction.DOWN);
         scene.idle(10);
-        line(scene, text, 0, util.vector().blockSurface(coil, Direction.NORTH), 70);
-        scene.idle(80);
-
-        scene.world().showSection(util.select().fromTo(0, 1, 3, 2, 1, 3), Direction.EAST);
+        scene.world().showSection(util.select().fromTo(0, 2, 3, 2, 2, 3), Direction.EAST);
         scene.idle(10);
-        scene.world().modifyBlock(coil, state -> state.setValue(SteamCoilBlock.HEAT, 2), false);
-        scene.effects().emitParticles(util.vector().blockSurface(coil, Direction.NORTH),
-                scene.effects().simpleParticleEmitter(ParticleTypes.WHITE_SMOKE, new Vec3(0, 0.05, -0.02)), 2, 60);
-        line(scene, text, 1, util.vector().blockSurface(coil, Direction.WEST), 80);
+        scene.effects().emitParticles(util.vector().topOf(tank),
+                scene.effects().simpleParticleEmitter(ParticleTypes.WHITE_SMOKE, new Vec3(0, 0.05, 0)), 2, 160);
+        line(scene, text, 0, util.vector().blockSurface(tank, Direction.WEST), 80);
         scene.idle(90);
-        line(scene, text, 2, util.vector().topOf(util.grid().at(1, 1, 3)), 60);
+        line(scene, text, 1, util.vector().blockSurface(tank, Direction.NORTH), 80);
+        scene.idle(90);
+        line(scene, text, 2, util.vector().topOf(util.grid().at(1, 2, 3)), 60);
         scene.idle(70);
 
-        scene.world().showSection(util.select().fromTo(3, 1, 4, 3, 1, 6), Direction.NORTH);
+        BlockPos burner = util.grid().at(3, 1, 3);
+        scene.world().showSection(util.select().position(burner), Direction.DOWN);
         scene.idle(10);
-        line(scene, text, 3, util.vector().blockSurface(coil, Direction.SOUTH), 80);
+        line(scene, text, 3, util.vector().blockSurface(burner, Direction.NORTH), 80);
         scene.idle(90);
-
-        scene.world().hideSection(util.select().fromTo(3, 2, 3, 4, 2, 3), Direction.UP);
-        scene.world().modifyBlock(coil, state -> state.setValue(SteamCoilBlock.HEAT, 0), false);
-        scene.idle(10);
-        line(scene, text, 4, util.vector().topOf(coil), 70);
-        scene.idle(80);
         scene.markAsFinished();
     }
 

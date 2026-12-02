@@ -22,14 +22,20 @@ import com.linc.alteredaether.compat.create.solar.SolarReceiverBlock;
 import com.linc.alteredaether.compat.create.solar.SolarSun;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.phys.Vec3;
-import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
 import net.minecraft.world.level.block.Blocks;
-import com.linc.alteredaether.compat.create.solar.SteamCoilBlockEntity;
+import com.linc.alteredaether.compat.create.solar.SteamFluidType;
 import com.linc.alteredaether.config.AACommonConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import com.simibubi.create.api.boiler.BoilerHeater;
+import com.simibubi.create.content.fluids.tank.BoilerData;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -39,53 +45,83 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** The Create side of {@link CreateSolarTests}; loaded only when Create is. */
 final class CreateSolarCheck {
-    private static final BlockPos COIL = new BlockPos(5, 2, 5);
+    private static final BlockPos TANK = new BlockPos(5, 3, 5);
 
-    /** A coil with plenty of steam under a tank runs at heat 2, the boiler reads it as 2, and water comes back. */
-    static void coilHeatsBoiler(GameTestHelper helper) {
-        SteamCoilBlockEntity coil = coil(helper, true);
-        coil.fluids().fill(steam(1_000), IFluidHandler.FluidAction.EXECUTE);
-        helper.succeedWhen(() -> {
-            helper.assertBlockProperty(COIL, SteamCoilBlock.HEAT, 2);
-            float heat = BoilerHeater.findHeat(helper.getLevel(), helper.absolutePos(COIL),
-                    helper.getBlockState(COIL));
-            helper.assertValueEqual(heat, 2.0F, "the boiler heater's heat");
-            helper.assertTrue(coil.waterTank().getFluidAmount() > 0, "the burnt steam comes back as water");
-            helper.assertTrue(coil.fluids().drain(1, IFluidHandler.FluidAction.SIMULATE).is(Fluids.WATER),
-                    "the water can be drawn off");
-        });
-    }
-
-    /** Enough steam for one level but not two gives heat 1. */
-    static void coilHalfSteam(GameTestHelper helper) {
-        SteamCoilBlockEntity coil = coil(helper, true);
-        int perLevel = AACommonConfig.SOLAR_STEAM_PER_HEAT.get() * 20;
-        coil.fluids().fill(steam(perLevel + perLevel / 2), IFluidHandler.FluidAction.EXECUTE);
-        helper.succeedWhen(() -> helper.assertBlockProperty(COIL, SteamCoilBlock.HEAT, 1));
-    }
-
-    /** With no tank over it the coil stays cold and keeps its steam. */
-    static void coilWithoutBoiler(GameTestHelper helper) {
-        SteamCoilBlockEntity coil = coil(helper, false);
-        coil.fluids().fill(steam(1_000), IFluidHandler.FluidAction.EXECUTE);
-        helper.runAfterDelay(60, () -> {
-            helper.assertBlockProperty(COIL, SteamCoilBlock.HEAT, 0);
-            helper.assertValueEqual(coil.steamTank().getFluidAmount(), 1_000, "the steam it holds");
-            helper.assertValueEqual(BoilerHeater.findHeat(helper.getLevel(), helper.absolutePos(COIL),
-                    helper.getBlockState(COIL)), (float) BoilerHeater.NO_HEAT, "a cold coil's heat");
+    /** 30 mB of steam a tick into a boiler with no heater and no water runs it at heat 3, with water for 3. */
+    static void boilerTakesSteam(GameTestHelper helper) {
+        boiler(helper);
+        feed(helper, 30, 1, 100);
+        helper.runAfterDelay(80, () -> {
+            BoilerData boiler = boilerData(helper);
+            helper.assertTrue(boiler.isActive(), "the boiler runs an engine");
+            helper.assertValueEqual(boiler.activeHeat, 3, "heat from 30 mB/t of steam");
+            helper.assertTrue(boiler.waterSupply >= 30, "the steam counts as water: " + boiler.waterSupply);
+            helper.assertTrue(boiler.getMaxHeatLevelForWaterSupply() >= 3, "water enough for its heat");
             helper.succeed();
         });
     }
 
-    /** Steam goes in, water does not, and nothing comes out but water. */
-    static void coilTakesOnlySteam(GameTestHelper helper) {
-        SteamCoilBlockEntity coil = coil(helper, false);
-        helper.assertValueEqual(coil.fluids().fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE),
-                0, "water poured in");
-        helper.assertValueEqual(coil.fluids().fill(steam(100), IFluidHandler.FluidAction.EXECUTE), 100, "steam poured in");
-        helper.assertTrue(coil.fluids().drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
-                "steam can't be drawn back out");
-        helper.succeed();
+    /** A seething blaze burner gives heat 2 until steam comes; then 10 mB/t of steam gives 1, and the burner none. */
+    static void steamReplacesHeaters(GameTestHelper helper) {
+        boiler(helper);
+        BlockPos burner = TANK.below();
+        helper.setBlock(burner, block("blaze_burner").defaultBlockState()
+                .setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.SEETHING));
+        ((BlazeBurnerBlockEntity) helper.getBlockEntity(burner)).isCreative = true;
+        helper.runAfterDelay(20, () ->
+                helper.assertValueEqual(boilerData(helper).activeHeat, 2, "heat from the burner alone"));
+        // scheduled now: a delay asked for from inside a scheduled task runs early
+        feed(helper, 10, 21, 140);
+        helper.runAfterDelay(110, () -> {
+            helper.assertValueEqual(boilerData(helper).activeHeat, 1, "heat from the steam alone");
+            helper.succeed();
+        });
+    }
+
+    /** The boiler's pipes take steam and water, but no other fluid. */
+    static void boilerTakesOnlySteamAndWater(GameTestHelper helper) {
+        boiler(helper);
+        helper.runAfterDelay(5, () -> {
+            IFluidHandler pipe = boilerPipe(helper);
+            helper.assertValueEqual(pipe.fill(steam(100), IFluidHandler.FluidAction.SIMULATE), 100, "steam piped in");
+            helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.SIMULATE),
+                    100, "water piped in");
+            helper.assertValueEqual(pipe.fill(new FluidStack(Fluids.LAVA, 100), IFluidHandler.FluidAction.SIMULATE),
+                    0, "lava piped in");
+            helper.succeed();
+        });
+    }
+
+    /** A one-block tank with a steam engine on its north side: a boiler. */
+    private static void boiler(GameTestHelper helper) {
+        helper.setBlock(TANK, block("fluid_tank"));
+        helper.setBlock(TANK.north(), block("steam_engine").defaultBlockState()
+                .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+    }
+
+    /** Pipes {@code perTick} mB of steam into the boiler every tick from tick {@code from} to {@code to}. */
+    private static void feed(GameTestHelper helper, int perTick, int from, int to) {
+        for (int t = from; t <= to; t++) {
+            helper.runAfterDelay(t, () -> boilerPipe(helper).fill(steam(perTick), IFluidHandler.FluidAction.EXECUTE));
+        }
+    }
+
+    private static IFluidHandler boilerPipe(GameTestHelper helper) {
+        IFluidHandler handler = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
+                helper.absolutePos(TANK), Direction.WEST);
+        if (handler == null) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("the boiler has no pipe handler");
+        }
+        return handler;
+    }
+
+    private static BoilerData boilerData(GameTestHelper helper) {
+        return ((FluidTankBlockEntity) helper.getBlockEntity(TANK)).getControllerBE().boiler;
+    }
+
+    private static Block block(String name) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", name));
     }
 
     // -- the receiver --
@@ -268,7 +304,7 @@ final class CreateSolarCheck {
             helper.assertValueEqual(master.lenses(), 8, "lenses counted");
             helper.assertTrue(Math.abs(master.maxHeat() - 2.25F) < 0.001F, "heat at full sun");
             helper.assertTrue(master.steamTank().getFluidAmount() >= 200, "steam made");
-            helper.assertTrue(master.steamTank().getFluid().is(SteamCoilBlockEntity.STEAM), "it is steam");
+            helper.assertTrue(master.steamTank().getFluid().is(SteamFluidType.STEAM), "it is steam");
             helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(), 5_000,
                     "water boiled one for one");
             for (int y = 0; y < 6; y++) {
@@ -373,14 +409,6 @@ final class CreateSolarCheck {
 
     private static SolarReceiverBlockEntity receiver(GameTestHelper helper, BlockPos pos) {
         return (SolarReceiverBlockEntity) helper.getBlockEntity(pos);
-    }
-
-    private static SteamCoilBlockEntity coil(GameTestHelper helper, boolean boiler) {
-        helper.setBlock(COIL, CreateSolar.STEAM_COIL.get());
-        if (boiler) {
-            helper.setBlock(COIL.above(), BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "fluid_tank")));
-        }
-        return (SteamCoilBlockEntity) helper.getBlockEntity(COIL);
     }
 
     private static FluidStack steam(int amount) {

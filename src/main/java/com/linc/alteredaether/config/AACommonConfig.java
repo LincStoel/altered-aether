@@ -598,14 +598,14 @@ public final class AACommonConfig {
         b.pop();
 
         b.comment("The solar thermal plant (with Create): zanite lenses aim sunlight at a solar receiver, which boils",
-                        "water into steam; steam coils under a boiler turn steam back into heat. t is a game tick.")
+                        "water into steam; a Create boiler piped the steam takes it as heat and water. t is a game tick.")
                 .push("solar");
         SOLAR_MIRRORS_PER_BOILER = b.comment("Zanite lenses that heat one full boiler (heat level 18).")
                 .defineInRange("mirrors_per_boiler", 64, 1, 100_000);
         SOLAR_HEAT_PER_BLOCK = b.comment("Most heat each block of a solar receiver can carry.")
                 .defineInRange("heat_per_block", 6, 1, 1_000);
-        SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and burns in a coil;",
-                        "the receiver boils the same amount of water.")
+        SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and takes in a boiler;",
+                        "the receiver boils the same amount of water, and the boiler counts the steam as water.")
                 .defineInRange("steam_per_heat", 10, 1, 1_000);
         SOLAR_MAX_RADIUS = b.comment("Farthest a counting lens may stand from the receiver, in blocks across.")
                 .defineInRange("max_radius", 48, 1, 256);

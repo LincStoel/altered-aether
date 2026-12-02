@@ -15,7 +15,11 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -24,6 +28,10 @@ import net.neoforged.neoforge.fluids.FluidType;
  * anything that would pour it out lets it vanish into the air instead.
  */
 public class SteamFluidType extends FluidType {
+    /** Any mod's steam: what a Create boiler takes as heat and water (see {@link SteamBoiler}). */
+    public static final TagKey<Fluid> STEAM = TagKey.create(Registries.FLUID,
+            ResourceLocation.fromNamespaceAndPath("c", "steam"));
+
     public SteamFluidType(Properties properties) {
         super(properties);
     }

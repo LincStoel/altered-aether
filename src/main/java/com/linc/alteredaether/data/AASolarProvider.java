@@ -32,7 +32,7 @@ public final class AASolarProvider extends JsonDataProvider {
     private static final String GLASS = "zanite_crystal_glass";
     private static final String PANE = "zanite_crystal_glass_pane";
     /** Blocks mined faster with a pickaxe, for the mineable tag (see AATagProvider); all of them only with Create. */
-    static final String[] PICKAXE = {"?" + M + "steam_coil", "?" + M + "zanite_lens", "?" + M + "solar_receiver"};
+    static final String[] PICKAXE = {"?" + M + "zanite_lens", "?" + M + "solar_receiver"};
 
     public AASolarProvider(PackOutput output) {
         super(output, "solar");
@@ -43,7 +43,6 @@ public final class AASolarProvider extends JsonDataProvider {
         glass();
         pane();
         glassTags();
-        steamCoil();
         steam();
         receiver();
         lens();
@@ -53,7 +52,6 @@ public final class AASolarProvider extends JsonDataProvider {
         String block = "block." + AlteredAether.MOD_ID + ".";
         lang.put(block + GLASS, "Zanite Crystal Glass");
         lang.put(block + PANE, "Zanite Crystal Glass Pane");
-        lang.put(block + "steam_coil", "Steam Coil");
         lang.put(block + "solar_receiver", "Solar Receiver");
         lang.put(block + "zanite_lens", "Zanite Lens");
         com.linc.alteredaether.compat.create.solar.SolarGoggles.language(lang);
@@ -63,8 +61,6 @@ public final class AASolarProvider extends JsonDataProvider {
         lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_receiver",
                 "Boils water into steam with focused sunlight. Merges like a fluid tank; pipe in and out at top and bottom");
         lang.put("fluid_type." + AlteredAether.MOD_ID + ".steam", "Steam");
-        lang.put("tooltip." + AlteredAether.MOD_ID + ".steam_coil",
-                "Under a boiler, burns steam into heat and gives back the water");
     }
 
     // -- zanite crystal glass --
@@ -141,38 +137,6 @@ public final class AASolarProvider extends JsonDataProvider {
     }
 
     // -- with Create --
-
-    /**
-     * The steam coil (PLACEHOLDER look): Create's copper casing top and bottom, its sides wound with copper tubes
-     * (tools/textures/solar.py). One model for every heat; the running coil shows by its steam wisps.
-     */
-    private void steamCoil() {
-        JsonObject model = new JsonObject();
-        model.addProperty("parent", "minecraft:block/cube_bottom_top");
-        JsonObject textures = new JsonObject();
-        textures.addProperty("top", "create:block/copper_casing");
-        textures.addProperty("bottom", "create:block/copper_casing");
-        textures.addProperty("side", M + "block/steam_coil_side");
-        model.add("textures", textures);
-        asset("models/block", AlteredAether.id("steam_coil"), model);
-        JsonObject variants = new JsonObject();
-        for (int heat = 0; heat <= 2; heat++) {
-            variants.add("heat=" + heat, modelRef("steam_coil", 0));
-        }
-        JsonObject state = new JsonObject();
-        state.add("variants", variants);
-        asset("blockstates", AlteredAether.id("steam_coil"), state);
-        JsonObject item = new JsonObject();
-        item.addProperty("parent", M + "block/steam_coil");
-        asset("models/item", AlteredAether.id("steam_coil"), item);
-        data("loot_table/blocks", AlteredAether.id("steam_coil"), blockLoot("steam_coil"), "create");
-
-        JsonObject key = new JsonObject();
-        key.add("S", item("create:copper_sheet"));
-        key.add("F", item("create:fluid_pipe"));
-        key.add("C", item("create:copper_casing"));
-        data("recipe", AlteredAether.id("steam_coil"), shaped("steam_coil", "misc", key, 1, "SSS", "FCF"), "create");
-    }
 
     /**
      * The solar receiver (Linc's model, PLACEHOLDER textures), a model for each place a block can have in a receiver,
@@ -423,7 +387,7 @@ public final class AASolarProvider extends JsonDataProvider {
         return json;
     }
 
-    /** Steam joins the common steam tag, so other mods' steam runs a coil and theirs can use ours. */
+    /** Steam joins the common steam tag, so other mods' steam runs a boiler too and theirs can use ours. */
     private void steam() {
         JsonObject json = new JsonObject();
         json.addProperty("replace", false);

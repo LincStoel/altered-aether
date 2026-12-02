@@ -60,6 +60,10 @@ public final class AAMixinPlugin implements IMixinConfigPlugin {
             // Liquid Quintessence boils away from a pipe's open end outside the Aether, only with Create there
             return LoadingModList.get().getModFileById("create") != null;
         }
+        if (mixinClassName.contains(".CreateBoilerSteamMixins")) {
+            // boilers take steam from the solar plant, only with Create there to have them
+            return LoadingModList.get().getModFileById("create") != null;
+        }
         if (mixinClassName.endsWith(".SableAercloudPassMixin")) {
             // Sable bodies pass through aerclouds, only with Sable there to have them
             return LoadingModList.get().getModFileById("sable") != null;

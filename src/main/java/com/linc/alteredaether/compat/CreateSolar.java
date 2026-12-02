@@ -20,12 +20,9 @@ import com.linc.alteredaether.essence.EssenceRegistries;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlock;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
 import com.linc.alteredaether.compat.create.solar.SolarIndex;
-import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlock;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
-import com.linc.alteredaether.compat.create.solar.SteamCoilBlockEntity;
 import com.linc.alteredaether.compat.create.solar.SteamFluidType;
-import com.simibubi.create.api.boiler.BoilerHeater;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -37,7 +34,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
@@ -52,8 +48,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * The solar thermal plant, with Create: zanite lenses aim sunlight at a solar receiver on a tower, the receiver boils
- * pumped water into steam, and steam coils under a Create boiler burn the steam back into heat and water. A coil is a
- * boiler heater through Create's own registry, with no mixin.
+ * pumped water into steam, and a Create boiler piped the steam takes it as its heat and its water (see
+ * compat/create/solar/SteamBoiler and mixin/CreateBoilerSteamMixins).
  *
  * <p>Loaded only when Create is: nothing outside this class and compat/create/solar names a Create type.
  */
@@ -77,16 +73,6 @@ public final class CreateSolar {
             FLUIDS.register("steam", () -> new BaseFlowingFluid.Source(steam()));
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_STEAM =
             FLUIDS.register("flowing_steam", () -> new BaseFlowingFluid.Flowing(steam()));
-
-    public static final DeferredBlock<SteamCoilBlock> STEAM_COIL = BLOCKS.registerBlock("steam_coil",
-            SteamCoilBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.5F, 6.0F)
-                    .sound(SoundType.COPPER).requiresCorrectToolForDrops());
-    public static final DeferredItem<BlockItem> STEAM_COIL_ITEM = ITEMS.register("steam_coil",
-            () -> new EssenceRegistries.TooltipBlockItem(STEAM_COIL.get(), new Item.Properties()));
-    @SuppressWarnings("DataFlowIssue")
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteamCoilBlockEntity>> STEAM_COIL_BLOCK_ENTITY =
-            BLOCK_ENTITY_TYPES.register("steam_coil",
-                    () -> BlockEntityType.Builder.of(SteamCoilBlockEntity::new, STEAM_COIL.get()).build(null));
 
     /** The receiver: blocks that merge as Create's fluid tanks do, piped at top and bottom. */
     public static final DeferredBlock<SolarReceiverBlock> SOLAR_RECEIVER = BLOCKS.registerBlock("solar_receiver",
@@ -128,7 +114,6 @@ public final class CreateSolar {
         BLOCK_ENTITY_TYPES.register(modBus);
         FLUID_TYPES.register(modBus);
         FLUIDS.register(modBus);
-        modBus.addListener(CreateSolar::setup);
         modBus.addListener(CreateSolar::capabilities);
         NeoForge.EVENT_BUS.addListener(SolarIndex::onServerStopped);
         if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -136,17 +121,7 @@ public final class CreateSolar {
         }
     }
 
-    private static void setup(FMLCommonSetupEvent event) {
-        // a running coil heats a boiler as a blaze burner does; a cold one is no heater at all, not a passive one
-        event.enqueueWork(() -> BoilerHeater.REGISTRY.register(STEAM_COIL.get(), (level, pos, state) -> {
-            int heat = state.getValue(SteamCoilBlock.HEAT);
-            return heat == 0 ? BoilerHeater.NO_HEAT : heat;
-        }));
-    }
-
     private static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, STEAM_COIL_BLOCK_ENTITY.get(),
-                (coil, side) -> coil.fluids());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SOLAR_RECEIVER_BLOCK_ENTITY.get(),
                 (receiver, side) -> receiver.port(side));
     }
@@ -155,7 +130,6 @@ public final class CreateSolar {
     public static void creativeTab(CreativeModeTab.Output output) {
         output.accept(ZANITE_LENS_ITEM.get());
         output.accept(SOLAR_RECEIVER_ITEM.get());
-        output.accept(STEAM_COIL_ITEM.get());
     }
 
     private CreateSolar() {
