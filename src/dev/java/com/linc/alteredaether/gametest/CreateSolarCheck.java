@@ -278,18 +278,20 @@ final class CreateSolarCheck {
     }
 
     /**
-     * A lens faces halfway between the sun and its receiver: at noon, with the receiver on the horizon due south, it
-     * tilts 45 degrees toward the south; with the receiver straight up it lies flat; at night it rests flat.
+     * A lens faces its receiver: one level with it due south stands upright facing south, one due east faces east, one
+     * straight under it lies flat; at night, or with no receiver, it rests flat.
      */
     static void aim(GameTestHelper helper) {
         BlockPos at = BlockPos.ZERO;
         LensAim south = LensAim.of(at, new Vec3(0.5, LensAim.PIVOT, 100.5), 0);
-        helper.assertTrue(Math.abs(south.pitch() - Math.PI / 4) < 1.0E-3, "tilt toward a receiver on the horizon");
+        helper.assertTrue(Math.abs(south.pitch() - Math.PI / 2) < 1.0E-3, "upright toward a receiver level with it");
         helper.assertTrue(Math.abs(south.yaw()) < 1.0E-3, "turned south");
         LensAim east = LensAim.of(at, new Vec3(100.5, LensAim.PIVOT, 0.5), 0);
         helper.assertTrue(Math.abs(east.yaw() - Math.PI / 2) < 1.0E-3, "turned east");
         LensAim up = LensAim.of(at, new Vec3(0.5, 50, 0.5), 0);
-        helper.assertTrue(up.pitch() < 1.0E-3, "flat under its receiver at noon");
+        helper.assertTrue(up.pitch() < 1.0E-3, "flat under its receiver");
+        LensAim slant = LensAim.of(at, new Vec3(10.5, LensAim.PIVOT + 10, 0.5), 0);
+        helper.assertTrue(Math.abs(slant.pitch() - Math.PI / 4) < 1.0E-3, "45 degrees to one as high as it is far");
         helper.assertValueEqual(LensAim.of(at, new Vec3(0.5, LensAim.PIVOT, 100.5), (float) Math.PI), LensAim.REST,
                 "resting at midnight");
         helper.assertValueEqual(LensAim.of(at, null, 0), LensAim.REST, "resting with no receiver");

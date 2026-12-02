@@ -39,7 +39,6 @@ public class ZaniteLensRenderer implements BlockEntityRenderer<ZaniteLensBlockEn
             return;
         }
         LensAim aim = LensAim.of(lens, partialTick);
-        VertexConsumer translucent = buffers.getBuffer(RenderType.translucent());
         CachedBuffers.partial(SolarPartials.LENS_FRAME, lens.getBlockState())
                 .center().rotate(aim.yaw(), net.minecraft.core.Direction.Axis.Y).uncenter()
                 .light(light).renderInto(pose, buffers.getBuffer(RenderType.cutout()));
@@ -48,7 +47,9 @@ public class ZaniteLensRenderer implements BlockEntityRenderer<ZaniteLensBlockEn
         pose.mulPose(Axis.YP.rotation(aim.yaw()));
         pose.mulPose(Axis.XP.rotation(aim.pitch()));
         pose.translate(-0.5, -LensAim.PIVOT, -0.5);
-        CachedBuffers.partial(SolarPartials.LENS_GLASS, lens.getBlockState()).light(light).renderInto(pose, translucent);
+        // each buffer fetched just before use: Ponder's buffer source ends the last one when another is asked for
+        CachedBuffers.partial(SolarPartials.LENS_GLASS, lens.getBlockState()).light(light)
+                .renderInto(pose, buffers.getBuffer(RenderType.translucent()));
         pose.popPose();
     }
 }

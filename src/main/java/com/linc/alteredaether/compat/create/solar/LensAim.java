@@ -21,30 +21,28 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Where a zanite lens points, as a heliostat does: its face halfway between the sun and its receiver, so sunlight
- * glances off it onto the receiver. The frame turns about the upright ({@link #yaw}) and the lens tilts in it about the
- * frame's pivots ({@link #pitch}); at rest (no receiver, or the sun down) it lies face up.
+ * Where a zanite lens points: its face straight at its receiver's top. The frame turns about the upright
+ * ({@link #yaw}) and the lens tilts in it about the frame's pivots ({@link #pitch}); at rest (no receiver, or the sun
+ * down) it lies face up.
  */
 public record LensAim(float yaw, float pitch) {
     public static final LensAim REST = new LensAim(0, 0);
     /** Height of the lens's pivots in the block, in blocks. */
     public static final float PIVOT = 8 / 16.0F;
 
-    /** The aim of a lens at {@code pos} reflecting the sun at {@code sunAngle} (radians, 0 at noon) onto {@code target}. */
+    /** The aim of a lens at {@code pos} facing {@code target}, while the sun at {@code sunAngle} (radians, 0 at noon) is up. */
     public static LensAim of(BlockPos pos, @Nullable Vec3 target, float sunAngle) {
         if (target == null) {
             return REST;
         }
-        // the sun rises in the east (+x) and crosses overhead to the west
-        Vec3 sun = new Vec3(-Mth.sin(sunAngle), Mth.cos(sunAngle), 0);
-        if (sun.y <= 0) {
+        if (Mth.cos(sunAngle) <= 0) {
             return REST;
         }
         Vec3 toTarget = target.subtract(pos.getX() + 0.5, pos.getY() + PIVOT, pos.getZ() + 0.5);
         if (toTarget.lengthSqr() < 1.0E-6) {
             return REST;
         }
-        Vec3 normal = sun.add(toTarget.normalize()).normalize();
+        Vec3 normal = toTarget.normalize();
         float pitch = (float) Math.acos(Mth.clamp(normal.y, -1.0, 1.0));
         float yaw = pitch < 1.0E-4F ? 0 : (float) Mth.atan2(normal.x, normal.z);
         return new LensAim(yaw, pitch);
