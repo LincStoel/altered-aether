@@ -37,7 +37,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -49,7 +48,7 @@ import java.util.List;
 
 /**
  * Everything the Tempest Peaks electricity adds that stands without Create: the Aether Jar, the Squall Insulator and
- * Generator, the storm aercloud and the Static Boots, with their block entities, the jar's stored charge and flash
+ * Generator and the Static Boots, with their block entities, the jar's stored charge and flash
  * blasting. The Aerogel Wheel, which needs Create, is in compat/CreateElectric. Kept apart from registry/AARegistries
  * so the set reads as one piece.
  */
@@ -67,7 +66,7 @@ public final class ElectricRegistries {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, AlteredAether.MOD_ID);
 
-    /** A light yellow spark: the crackle of a lit Squall Generator and of a storm aercloud. */
+    /** A light yellow spark: the crackle of a lit Squall Generator. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SQUALL_SPARK =
             PARTICLE_TYPES.register("squall_spark", () -> new SimpleParticleType(false));
 
@@ -94,13 +93,6 @@ public final class ElectricRegistries {
             () -> new AetherJarItem(CREATIVE_AETHER_JAR.get(), new Item.Properties().stacksTo(1)
                     .rarity(Rarity.EPIC)));
 
-    /** A squall's cloud, made like the Aether's (see block/PhasedAercloudBlock's properties). */
-    public static final DeferredBlock<StormAercloudBlock> STORM_AERCLOUD = BLOCKS.registerBlock("storm_aercloud",
-            StormAercloudBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
-                    .instrument(NoteBlockInstrument.FLUTE).strength(0.3F).sound(SoundType.WOOL).noOcclusion()
-                    .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
-                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
-    public static final DeferredItem<BlockItem> STORM_AERCLOUD_ITEM = ITEMS.registerSimpleBlockItem(STORM_AERCLOUD);
 
     /** The empty bowl, and with a squall caught in it the Generator; both aerogel on skyroot. */
     public static final DeferredBlock<SquallInsulatorBlock> SQUALL_INSULATOR = BLOCKS.registerBlock("squall_insulator",
@@ -156,7 +148,6 @@ public final class ElectricRegistries {
         output.accept(CREATIVE_AETHER_JAR_ITEM.get());
         output.accept(SQUALL_INSULATOR_ITEM.get());
         output.accept(SQUALL_GENERATOR_ITEM.get());
-        output.accept(STORM_AERCLOUD_ITEM.get());
         output.accept(STATIC_BOOTS.get());
         if (SquallGeneratorHost.createKind()) {
             CreateElectric.creativeTab(output);

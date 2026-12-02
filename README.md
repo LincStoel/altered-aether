@@ -126,7 +126,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
   lightning rod stood on its top, fills a quarter of it (720,000 Æ in all). It can be placed facing any way, like a
   lightning rod; power always goes in at its bottom (up to 1,000 Æ a tick) and out at its top (30 Æ a tick, so a
   full jar lasts 20 minutes). A broken jar keeps its charge. A lightning rod on a charged jar's top is live: whatever
-  touches it is shocked, as in a storm aercloud. The **Creative Aether Jar**, purple-banded, gives out endless Æ.
+  touches it is shocked. The **Creative Aether Jar**, purple-banded, gives out endless Æ.
 - **Large jars.** Jars facing the same way merge into one large jar the way Create's fluid tanks do: a square up to
   3 wide, stacked up to 32 long along the way they face. It holds, takes in and gives out as much as all its jars
   together, through every bottom and top face. It always has a neck and stopper, as wide as the jar, and the copper
@@ -149,13 +149,11 @@ Energy under another name: other mods' cables and machines connect to these bloc
     furnace smelts, plus sand and red sand into glass and quicksoil into quicksoil glass, a whole stack at once;
   - if the rod it arcs to is on top of an Aether Jar, charges the jar with 75% of what it burns (60 Æ a tick, an
     ambrosium shard counting the same), so a shard puts in 72,000 Æ and a jar takes 10 shards.
-- **Storm aercloud.** Squalls drop it now and then. It catches a fall like a cold aercloud, but shocks whatever is
-  inside it.
-- **Static Boots.** Leather boots and a storm aercloud, worn in the Accessories shoes slot. Knockback resistance, you
+- **Static Boots.** Leather boots and a blue aercloud, worn in the Accessories shoes slot. Knockback resistance, you
   sink a quarter faster (gliders too), boosted jumps lose half their height but never drop below a plain jump, and
   blue aerclouds don't bounce you.
-- **With Create.** A basin over a running generator is heated, and superheated for a while after a storm aercloud (or
-  Deep Aether's sterling aercloud) is fed in. A generator facing down two blocks over a belt or depot holds each stack
+- **With Create.** A basin over a running generator is heated, and superheated for a while after Deep Aether's sterling
+  aercloud is fed in. A generator facing down two blocks over a belt or depot holds each stack
   under it and flash blasts it, as a press does. The **Aerogel Wheel** is Franklin's electric wheel: set a lightning
   rod level with it two blocks out on each side, each on top of an Aether Jar. The jar can be on any side of its rod,
   turned any way, so long as the rod's foot sits on the jar's top.

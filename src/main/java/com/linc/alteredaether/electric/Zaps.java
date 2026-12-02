@@ -28,7 +28,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A shock from live copper, a Squall Generator or a storm aercloud. It hurts for a set amount (electrocution passes
+ * A shock from live copper, a live rod or a Squall Generator. It hurts for a set amount (electrocution passes
  * armour) and throws the target back the way it came, or away from the source if it was standing still. Leather and
  * gem boots ({@code #altered_aether:insulating_boots}) keep their wearer out of the circuit, as they keep a player off
  * charged copper in a storm (see storm/TempestStorms).

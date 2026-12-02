@@ -61,7 +61,6 @@ public final class AAElectricProvider extends JsonDataProvider {
     protected void generate() {
         jar();
         bowls();
-        stormAercloud();
         staticBoots();
         wheel();
         flashBlasting();
@@ -83,7 +82,6 @@ public final class AAElectricProvider extends JsonDataProvider {
         lang.put(jade + "creative_energy", "Charge: endless");
         lang.put(block + "squall_insulator", "Squall Insulator");
         lang.put(block + "squall_generator", "Squall Generator");
-        lang.put(block + "storm_aercloud", "Storm Aercloud");
         lang.put(block + "aerogel_wheel", "Aerogel Wheel");
         lang.put("item." + AlteredAether.MOD_ID + ".static_boots", "Static Boots");
         lang.put(tip + "energy", "%s / %s Æ");
@@ -519,22 +517,6 @@ public final class AAElectricProvider extends JsonDataProvider {
         return elements;
     }
 
-    /** A cold aercloud's shape, and its drop, in storm grey; a squall drops it (see AALootProvider). */
-    private void stormAercloud() {
-        JsonObject model = new JsonObject();
-        model.addProperty("parent", M + "block/phased_aercloud");
-        JsonObject textures = new JsonObject();
-        textures.addProperty("cloud", M + "block/storm_aercloud");
-        textures.addProperty("particle", M + "block/storm_aercloud");
-        model.add("textures", textures);
-        asset("models/block", AlteredAether.id("storm_aercloud"), model);
-        JsonObject variants = new JsonObject();
-        variants.add("", modelRef("storm_aercloud", 0, 0));
-        blockstate("storm_aercloud", variants);
-        itemFromBlock("storm_aercloud", "storm_aercloud");
-        blockLoot("storm_aercloud", null);
-    }
-
     private void staticBoots() {
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:item/generated");
@@ -547,7 +529,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         json.addProperty("category", "equipment");
         JsonArray ingredients = new JsonArray();
         ingredients.add(item("minecraft:leather_boots"));
-        ingredients.add(item(M + "storm_aercloud"));
+        ingredients.add(item("aether:blue_aercloud"));
         json.add("ingredients", ingredients);
         json.add("result", result("static_boots", 1));
         data("recipe", AlteredAether.id("static_boots"), json);
@@ -611,8 +593,8 @@ public final class AAElectricProvider extends JsonDataProvider {
     private void tags() {
         tag("item", ResourceLocation.fromNamespaceAndPath("accessories", "shoes"), M + "static_boots");
         tag("item", AlteredAether.id("squall_generator_fuel"), "aether:ambrosium_shard", "aether:ambrosium_block");
-        tag("item", AlteredAether.id("superheats_squall_generator"), M + "storm_aercloud",
-                "deep_aether:sterling_aercloud");
+        // only Deep Aether's for now; something of our own is still to be chosen
+        tag("item", AlteredAether.id("superheats_squall_generator"), "deep_aether:sterling_aercloud");
         tag("damage_type", ResourceLocation.withDefaultNamespace("no_knockback"), M + "electrocution");
         tag("damage_type", ResourceLocation.withDefaultNamespace("bypasses_armor"), M + "electrocution");
     }

@@ -56,7 +56,7 @@ import java.util.List;
  * little ({@code copper_drain} FE a tick). The live set is found again every couple of seconds, so copper laid or
  * broken joins or leaves it without the jar being told.
  *
- * <p>A lightning rod on a charged jar's top is live too: what touches it is shocked as in a storm aercloud.
+ * <p>A lightning rod on a charged jar's top is live too: what touches it is shocked now and then.
  *
  * <p>The creative jar is always full, gives out whatever is asked of it, and nothing it powers drains it.
  *
@@ -72,7 +72,7 @@ public class AetherJarBlockEntity extends BlockEntity {
     private static final int COPPER_ZAP = 10;
     /** Ticks between looks for bodies touching a live rod; each one found is shocked one time in {@link #ROD_CHANCE}. */
     private static final int ROD_CHECK = 2;
-    /** With {@link #ROD_CHECK}, the storm aercloud's one time in forty a tick. */
+    /** With {@link #ROD_CHECK}, one time in forty a tick. */
     private static final int ROD_CHANCE = 20;
     /** How near a body must come to a rod to touch it. */
     private static final double ROD_TOUCH = 0.05;
@@ -431,7 +431,7 @@ public class AetherJarBlockEntity extends BlockEntity {
             return;
         }
         AABB touch = state.getShape(level, rod).bounds().move(rod).inflate(ROD_TOUCH);
-        float damage = AACommonConfig.STORM_AERCLOUD_DAMAGE.get().floatValue();
+        float damage = AACommonConfig.LIVE_ROD_DAMAGE.get().floatValue();
         Vec3 from = Vec3.atCenterOf(rod);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, touch, e -> !(e instanceof Squall))) {
             if (level.random.nextInt(ROD_CHANCE) == 0) {

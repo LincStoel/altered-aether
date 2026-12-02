@@ -167,7 +167,7 @@ public final class AACommonConfig {
     public static final IntValue COPPER_MAX_BLOCKS;
     public static final DoubleValue COPPER_DRAIN;
     public static final DoubleValue ZAP_DAMAGE;
-    public static final DoubleValue STORM_AERCLOUD_DAMAGE;
+    public static final DoubleValue LIVE_ROD_DAMAGE;
     public static final DoubleValue GENERATOR_CHARGE_EFFICIENCY;
     public static final IntValue GENERATOR_FE_COST;
     public static final IntValue GENERATOR_ZAP_INTERVAL;
@@ -561,8 +561,8 @@ public final class AACommonConfig {
         ZAP_DAMAGE = b.comment("Damage a shock from live copper or a Squall Generator does. Leather and gem boots",
                         "(#altered_aether:insulating_boots) protect from every shock.")
                 .defineInRange("zap_damage", 2.0, 0.0, 100.0);
-        STORM_AERCLOUD_DAMAGE = b.comment("Damage a storm aercloud's shock does to what is inside it.")
-                .defineInRange("storm_aercloud_damage", 1.0, 0.0, 100.0);
+        LIVE_ROD_DAMAGE = b.comment("Damage a live lightning rod on a charged Aether Jar's top does to what touches it.")
+                .defineInRange("live_rod_damage", 1.0, 0.0, 100.0);
         GENERATOR_CHARGE_EFFICIENCY = b.comment("Share of the FE a Squall Generator burns (ambrosium counted at",
                         "generator_fe_cost a tick) that its shocks put into an Aether Jar through a lightning rod on the",
                         "jar's top.")

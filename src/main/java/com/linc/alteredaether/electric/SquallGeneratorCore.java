@@ -56,10 +56,10 @@ import java.util.Optional;
  * <p>It runs on ambrosium, a shard keeping it going as long as a lump of coal keeps a furnace (the Aether gives them the
  * same burn time), or else on FE, {@code generator_fe_cost} a tick, taken in on any side but its front and back. Like a
  * blaze burner, once lit it burns whether or not anything uses it, and it holds no stack of fuel: it takes ambrosium
- * (and storm aerclouds) one at a time, straight into its fire, while what is burning is under {@link #MAX_BURN} ticks,
+ * (and superheating aerclouds) one at a time, straight into its fire, while what is burning is under {@link #MAX_BURN} ticks,
  * so a hopper or funnel can't load more into it than that. While running it
  * <ul>
- * <li>counts as heated for a Create basin above it, or superheated while a storm or sterling aercloud fed to it lasts;</li>
+ * <li>counts as heated for a Create basin above it, or superheated while a sterling aercloud fed to it lasts;</li>
  * <li>every {@code generator_zap_interval} ticks shocks what it faces, {@link #REACH} blocks out through open space, or
  * as far as {@link #ROD_REACH} to a lightning rod in line with it, which the arc then makes for: the block it ends on,
  * if oxidised copper, loses a stage (as a lightning rod does), mobs along the way are hurt and thrown back

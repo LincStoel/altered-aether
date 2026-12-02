@@ -92,14 +92,12 @@ public final class AALootProvider extends JsonDataProvider {
     }
 
     /**
-     * The zephyr's drop, a cold aercloud or two, and a storm aercloud of its own now and then (see electric/); each one
-     * more with looting.
+     * The zephyr's drop, a cold aercloud or two; one more with looting.
      */
     private void squall() {
         JsonObject table = new JsonObject();
         table.addProperty("type", "minecraft:entity");
-        table.add("pools", entries(squallPool("aether:cold_aercloud", 2),
-                squallPool(AlteredAether.MOD_ID + ":storm_aercloud", 1)));
+        table.add("pools", entries(squallPool("aether:cold_aercloud", 2)));
         table.addProperty("random_sequence", AlteredAether.MOD_ID + ":entities/squall");
         data("loot_table/entities", AlteredAether.id("squall"), table);
     }

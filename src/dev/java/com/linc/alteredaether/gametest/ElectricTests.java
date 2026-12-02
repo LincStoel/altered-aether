@@ -64,7 +64,7 @@ import java.util.UUID;
 
 /**
  * The Tempest Peaks electricity without Create: the Aether Jar's charge and its live copper, the Squall Generator's
- * fuel, jar charging, shocks and flash blasting, catching a squall both ways, the storm aercloud and the Static Boots.
+ * fuel, jar charging, shocks and flash blasting, catching a squall both ways and the Static Boots.
  */
 @GameTestHolder(AlteredAether.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -706,22 +706,7 @@ public final class ElectricTests {
         });
     }
 
-    // -- storm aercloud and boots --
-
-    @GameTest(template = "arena", timeoutTicks = 400)
-    public static void aStormAercloudShocksWhatIsInIt(GameTestHelper helper) {
-        floor(helper, new BlockPos(5, 2, 5));
-        helper.setBlock(new BlockPos(5, 3, 5), ElectricRegistries.STORM_AERCLOUD.get());
-        // walled in, or it wanders off the one cloud (a pig without AI never moves, so a block never sees it)
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            helper.setBlock(new BlockPos(5, 3, 5).relative(side), Blocks.GLASS);
-            helper.setBlock(new BlockPos(5, 4, 5).relative(side), Blocks.GLASS);
-        }
-        Pig pig = helper.spawn(EntityType.PIG, new Vec3(5.5, 3.2, 5.5));
-        pig.setPersistenceRequired();
-        float health = pig.getHealth();
-        helper.succeedWhen(() -> helper.assertTrue(pig.getHealth() < health, "the pig in the cloud wasn't shocked"));
-    }
+    // -- boots --
 
     @GameTest(template = "arena")
     public static void staticBootsCapBoostedJumpsOnly(GameTestHelper helper) {

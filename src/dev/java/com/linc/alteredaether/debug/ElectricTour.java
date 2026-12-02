@@ -62,7 +62,7 @@ import java.util.function.Consumer;
  * system property {@code altered_aether.electric_tour} set (the client run's {@code -PaaElectricTour=<label>}), it
  * quick-plays the world "tour", builds a stage in open sky over the Aether's spawn and shoots
  * {@code screenshots/electric_<label>/NN_name.png}: the jars at each charge, the insulator and lit generators facing
- * several ways, the storm aercloud and the items, Jade on a jar and a generator, JEI's flash blasting page, and with
+ * several ways, the items, Jade on a jar and a generator, JEI's flash blasting page, and with
  * Create the wheel turning in its frame, a generator over a depot, and the wheel's Ponder scene. Then it quits.
  */
 public final class ElectricTour {
@@ -174,7 +174,6 @@ public final class ElectricTour {
                 .setValue(net.minecraft.world.level.block.LightningRodBlock.FACING, Direction.SOUTH));
         level.setBlockAndUpdate(o.offset(GENERATOR_NORTH).north(4), ElectricRegistries.AETHER_JAR.get().defaultBlockState()
                 .setValue(AetherJarBlock.FACING, Direction.SOUTH));
-        level.setBlockAndUpdate(o.offset(CLOUD), ElectricRegistries.STORM_AERCLOUD.get().defaultBlockState());
         // the creative jar upright, then charged jars turned toward the camera, east and upside down
         level.setBlockAndUpdate(o.offset(TURNED_JARS), ElectricRegistries.CREATIVE_AETHER_JAR.get().defaultBlockState());
         Direction[] turns = {Direction.SOUTH, Direction.EAST, Direction.DOWN};
@@ -284,7 +283,7 @@ public final class ElectricTour {
                 null));
         steps.add(new Step("squall_northeast", level -> { }, new Vec3(4.0, 1.62, -5.0), new Vec3(2.5, 0.6, -3.5), 40,
                 false, null));
-        steps.add(new Step("storm_cloud", level -> {
+        steps.add(new Step("items", level -> {
             drop(level, -0.6, ElectricRegistries.STATIC_BOOTS.get());
             drop(level, 0.0, ElectricRegistries.AETHER_JAR_ITEM.get());
             drop(level, 0.6, ElectricRegistries.SQUALL_GENERATOR_ITEM.get());
