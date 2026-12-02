@@ -231,6 +231,38 @@ public final class GolemTabletTests {
                 .thenSucceed();
     }
 
+    /**
+     * Tidy: an empty chest moved to the top of the list takes the family from the chest below it, and once moved it
+     * stays put.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200)
+    public static void tidyMovesAFamilyUpToAnEmptyChestAtTheTop(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        BlockPos a = new BlockPos(12, 2, 12), b = new BlockPos(20, 2, 12);
+        BaseContainerBlockEntity held = chest(helper, a, stacks(Items.COBBLESTONE, 10));
+        BaseContainerBlockEntity top = chest(helper, b);
+        tablet(helper);
+        int[] moved = {0};
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            link(helper, golem, a, b);
+            linkTablet(helper, golem);
+            order(helper, golem, b, a);
+        }).thenWaitUntil(() -> {
+            assertSettled(helper, golem);
+            helper.assertTrue(count(top, Items.COBBLESTONE) == 10 * 64,
+                    "the empty chest at the top holds " + count(top, Items.COBBLESTONE));
+            helper.assertTrue(held.isEmpty(), "the chest below still holds " + count(held, Items.COBBLESTONE));
+        }).thenExecute(() -> {
+            moved[0] = count(top, Items.COBBLESTONE);
+            GolemSorter.requestFullSort(helper.getLevel(), net(helper, golem));
+        }).thenIdle(100).thenExecute(() -> {
+            assertSettled(helper, golem);
+            helper.assertTrue(count(top, Items.COBBLESTONE) == moved[0] && held.isEmpty(),
+                    "a second sort moved the family again");
+        }).thenSucceed();
+    }
+
     /** Tidy: cobblestone fills two chests; the one first in the list is the one filled up. */
     @GameTest(template = "arena", timeoutTicks = 1200)
     public static void tidyFillsTheFirstChestInTheList(GameTestHelper helper) {

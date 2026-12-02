@@ -67,7 +67,9 @@ import java.util.Set;
  * narrowest (an item pinned outright, then the filter letting through the fewest items) and is shared out between
  * them: new ones go to the chest holding fewest, and the chests are kept within a stack of each other. The chests
  * pinning it more broadly take only what overflows them, and give it back once the narrowest have room. With a golem
- * tablet, how narrow a pin is doesn't count: every chest pinning the item fills in priority order.
+ * tablet, how narrow a pin is doesn't count: every chest pinning the item fills in priority order. In tidy mode the
+ * tablet's order also says which chests the families live in: an empty chest ranked above one a family holds takes the
+ * family in its place, and a family short of room takes the highest-ranked free chests.
  */
 public final class Planner {
     /** Moves planned at most at once; the rest wait for the next plan. */
@@ -311,13 +313,32 @@ public final class Planner {
             for (int i : chests) {
                 slotsHere.put(i, w.groupSlotsIn(i, group));
             }
-            // frozen chests keep theirs (nothing can leave them); then the chest it was for, then the most of it
+            // frozen chests keep theirs (nothing can leave them); then, with a tablet, the highest ranked; then the
+            // chest it was for, then the most of it
             chests.sort(Comparator.<Integer>comparingInt(i -> w.invs.get(i).frozen() ? 0 : 1)
+                    .thenComparingInt(i -> w.ranked() ? w.prio(i) : 0)
                     .thenComparingInt(i -> w.invs.get(i).claim() == group ? 0 : 1)
                     .thenComparingInt(i -> -slotsHere.get(i)).thenComparingInt(i -> i));
             for (int i : chests.subList(keep, chests.size())) {
                 type[i] = SURPLUS;
                 dominant[i] = -1;
+            }
+        }
+        // with a tablet, a family gives up a chest that an empty chest ranks above: it takes the empty one instead, as
+        // overflow below, so the top of the list fills first. Only an empty chest above draws it, so a settled
+        // layout stays put
+        if (w.ranked()) {
+            int bestEmpty = Integer.MAX_VALUE;
+            for (int i = 0; i < n; i++) {
+                if (type[i] == EMPTY && !w.invs.get(i).frozen()) {
+                    bestEmpty = Math.min(bestEmpty, w.prio(i));
+                }
+            }
+            for (int i = 0; i < n; i++) {
+                if (type[i] == DOMINANT && !w.invs.get(i).frozen() && w.prio(i) > bestEmpty) {
+                    type[i] = SURPLUS;
+                    dominant[i] = -1;
+                }
             }
         }
         // each crate is the equipment's or the odds and ends'
@@ -423,8 +444,9 @@ public final class Planner {
             for (int i : free) {
                 distance.put(i, w.distance(i, anchors));
             }
-            // with a golem tablet, chests as near as each other go by priority
-            free.sort(Comparator.<Integer>comparingInt(i -> -slotsHere.get(i))
+            // with a golem tablet, the highest ranked first; without, chests as near as each other by index
+            free.sort(Comparator.<Integer>comparingInt(i -> w.ranked() ? w.prio(i) : 0)
+                    .thenComparingInt(i -> -slotsHere.get(i))
                     .thenComparingLong(distance::get).thenComparingInt(w::prio).thenComparingInt(i -> i));
             while (left > 0 && !free.isEmpty()) {
                 int chest = free.remove(0);
