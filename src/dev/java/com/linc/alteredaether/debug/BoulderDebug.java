@@ -21,23 +21,42 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.fml.ModList;
 
-/** {@code /altered_aether boulder [stone] [ore]}: drops a boulder thirty blocks ahead of the caller, forty up. Needs Sable. */
+/** {@code /altered_aether boulder [stone] [ore]}: drops a boulder forty blocks above the block the caller is looking at (traced up to 256 blocks). Needs Sable. */
 final class BoulderDebug {
+    /** How far the caller's look is traced for the block to drop onto. */
+    private static final int REACH = 256;
+    /** How far above that block the boulder starts. */
+    private static final int DROP_HEIGHT = 40;
+
     static int drop(CommandSourceStack source, BlockState stone, BlockState ore) {
         if (!ModList.get().isLoaded(FallingBoulders.MOD)) {
             source.sendFailure(Component.literal("Falling boulders need Sable."));
             return 0;
         }
         ServerLevel level = source.getLevel();
-        Vec3 look = source.getRotation().y == 0 && source.getRotation().x == 0 ? new Vec3(0, 0, 1)
-                : Vec3.directionFromRotation(source.getRotation());
-        Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
-        Vec3 target = source.getPosition().add(flat.scale(30));
-        BlockPos origin = BlockPos.containing(target.x, source.getPosition().y + 40, target.z);
+        Entity entity = source.getEntity();
+        Vec3 eye = entity != null ? entity.getEyePosition() : source.getPosition();
+        Vec3 look = Vec3.directionFromRotation(source.getRotation());
+        ClipContext clip = entity != null
+                ? new ClipContext(eye, eye.add(look.scale(REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, entity)
+                : new ClipContext(eye, eye.add(look.scale(REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE,
+                        CollisionContext.empty());
+        BlockHitResult hit = level.clip(clip);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            source.sendFailure(Component.literal("Not looking at a block within " + REACH + " blocks."));
+            return 0;
+        }
+        BlockPos aim = hit.getBlockPos();
+        BlockPos origin = aim.above(DROP_HEIGHT);
         BlockState chosenStone = stone != null ? stone : BoulderOres.pickStone(level.getRandom()).defaultBlockState();
         BlockState chosenOre = ore != null ? ore : chooseOre(level, origin);
         var sub = FallingBoulders.spawn(level, origin, chosenStone, chosenOre, 0.25f, level.getRandom());
