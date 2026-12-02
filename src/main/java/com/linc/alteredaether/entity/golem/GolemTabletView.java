@@ -52,13 +52,14 @@ public final class GolemTabletView {
      * @param pos      one of its blocks
      * @param family   the family tidy mode keeps it for (a path), or empty
      * @param pinned   the item it is pinned to, or empty
+     * @param pin      that pin itself, an item or a Create filter, or empty
      * @param loaded   whether it is loaded; if not, its name, icon and family are as last seen and the rest unknown
      * @param fill     how full it is, 0 to 1 (slots used, or a drawer's room used)
      * @param flags    {@link #STUCK}, {@link #IN_USE}, {@link #STRICT}, {@link #CUT_OFF}
      * @param contents what it holds, each kind of item once with how many in all
      */
     public record Card(long key, BlockPos pos, Component name, ItemStack icon, String family, String pinned,
-                       boolean loaded, float fill, int flags, List<ItemStack> contents) {
+                       ItemStack pin, boolean loaded, float fill, int flags, List<ItemStack> contents) {
         public boolean has(int flag) {
             return (flags & flag) != 0;
         }
@@ -70,6 +71,7 @@ public final class GolemTabletView {
             ItemStack icon = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
             String family = buf.readUtf();
             String pinned = buf.readUtf();
+            ItemStack pin = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
             boolean loaded = buf.readBoolean();
             float fill = buf.readFloat();
             int flags = buf.readVarInt();
@@ -80,7 +82,7 @@ public final class GolemTabletView {
                 stack.setCount(buf.readVarInt());
                 contents.add(stack);
             }
-            return new Card(key, pos, name, icon, family, pinned, loaded, fill, flags, contents);
+            return new Card(key, pos, name, icon, family, pinned, pin, loaded, fill, flags, contents);
         }
 
         void encode(RegistryFriendlyByteBuf buf) {
@@ -90,6 +92,7 @@ public final class GolemTabletView {
             ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, icon);
             buf.writeUtf(family);
             buf.writeUtf(pinned);
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, pin);
             buf.writeBoolean(loaded);
             buf.writeFloat(fill);
             buf.writeVarInt(flags);
@@ -206,7 +209,8 @@ public final class GolemTabletView {
         }
         List<ItemStack> contents = new ArrayList<>(held.size());
         held.forEach((stackKey, count) -> contents.add(stackKey.stack.copyWithCount((int) Math.min(Integer.MAX_VALUE, count))));
-        return new Card(key, pos, chest.name(), chest.icon(), chest.family(), chest.pinned(), true, fill, flags,
+        return new Card(key, pos, chest.name(), chest.icon(), chest.family(), chest.pinned(), chest.pin(), true, fill,
+                flags,
                 contents);
     }
 
@@ -217,6 +221,6 @@ public final class GolemTabletView {
         Item item = location == null ? Items.CHEST : BuiltInRegistries.ITEM.get(location);
         ItemStack icon = new ItemStack(item == Items.AIR ? Items.CHEST : item);
         String family = net.claims().getOrDefault(key, "");
-        return new Card(key, pos, icon.getHoverName(), icon, family, "", false, -1, 0, List.of());
+        return new Card(key, pos, icon.getHoverName(), icon, family, "", ItemStack.EMPTY, false, -1, 0, List.of());
     }
 }

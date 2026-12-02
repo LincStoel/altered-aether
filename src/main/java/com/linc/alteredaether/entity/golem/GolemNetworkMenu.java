@@ -193,6 +193,26 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
         }
     }
 
+    /**
+     * Client: picks storage to glow ({@code chests}, by inventory key, shown by {@code icon}), or drops it if picked,
+     * before the server answers. False, sending nothing, if every colour is taken.
+     */
+    public boolean toggleChestPick(List<Long> chests, ItemStack icon) {
+        List<GolemSelections.Pick> list = new ArrayList<>(picks);
+        if (!list.removeIf(pick -> pick.isChests() && pick.chests().equals(chests))) {
+            if (list.size() >= GolemSelections.MAX) {
+                return false;
+            }
+            Set<DyeColor> taken = EnumSet.noneOf(DyeColor.class);
+            list.forEach(pick -> taken.add(pick.color()));
+            list.add(new GolemSelections.Pick(icon.copyWithCount(1), GolemSelections.firstFree(color, taken), 0,
+                    List.copyOf(chests)));
+        }
+        picks = List.copyOf(list);
+        PacketDistributor.sendToServer(new GolemPayloads.ChestPick(containerId, chests));
+        return true;
+    }
+
     /** Client: drops storage picked from a golem tablet (shown here among the picks). */
     public void dropChestPick(List<Long> chests) {
         picks = picks.stream().filter(pick -> !pick.chests().equals(chests)).toList();
@@ -254,10 +274,8 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
         }
         GolemNetworks.Net net = GolemNetworks.get(level).netOf(golem.getUUID());
         if (net != null) {
-            // only ever a drop from here: storage is picked on a tablet
-            if (GolemSelections.picks(player, net.id).stream().anyMatch(pick -> pick.chests().equals(chests))) {
-                GolemSelections.toggleChests(player, net, level, chests, ItemStack.EMPTY);
-            }
+            // a container's divider clicked, or a chest pick dropped: it glows, or stops
+            GolemSelections.toggleChests(player, net, level, chests, GolemTabletMenu.icon(level, net, chests));
             sendPicks(net);
         }
     }

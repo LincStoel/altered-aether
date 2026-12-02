@@ -25,6 +25,11 @@ import com.linc.alteredaether.entity.golem.GolemSorter;
 import com.linc.alteredaether.entity.golem.GolemStorage;
 import com.linc.alteredaether.entity.golem.GravititeGolem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -191,6 +196,8 @@ public final class AAJadePlugin implements IWailaPlugin {
         INSTANCE;
 
         private static final ResourceLocation UID = AlteredAether.id("golem_storage");
+        /** The most of a list filter's items shown under a pinned chest. */
+        private static final int PIN_ITEMS = 18;
 
         @Override
         public boolean shouldRequestData(BlockAccessor accessor) {
@@ -227,6 +234,26 @@ public final class AAJadePlugin implements IWailaPlugin {
                 }
                 tag.putString("pin", names.toString());
                 tag.putInt("pin_more", Math.max(0, all.size() - 3));
+                // a Create filter pinned: what it lets through, its items or its attributes
+                if (!pins.filters().isEmpty() && ModList.get().isLoaded(com.linc.alteredaether.compat.CreateCompat.MOD)) {
+                    ItemStack filter = pins.filters().getFirst();
+                    ListTag items = new ListTag(), lines = new ListTag();
+                    if (com.linc.alteredaether.compat.CreateFunnels.namesItems(filter)) {
+                        for (ItemStack listed : com.linc.alteredaether.compat.CreateFunnels.listed(filter)) {
+                            if (items.size() < PIN_ITEMS) {
+                                items.add(StringTag.valueOf(
+                                        BuiltInRegistries.ITEM.getKey(listed.getItem()).toString()));
+                            }
+                        }
+                    }
+                    if (items.isEmpty()) {
+                        for (Component line : com.linc.alteredaether.compat.CreateFunnels.summary(filter)) {
+                            lines.add(StringTag.valueOf(line.getString()));
+                        }
+                    }
+                    tag.put("pin_items", items);
+                    tag.put("pin_lines", lines);
+                }
             }
             // the family tidy mode keeps it for, as last planned
             String claim = net.claims().get(GolemStorage.inventoryKey(level, pos));
@@ -262,6 +289,21 @@ public final class AAJadePlugin implements IWailaPlugin {
                 tooltip.add(tag.getInt("pin_more") > 0
                         ? line("pinned_only_more", tag.getString("pin"), tag.getInt("pin_more"))
                         : line("pinned_only", tag.getString("pin")));
+                // a filter's items in a row of icons, or its attributes line by line
+                ListTag items = tag.getList("pin_items", Tag.TAG_STRING);
+                for (int i = 0; i < items.size(); i++) {
+                    ItemStack stack = new ItemStack(BuiltInRegistries.ITEM
+                            .get(ResourceLocation.parse(items.getString(i))));
+                    if (i == 0) {
+                        tooltip.add(snownee.jade.api.ui.IElementHelper.get().item(stack, 0.75F));
+                    } else {
+                        tooltip.append(snownee.jade.api.ui.IElementHelper.get().item(stack, 0.75F));
+                    }
+                }
+                ListTag lines = tag.getList("pin_lines", Tag.TAG_STRING);
+                for (int i = 0; i < lines.size(); i++) {
+                    tooltip.add(Component.literal(lines.getString(i)).withStyle(ChatFormatting.GRAY));
+                }
             }
         }
 

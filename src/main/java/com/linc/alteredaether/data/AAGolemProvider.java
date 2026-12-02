@@ -407,6 +407,7 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(gui + "odds_and_ends", "Odds and ends");
         lang.put(gui + "pinned", "Only %s");
         lang.put(gui + "at", "At %s, %s, %s");
+        lang.put(gui + "divider_click", "Click to make it glow");
         lang.put(gui + "empty", "Nothing stored");
         lang.put(gui + "no_match", "Nothing matches");
         lang.put(gui + "in_this_chest", "%s in this chest");

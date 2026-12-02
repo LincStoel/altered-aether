@@ -22,6 +22,7 @@ import com.simibubi.create.content.logistics.funnel.FunnelBlock;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -85,6 +86,20 @@ public final class CreateFunnels {
         }
         FilterItemStack parsed = FilterItemStack.of(filter);
         return stack -> parsed.test(level, stack);
+    }
+
+    /** Create's own summary of a filter, as its tooltip lists it: an attribute filter's attributes, say. */
+    public static List<Component> summary(ItemStack filter) {
+        return filter.getItem() instanceof FilterItem item ? item.makeSummary(filter) : List.of();
+    }
+
+    /** Whether {@code filter} is a list filter naming its items outright (a whitelist), not attributes or a blacklist. */
+    public static boolean namesItems(ItemStack filter) {
+        if (!isFilter(filter)) {
+            return false;
+        }
+        FilterItemStack parsed = FilterItemStack.of(filter);
+        return parsed instanceof FilterItemStack.ListFilterItemStack list && !list.isBlacklist;
     }
 
     /** The items {@code filter} names outright: itself if it is a plain item, a list filter's list if it isn't a blacklist. */

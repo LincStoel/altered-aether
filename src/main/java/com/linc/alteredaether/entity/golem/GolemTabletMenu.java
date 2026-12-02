@@ -317,8 +317,8 @@ public final class GolemTabletMenu extends AbstractContainerMenu implements Gole
         sendPicks(net);
     }
 
-    /** The block to show storage picked from the tablet by: its first card's. */
-    private static ItemStack icon(ServerLevel level, GolemNetworks.Net net, List<Long> chests) {
+    /** The block to show picked storage by: its first container's. */
+    static ItemStack icon(ServerLevel level, GolemNetworks.Net net, List<Long> chests) {
         for (BlockPos pos : net.links()) {
             if (level.isLoaded(pos) && GolemStorage.inventoryKey(level, pos) == chests.getFirst()) {
                 return new ItemStack(level.getBlockState(pos).getBlock().asItem());

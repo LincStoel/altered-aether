@@ -14,6 +14,8 @@
  */
 package com.linc.alteredaether.client.golem;
 
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import com.mojang.datafixers.util.Either;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AAClientConfig;
 import com.linc.alteredaether.config.AAClientConfig.NetworkSort;
@@ -560,8 +562,9 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     }
 
     /** A divider's tooltip: the container's name, what it is kept for in full, and where it is. */
-    private static List<Component> dividerTooltip(GolemNetworkView.Chest chest) {
+    private static List<Either<FormattedText, TooltipComponent>> dividerTooltip(GolemNetworkView.Chest chest) {
         List<Component> tooltip = new ArrayList<>();
+        int pinAt = -1;
         tooltip.add(chest.name());
         if (!chest.family().isEmpty()) {
             List<String> words = familyWords(chest.family());
@@ -569,10 +572,16 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
                     : Component.literal(String.join(" › ", words))).withStyle(ChatFormatting.GRAY));
         } else if (!chest.pinned().isEmpty()) {
             tooltip.add(Component.translatable(KEY + "pinned", chest.pinned()).withStyle(ChatFormatting.GRAY));
+            pinAt = tooltip.size();
         }
         tooltip.add(Component.translatable(KEY + "at", chest.pos().getX(), chest.pos().getY(), chest.pos().getZ())
                 .withStyle(ChatFormatting.GRAY));
-        return tooltip;
+        tooltip.add(Component.translatable(KEY + "divider_click").withStyle(ChatFormatting.DARK_GRAY));
+        List<Either<FormattedText, TooltipComponent>> elements = PinTooltip.lines(tooltip);
+        if (pinAt >= 0) {
+            elements.addAll(pinAt, PinTooltip.of(chest.pin()));
+        }
+        return elements;
     }
 
     private int maxScroll() {
@@ -793,7 +802,8 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     private void renderHoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         int line = lineAt(mouseX, mouseY);
         if (line >= 0 && lines.get(line).divider() != null) {
-            graphics.renderComponentTooltip(font, dividerTooltip(lines.get(line).divider()), mouseX, mouseY);
+            graphics.renderComponentTooltipFromElements(font, dividerTooltip(lines.get(line).divider()), mouseX, mouseY,
+                    ItemStack.EMPTY);
             return;
         }
         Tile tile = tileAt(mouseX, mouseY);
@@ -972,6 +982,19 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
             if (tile != null || pick >= 0) {
                 search.setFocused(false);
                 toggle(tile != null ? tile.entry().item() : menu.picks().get(pick).item());
+                return true;
+            }
+            int line = tile == null && pick < 0 ? lineAt(mouseX, mouseY) : -1;
+            if (line >= 0 && lines.get(line).divider() != null) {
+                // a container's divider: it glows in a colour of its own (as storage picked on a tablet), or stops
+                search.setFocused(false);
+                GolemNetworkView.Chest chest = lines.get(line).divider();
+                if (menu.toggleChestPick(List.of(chest.key()), chest.icon())) {
+                    resize();
+                    minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
+                } else {
+                    minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F));
+                }
                 return true;
             }
         }

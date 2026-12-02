@@ -14,6 +14,9 @@
  */
 package com.linc.alteredaether.client.golem;
 
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.network.chat.FormattedText;
+import com.mojang.datafixers.util.Either;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.entity.golem.GolemSelections;
 import com.linc.alteredaether.entity.golem.GolemTabletMenu;
@@ -859,8 +862,10 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             return;
         }
         lines.add(Component.translatable(KEY + "fill", Math.round(card.fill() * 100)).withStyle(ChatFormatting.GRAY));
+        int pinAt = -1;
         if (card.has(GolemTabletView.STRICT)) {
             lines.add(Component.translatable(KEY + "strict", card.pinned()).withStyle(ChatFormatting.YELLOW));
+            pinAt = lines.size();
         }
         if (card.has(GolemTabletView.STUCK)) {
             lines.add(Component.translatable(KEY + "stuck").withStyle(ChatFormatting.RED));
@@ -875,17 +880,24 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
             lines.add(Component.translatable(KEY + "chained").withStyle(ChatFormatting.GRAY));
         }
         List<ItemStack> contents = card.contents();
-        if (contents.isEmpty()) {
-            lines.add(1, Component.translatable(KEY + "contents_empty").withStyle(ChatFormatting.GRAY));
-            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
-            return;
-        }
         List<ItemStack> shown = contents.size() > ContentsTooltip.MAX ? contents.subList(0, ContentsTooltip.MAX) : contents;
-        if (contents.size() > shown.size()) {
-            lines.add(1, Component.translatable(KEY + "contents_more", contents.size() - shown.size())
+        if (contents.isEmpty() || contents.size() > shown.size()) {
+            lines.add(1, (contents.isEmpty() ? Component.translatable(KEY + "contents_empty")
+                    : Component.translatable(KEY + "contents_more", contents.size() - shown.size()))
                     .withStyle(ChatFormatting.GRAY));
+            if (pinAt >= 0) {
+                pinAt++;
+            }
         }
-        graphics.renderTooltip(font, lines, Optional.of(new ContentsTooltip(List.copyOf(shown))), mouseX, mouseY);
+        // what the pin lets through goes under its line: a list filter's items, an attribute filter's attributes
+        List<Either<FormattedText, TooltipComponent>> elements = PinTooltip.lines(lines);
+        if (pinAt >= 0) {
+            elements.addAll(pinAt, PinTooltip.of(card.pin()));
+        }
+        if (!shown.isEmpty()) {
+            elements.add(Either.right(new ContentsTooltip(List.copyOf(shown))));
+        }
+        graphics.renderComponentTooltipFromElements(font, elements, mouseX, mouseY, ItemStack.EMPTY);
     }
 
     // ---------------------------------------------------------------------------------------------------------------

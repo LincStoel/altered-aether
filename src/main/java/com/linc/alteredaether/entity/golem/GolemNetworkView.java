@@ -45,9 +45,11 @@ public final class GolemNetworkView {
     /**
      * One inventory: where it is (one of its blocks), what to call it, its block as an item, and what it is kept for:
      * the family tidy mode last gave it (a path such as {@code overworld/blocks/wood/spruce}, or empty), or the item
-     * pinned to it (or empty).
+     * pinned to it (or empty), with the pin itself (an item, or a Create filter, whose tooltip says what it lets
+     * through; empty if none), and its inventory key, by which a click picks it to glow.
      */
-    public record Chest(BlockPos pos, Component name, ItemStack icon, String family, String pinned) {
+    public record Chest(BlockPos pos, long key, Component name, ItemStack icon, String family, String pinned,
+                        ItemStack pin) {
     }
 
     /**
@@ -67,8 +69,9 @@ public final class GolemNetworkView {
             int chestCount = buf.readVarInt();
             List<Chest> chests = new ArrayList<>(chestCount);
             for (int i = 0; i < chestCount; i++) {
-                chests.add(new Chest(buf.readBlockPos(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf),
-                        ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(), buf.readUtf()));
+                chests.add(new Chest(buf.readBlockPos(), buf.readLong(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf),
+                        ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(), buf.readUtf(),
+                        ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)));
             }
             int entryCount = buf.readVarInt();
             List<Entry> entries = new ArrayList<>(entryCount);
@@ -91,10 +94,12 @@ public final class GolemNetworkView {
             buf.writeVarInt(chests.size());
             for (Chest chest : chests) {
                 buf.writeBlockPos(chest.pos());
+                buf.writeLong(chest.key());
                 ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, chest.name());
                 ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, chest.icon());
                 buf.writeUtf(chest.family());
                 buf.writeUtf(chest.pinned());
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, chest.pin());
             }
             buf.writeVarInt(entries.size());
             for (Entry entry : entries) {
@@ -234,15 +239,17 @@ public final class GolemNetworkView {
     static Chest chest(ServerLevel level, GolemNetworks.Net net, BlockPos pos, long key, GolemStorage.Role role) {
         GolemStorage.Pins pins = GolemStorage.pinsForView(level, pos);
         String pinned = "";
+        ItemStack pin = ItemStack.EMPTY;
         if (!pins.isEmpty()) {
-            ItemStack first = pins.items().isEmpty() ? pins.filters().getFirst() : pins.items().getFirst();
-            pinned = first.getHoverName().getString();
+            pin = (pins.items().isEmpty() ? pins.filters().getFirst() : pins.items().getFirst()).copyWithCount(1);
+            pinned = pin.getHoverName().getString();
         }
         // the family tidy mode keeps it for, as last planned (as Jade shows it)
         String claim = net.claims().get(key);
         String family = claim != null && pins.isEmpty()
                 && (role == GolemStorage.Role.STORAGE || role == GolemStorage.Role.MISC) ? claim : "";
-        return new Chest(pos, name(level, pos), new ItemStack(level.getBlockState(pos).getBlock().asItem()), family, pinned);
+        return new Chest(pos, key, name(level, pos), new ItemStack(level.getBlockState(pos).getBlock().asItem()), family,
+                pinned, pin);
     }
 
     /** What to call the inventory at {@code pos}: its custom name, or its block's name. */
