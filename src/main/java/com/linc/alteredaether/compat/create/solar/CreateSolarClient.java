@@ -22,6 +22,7 @@ import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
 import com.simibubi.create.foundation.block.connected.CTSpriteShifter;
 import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -56,8 +57,9 @@ public final class CreateSolarClient {
         event.registerBlockEntityRenderer(CreateSolar.ZANITE_LENS_BLOCK_ENTITY.get(), ZaniteLensRenderer::new);
     }
 
-    /** Lenses drawn by Flywheel where it can, the renderer standing down. */
+    /** The Ponder scenes; lenses drawn by Flywheel where it can, the renderer standing down. */
     private static void setup(FMLClientSetupEvent event) {
+        PonderIndex.addPlugin(new SolarPonder());
         event.enqueueWork(() -> SimpleBlockEntityVisualizer.builder(CreateSolar.ZANITE_LENS_BLOCK_ENTITY.get())
                 .factory(ZaniteLensVisual::new).skipVanillaRender(lens -> true).apply());
     }
