@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,7 +27,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
 /**
  * Draws a zanite lens's frame and lens turned to its aim ({@link LensAim}), when Flywheel isn't drawing them (see
- * {@link ZaniteLensVisual}), as in Ponder.
+ * {@link ZaniteLensVisual}), as in Ponder. It swings slowly to a new aim ({@link LensMotion}).
  */
 public class ZaniteLensRenderer implements BlockEntityRenderer<ZaniteLensBlockEntity> {
     public ZaniteLensRenderer(BlockEntityRendererProvider.Context context) {
@@ -38,7 +39,7 @@ public class ZaniteLensRenderer implements BlockEntityRenderer<ZaniteLensBlockEn
         if (VisualizationManager.supportsVisualization(lens.getLevel())) {
             return;
         }
-        LensAim aim = LensAim.of(lens, partialTick);
+        LensAim aim = lens.shownAim(partialTick, AnimationTickHolder.getRenderTime(lens.getLevel()));
         CachedBuffers.partial(SolarPartials.LENS_FRAME, lens.getBlockState())
                 .center().rotate(aim.yaw(), net.minecraft.core.Direction.Axis.Y).uncenter()
                 .light(light).renderInto(pose, buffers.getBuffer(RenderType.cutout()));

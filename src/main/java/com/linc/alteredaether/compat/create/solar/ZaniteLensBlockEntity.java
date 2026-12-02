@@ -36,6 +36,8 @@ import org.jetbrains.annotations.Nullable;
 public class ZaniteLensBlockEntity extends BlockEntity {
     @Nullable
     private Vec3 target;
+    /** The client's swing toward its aim. */
+    private final LensMotion motion = new LensMotion();
 
     public ZaniteLensBlockEntity(BlockPos pos, BlockState state) {
         super(CreateSolar.ZANITE_LENS_BLOCK_ENTITY.get(), pos, state);
@@ -69,6 +71,16 @@ public class ZaniteLensBlockEntity extends BlockEntity {
     @Nullable
     public Vec3 target() {
         return target;
+    }
+
+    /** The aim to draw at {@code time} (render ticks): swinging slowly toward {@link LensAim#of}. Client only. */
+    LensAim shownAim(float partialTick, float time) {
+        return motion.at(LensAim.of(this, partialTick), time);
+    }
+
+    /** Whether the drawn lens is still swinging at {@code time} (render ticks). Client only. */
+    boolean swinging(float time) {
+        return motion.moving(time);
     }
 
     /** Aims it, telling the clients if that changed. */
