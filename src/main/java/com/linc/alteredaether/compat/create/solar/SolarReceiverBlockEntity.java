@@ -16,6 +16,8 @@ package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.network.chat.Component;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.server.level.ServerLevel;
@@ -39,13 +41,15 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * One block of a solar receiver. Every block knows its receiver's master, the controller at the bottom north-west
  * corner, and hands its fluid face to it; the master holds the water and steam tanks for the whole receiver
  * ({@link #CAPACITY_PER_BLOCK} each per block) and does the receiver's work. A block in no receiver (a casing with no
  * controllers under it, say) holds nothing and takes no pipes.
  */
-public class SolarReceiverBlockEntity extends BlockEntity {
+public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     public static final int CAPACITY_PER_BLOCK = 1_000;
 
     @Nullable
@@ -85,6 +89,8 @@ public class SolarReceiverBlockEntity extends BlockEntity {
     private int nextSurvey;
     private double steamOwed;
     private boolean indexed;
+    /** On the master, synced: whether it has run out of water. */
+    private boolean dry = true;
 
     public SolarReceiverBlockEntity(BlockPos pos, BlockState state) {
         super(CreateSolar.SOLAR_RECEIVER_BLOCK_ENTITY.get(), pos, state);
@@ -260,6 +266,10 @@ public class SolarReceiverBlockEntity extends BlockEntity {
 
     /** Boils water into steam at the heat the sky allows now. */
     private void boil() {
+        if (dry != water.isEmpty()) {
+            dry = water.isEmpty();
+            sync();
+        }
         steamOwed += steamRate();
         int amount = (int) steamOwed;
         if (amount <= 0) {
@@ -304,6 +314,17 @@ public class SolarReceiverBlockEntity extends BlockEntity {
 
     public float sun() {
         return sun;
+    }
+
+    /** Whether the master has no water to boil. */
+    public boolean dry() {
+        return dry;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        SolarGoggles.add(this, tooltip);
+        return true;
     }
 
     /** Heat now, with the sky's share. */
@@ -450,6 +471,7 @@ public class SolarReceiverBlockEntity extends BlockEntity {
         radius = tag.getInt("Radius");
         maxHeat = tag.getFloat("MaxHeat");
         sun = tag.getFloat("Sun");
+        dry = !tag.contains("Dry") || tag.getBoolean("Dry");
         int capacity = isMaster() ? CAPACITY_PER_BLOCK * blocks() : 0;
         water.setCapacity(capacity);
         steam.setCapacity(capacity);
@@ -468,6 +490,7 @@ public class SolarReceiverBlockEntity extends BlockEntity {
         tag.putInt("Radius", radius);
         tag.putFloat("MaxHeat", maxHeat);
         tag.putFloat("Sun", sun);
+        tag.putBoolean("Dry", dry);
     }
 
     @Override

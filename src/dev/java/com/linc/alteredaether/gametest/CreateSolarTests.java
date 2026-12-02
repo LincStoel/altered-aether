@@ -141,6 +141,13 @@ public final class CreateSolarTests {
         }
     }
 
+    @GameTest(template = "arena")
+    public static void theGogglesCountFullBoilers(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.boilerWording(helper);
+        }
+    }
+
     private static boolean create(GameTestHelper helper) {
         if (ModList.get().isLoaded(CreateCompat.MOD)) {
             return true;

@@ -16,7 +16,9 @@ package com.linc.alteredaether.gametest;
 
 import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.compat.create.solar.SolarReceiverBlockEntity;
+import com.linc.alteredaether.compat.create.solar.SolarGoggles;
 import com.linc.alteredaether.compat.create.solar.SolarSun;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import com.linc.alteredaether.compat.create.solar.SteamCoilBlock;
 import com.linc.alteredaether.compat.create.solar.ZaniteLensBlockEntity;
 import net.minecraft.world.level.block.Blocks;
@@ -270,6 +272,23 @@ final class CreateSolarCheck {
             helper.getLevel().setDayTime(6_000);
             helper.succeed();
         });
+    }
+
+    /** "Heat 41: enough for 2 full boilers + 5", and its other wordings. */
+    static void boilerWording(GameTestHelper helper) {
+        wording(helper, 41, "boilers.more.many", 41, 2, 5);
+        wording(helper, 20, "boilers.more.one", 20, 1, 2);
+        wording(helper, 36, "boilers.exact.many", 36, 2);
+        wording(helper, 18, "boilers.exact.one", 18, 1);
+        wording(helper, 7, "boilers.none", 7);
+        helper.succeed();
+    }
+
+    private static void wording(GameTestHelper helper, int heat, String key, Object... args) {
+        TranslatableContents text = (TranslatableContents) SolarGoggles.boilers(heat).getContents();
+        helper.assertValueEqual(text.getKey(), "goggles.altered_aether.solar." + key, "the wording for " + heat);
+        helper.assertValueEqual(java.util.Arrays.asList(text.getArgs()), java.util.Arrays.asList(args),
+                "the numbers for " + heat);
     }
 
     private static void noon(GameTestHelper helper) {
