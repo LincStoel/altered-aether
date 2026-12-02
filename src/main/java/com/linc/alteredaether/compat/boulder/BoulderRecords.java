@@ -18,9 +18,13 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,7 +32,8 @@ import java.util.UUID;
 
 /**
  * The falling boulders in a level, by their sub-level's id, so one that Sable puts away when its chunks unload (and
- * loads again later) is still settled, and still passes through the end sea, when it comes back.
+ * loads again later) is still settled, and still passes through the end sea, when it comes back. Also the chunks a
+ * boulder has already come down in, which no other boulder is sent to.
  */
 public final class BoulderRecords extends SavedData {
     private static final String ID = "altered_aether_falling_boulders";
@@ -54,6 +59,8 @@ public final class BoulderRecords extends SavedData {
     }
 
     private final Map<UUID, Entry> entries = new LinkedHashMap<>();
+    /** Chunks a boulder has come down in, as {@link net.minecraft.world.level.ChunkPos#toLong} values. */
+    private final LongSet struck = new LongOpenHashSet();
 
     public static BoulderRecords get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(BoulderRecords::new, BoulderRecords::load), ID);
@@ -88,6 +95,26 @@ public final class BoulderRecords extends SavedData {
         }
     }
 
+    /** Whether a boulder has already come down in this chunk. */
+    boolean struck(long chunk) {
+        return struck.contains(chunk);
+    }
+
+    /** Notes that a boulder has come down in this chunk, so no other one is sent there. */
+    void strike(long chunk) {
+        if (struck.add(chunk)) {
+            setDirty();
+        }
+    }
+
+    /** For the checks: forgets every chunk a boulder has come down in. */
+    void clearStruck() {
+        if (!struck.isEmpty()) {
+            struck.clear();
+            setDirty();
+        }
+    }
+
     void markMoved(Entry entry) {
         if (!entry.moved) {
             entry.moved = true;
@@ -101,6 +128,9 @@ public final class BoulderRecords extends SavedData {
             CompoundTag entry = (CompoundTag) raw;
             records.entries.put(NbtUtils.loadUUID(entry.get("id")),
                     new Entry(entry.getLong("started"), entry.getInt("blocks"), entry.getBoolean("moved")));
+        }
+        for (long chunk : tag.getLongArray("struck")) {
+            records.struck.add(chunk);
         }
         return records;
     }
@@ -117,6 +147,7 @@ public final class BoulderRecords extends SavedData {
             list.add(item);
         }
         tag.put("boulders", list);
+        tag.put("struck", new LongArrayTag(struck.toLongArray()));
         return tag;
     }
 }

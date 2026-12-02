@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -126,7 +127,8 @@ final class BoulderSpawner {
                     player.getName().getString(), recent);
             return false;
         }
-        int[] why = new int[5];
+        int[] why = new int[6];
+        BoulderRecords records = BoulderRecords.get(level);
         for (int tries = 0; tries < 12; tries++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double distance = MIN_DISTANCE + random.nextDouble() * (MAX_DISTANCE - MIN_DISTANCE);
@@ -139,6 +141,10 @@ final class BoulderSpawner {
             int surface = Math.max(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z),
                     level.getMinBuildHeight() + 1);
             BlockPos landing = new BlockPos(x, surface, z);
+            if (struck(level, records, x, z)) {
+                why[5]++;
+                continue;
+            }
             if (nearPlayer(level, x, z)) {
                 why[2]++;
                 continue;
@@ -158,8 +164,21 @@ final class BoulderSpawner {
             return true;
         }
         AlteredAether.LOGGER.info("Falling boulders: no spot near {} in 12 tries (chunks not loaded {}, "
-                + "too close to a player {}, structure {}, sky not clear {})", player.getName().getString(), why[0],
-                why[2], why[3], why[4]);
+                + "too close to a player {}, structure {}, sky not clear {}, chunk already struck {})",
+                player.getName().getString(), why[0], why[2], why[3], why[4], why[5]);
+        return false;
+    }
+
+    /** Whether a boulder has already come down in this chunk, or one is on its way there. */
+    private static boolean struck(ServerLevel level, BoulderRecords records, int x, int z) {
+        if (records.struck(ChunkPos.asLong(x >> 4, z >> 4))) {
+            return true;
+        }
+        for (Pending pending : PENDING) {
+            if (pending.level == level && pending.ground.getX() >> 4 == x >> 4 && pending.ground.getZ() >> 4 == z >> 4) {
+                return true;
+            }
+        }
         return false;
     }
 
@@ -211,6 +230,8 @@ final class BoulderSpawner {
         BlockState stone = BoulderOres.pickStone(random).defaultBlockState();
         if (FallingBoulders.spawn(level, pending.origin, stone, ore, ORE_CHANCE, random) == null) {
             AlteredAether.LOGGER.info("Falling boulders: nothing could be made at {}", pending.origin);
+        } else {
+            BoulderRecords.get(level).strike(ChunkPos.asLong(pending.ground));
         }
     }
 

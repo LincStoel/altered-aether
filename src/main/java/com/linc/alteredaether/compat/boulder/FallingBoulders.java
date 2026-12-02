@@ -180,6 +180,7 @@ public final class FallingBoulders {
         for (UUID id : new ArrayList<>(records.entries().keySet())) {
             release(records, id);
         }
+        records.clearStruck();
     }
 
     /** How many boulders this level is keeping track of. */
@@ -655,6 +656,8 @@ public final class FallingBoulders {
 
         BlockPos middle = BlockPos.containing(bounds(worldCentres(level, sub)).getCenter());
         boolean allowed = BoulderProtection.allowed(level, middle);
+        // one that rolled into the next chunk has come down there too
+        BoulderRecords.get(level).strike(net.minecraft.world.level.ChunkPos.asLong(middle));
 
         for (BlockPos local : locals) {
             level.setBlock(local, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
