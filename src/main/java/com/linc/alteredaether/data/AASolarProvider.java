@@ -385,10 +385,11 @@ public final class AASolarProvider extends JsonDataProvider {
         data("loot_table/blocks", AlteredAether.id("zanite_lens"), blockLoot("zanite_lens"), "create");
 
         JsonObject key = new JsonObject();
-        key.add("N", item(M + "enchanted_gravitite_nugget"));
+        key.add("G", item(M + "enchanted_gravitite_nugget"));
         key.add("P", item(M + PANE));
-        key.add("A", item("create:andesite_alloy"));
-        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "NPN", "AAA"), "create");
+        key.add("S", item("create:shaft"));
+        key.add("C", item("create:andesite_casing"));
+        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "GPG", " S ", " C "), "create");
     }
 
     /** A box with every face drawn with {@code texture}, each face's uv its own extent. */
