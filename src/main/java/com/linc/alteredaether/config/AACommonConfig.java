@@ -571,8 +571,8 @@ public final class AACommonConfig {
                 .defineInRange("generator_fe_cost", 60, 0, 1_000_000);
         GENERATOR_ZAP_INTERVAL = b.comment("Ticks between a running Squall Generator's shocks.")
                 .defineInRange("generator_zap_interval", 20, 1, 1200);
-        GENERATOR_SUPERHEAT_TICKS = b.comment("Ticks a storm or sterling aercloud keeps a Squall Generator superheated; the",
-                        "default is a Create blaze cake's.")
+        GENERATOR_SUPERHEAT_TICKS = b.comment("Ticks a superheater (Deep Aether's sterling aercloud) keeps a Squall Generator",
+                        "superheated; the default is a Create blaze cake's.")
                 .defineInRange("generator_superheat_ticks", 3_200, 1, 1_000_000);
         WHEEL_FE_AT_MAX_RPM = b.comment("FE per tick the Aerogel Wheel draws at 256 RPM, falling in step with its speed.",
                         "The defaults match Create Crafts & Additions' electric motor.")

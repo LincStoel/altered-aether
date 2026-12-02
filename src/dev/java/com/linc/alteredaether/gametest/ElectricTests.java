@@ -30,6 +30,9 @@ import com.linc.alteredaether.entity.Squall;
 import com.linc.alteredaether.registry.AARegistries;
 import com.mojang.authlib.GameProfile;
 import io.wispforest.accessories.api.AccessoriesCapability;
+import net.neoforged.fml.ModList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -704,6 +707,26 @@ public final class ElectricTests {
                     "the bowl in hand didn't become a generator");
             helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         });
+    }
+
+    /** With Deep Aether, its sterling aercloud superheats a generator; without it, the tag holds nothing. */
+    @GameTest(template = "arena")
+    public static void sterlingAercloudSuperheatsWithDeepAether(GameTestHelper helper) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("deep_aether", "sterling_aercloud");
+        if (!ModList.get().isLoaded("deep_aether")) {
+            helper.assertTrue(BuiltInRegistries.ITEM.getTag(SquallGeneratorCore.SUPERHEATERS)
+                    .map(set -> set.size() == 0).orElse(true), "superheaters without Deep Aether");
+            helper.succeed();
+            return;
+        }
+        ItemStack sterling = new ItemStack(BuiltInRegistries.ITEM.get(id));
+        helper.assertTrue(SquallGeneratorCore.isSuperheater(sterling), "the sterling aercloud is a superheater");
+        BlockPos pos = generator(helper, floor(helper, new BlockPos(5, 2, 5)), Direction.UP);
+        fuel(helper, pos);
+        ItemStack left = host(helper, pos).core().insert(sterling);
+        helper.assertTrue(left.isEmpty(), "the generator took the sterling aercloud");
+        helper.assertTrue(host(helper, pos).core().superheat() > 0, "the generator is superheated");
+        helper.succeed();
     }
 
     // -- boots --
