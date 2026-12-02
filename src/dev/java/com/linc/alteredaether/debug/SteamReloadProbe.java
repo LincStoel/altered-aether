@@ -70,6 +70,16 @@ public final class SteamReloadProbe {
         ticks = 0;
     }
 
+    /** Whether {@code tick} of a load falls in the dry spell -Daltered_aether.steam_reload.dry=from-to asks for. */
+    private static boolean dry(int tick) {
+        String spell = System.getProperty("altered_aether.steam_reload.dry", "");
+        if (spell.isBlank()) {
+            return false;
+        }
+        String[] p = spell.split("-");
+        return tick >= i(p[0]) && tick < i(p[1]);
+    }
+
     private static int i(String s) {
         return Integer.parseInt(s.trim());
     }
@@ -90,16 +100,16 @@ public final class SteamReloadProbe {
                     level.setChunkForced(at.x, at.z, true);
                     AlteredAether.LOGGER.info("STEAMPROBE load {}", phase == 0 ? "first" : "again, " + (reloads + 1));
                 }
-                // the world's own water line is cut off: stand in for it
-                if (level.isLoaded(receiver) && level.getBlockEntity(receiver) instanceof SolarReceiverBlockEntity r
+                // the world's own water line is cut off: stand in for it (but not while a dry spell is asked for)
+                if (!dry(ticks) && level.isLoaded(receiver) && level.getBlockEntity(receiver) instanceof SolarReceiverBlockEntity r
                         && r.fluids() != null) {
                     r.fluids().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 200),
                             IFluidHandler.FluidAction.EXECUTE);
                 }
-                if ((ticks == 20 || ticks == 100 || ticks == WATCH) && level.isLoaded(boiler)) {
+                if ((ticks == 20 || ticks % 100 == 0) && level.isLoaded(boiler)) {
                     log(level);
                 }
-                if (++ticks > WATCH) {
+                if (++ticks > Integer.getInteger("altered_aether.steam_reload.watch", WATCH)) {
                     level.setChunkForced(at.x, at.z, false);
                     phase = phase == 0 || ++reloads < RELOADS ? 1 : 3;
                     ticks = 0;

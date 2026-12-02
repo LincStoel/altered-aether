@@ -118,6 +118,8 @@ neoForge {
             // -PaaSteamReload=bx,by,bz,rx,ry,rz[,px,py,pz,side] watches a boiler and receiver across a chunk reload (debug/SteamReloadProbe).
             systemProperty("altered_aether.steam_reload", (findProperty("aaSteamReload") as String?) ?: "")
             systemProperty("altered_aether.steam_reload.gap", (findProperty("aaSteamReloadGap") as String?) ?: "400")
+            systemProperty("altered_aether.steam_reload.dry", (findProperty("aaSteamReloadDry") as String?) ?: "")
+            systemProperty("altered_aether.steam_reload.watch", (findProperty("aaSteamReloadWatch") as String?) ?: "200")
             // -PaaWorld=<name> plays that world (made fresh if it doesn't exist) instead of server.properties'
             // level-name, so a measurement needn't edit the shared file.
             val world = findProperty("aaWorld") as String?
