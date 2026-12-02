@@ -238,8 +238,11 @@ final class BoulderSpawner {
         BlockState ore = (biome == null ? BoulderOres.pickOre(table, null, random)
                 : BoulderOres.pickOre(table, biome, random)).defaultBlockState();
         BlockState stone = BoulderOres.pickStone(random).defaultBlockState();
-        if (FallingBoulders.spawn(level, pending.origin, stone, ore, ORE_CHANCE, random) == null) {
+        var sub = FallingBoulders.spawn(level, pending.origin, stone, ore, ORE_CHANCE, random);
+        if (sub == null) {
             AlteredAether.LOGGER.info("Falling boulders: nothing could be made at {}", pending.origin);
+        } else {
+            BoulderRecords.get(level).markNatural(sub.getUniqueId());
         }
     }
 

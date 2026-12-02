@@ -46,6 +46,8 @@ public final class BoulderRecords extends SavedData {
         final int blocks;
         /** Set once it has been seen moving, so the zero speed of a body that has just been made isn't read as rest. */
         boolean moved;
+        /** Sent by the spawner, not made by a command or a check: only these mark the chunk they come to rest in. */
+        boolean natural;
         /** How many ticks in a row it has been still; not saved. */
         int restTicks;
         /** Its velocity a tick ago, to see when something has stopped it short; not saved. */
@@ -133,6 +135,14 @@ public final class BoulderRecords extends SavedData {
         }
     }
 
+    void markNatural(UUID id) {
+        Entry entry = entries.get(id);
+        if (entry != null && !entry.natural) {
+            entry.natural = true;
+            setDirty();
+        }
+    }
+
     void markMoved(Entry entry) {
         if (!entry.moved) {
             entry.moved = true;
@@ -144,8 +154,9 @@ public final class BoulderRecords extends SavedData {
         BoulderRecords records = new BoulderRecords();
         for (Tag raw : tag.getList("boulders", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) raw;
-            records.entries.put(NbtUtils.loadUUID(entry.get("id")),
-                    new Entry(entry.getLong("started"), entry.getInt("blocks"), entry.getBoolean("moved")));
+            Entry loaded = new Entry(entry.getLong("started"), entry.getInt("blocks"), entry.getBoolean("moved"));
+            loaded.natural = entry.getBoolean("natural");
+            records.entries.put(NbtUtils.loadUUID(entry.get("id")), loaded);
         }
         for (long chunk : tag.getLongArray("struck")) {
             records.struck.add(chunk);
@@ -162,6 +173,7 @@ public final class BoulderRecords extends SavedData {
             item.putLong("started", entry.getValue().started);
             item.putInt("blocks", entry.getValue().blocks);
             item.putBoolean("moved", entry.getValue().moved);
+            item.putBoolean("natural", entry.getValue().natural);
             list.add(item);
         }
         tag.put("boulders", list);

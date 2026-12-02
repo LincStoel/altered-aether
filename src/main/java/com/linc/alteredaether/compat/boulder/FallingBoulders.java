@@ -661,6 +661,8 @@ public final class FallingBoulders {
 
         BlockPos middle = BlockPos.containing(bounds(worldCentres(level, sub)).getCenter());
         boolean allowed = BoulderProtection.allowed(level, middle);
+        BoulderRecords.Entry record = BoulderRecords.get(level).entries().get(sub.getUniqueId());
+        boolean natural = record != null && record.natural;
 
         for (BlockPos local : locals) {
             level.setBlock(local, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -674,8 +676,11 @@ public final class FallingBoulders {
             dust(level, middle, Blocks.STONE.defaultBlockState(), 40);
             return;
         }
-        // only one that turns back into blocks marks its chunk: one lost to the void or a claim doesn't count
-        BoulderRecords.get(level).strike(net.minecraft.world.level.ChunkPos.asLong(middle));
+        // only a natural one that turns back into blocks marks its chunk: not one lost to the void or a claim, nor one
+        // made by a command
+        if (natural) {
+            BoulderRecords.get(level).strike(net.minecraft.world.level.ChunkPos.asLong(middle));
+        }
         pushOut(level, placed.keySet());
         for (Map.Entry<BlockPos, BlockState> entry : placed.entrySet()) {
             BlockState there = level.getBlockState(entry.getKey());
