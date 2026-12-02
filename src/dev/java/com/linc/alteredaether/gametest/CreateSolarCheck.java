@@ -139,13 +139,13 @@ final class CreateSolarCheck {
             helper.assertValueEqual(master.layers(), 3, "layers");
             IFluidHandler top = receiver(helper, BASE.above(2)).port(Direction.UP);
             helper.assertTrue(top != null, "the top takes pipes");
-            helper.assertValueEqual(top.fill(new FluidStack(Fluids.WATER, 500), IFluidHandler.FluidAction.EXECUTE),
-                    500, "water piped into the top");
+            helper.assertValueEqual(top.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE),
+                    100, "water piped into the top");
             IFluidHandler bottom = master.port(Direction.DOWN);
             helper.assertTrue(bottom != null, "the bottom takes pipes");
-            helper.assertValueEqual(bottom.fill(new FluidStack(Fluids.WATER, 500), IFluidHandler.FluidAction.EXECUTE),
-                    500, "water piped into the bottom");
-            helper.assertValueEqual(master.waterTank().getFluidAmount(), 1000, "water at the master");
+            helper.assertValueEqual(bottom.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE),
+                    100, "water piped into the bottom");
+            helper.assertValueEqual(master.waterTank().getFluidAmount(), 200, "water at the master");
             helper.assertTrue(master.port(Direction.NORTH) == null, "no pipe on a side");
             helper.assertTrue(master.port(Direction.UP) == null, "no pipe between blocks");
             helper.assertTrue(receiver(helper, BASE.above()).port(Direction.UP) == null, "none in the middle");
@@ -199,16 +199,16 @@ final class CreateSolarCheck {
     static void breakTop(GameTestHelper helper) {
         column(helper, BASE, 2, 2);
         helper.runAfterDelay(5, () -> {
-            receiver(helper, BASE).fluids().fill(new FluidStack(Fluids.WATER, 7_000), IFluidHandler.FluidAction.EXECUTE);
+            receiver(helper, BASE).fluids().fill(new FluidStack(Fluids.WATER, 700), IFluidHandler.FluidAction.EXECUTE);
             helper.setBlock(BASE.above(), net.minecraft.world.level.block.Blocks.AIR);
             helper.runAfterDelay(5, () -> {
                 SolarReceiverBlockEntity master = receiver(helper, BASE);
                 helper.assertValueEqual(master.width(), 2, "width");
                 helper.assertValueEqual(master.layers(), 1, "layers");
-                helper.assertValueEqual(master.waterTank().getFluidAmount(), 4_000, "its share of the water");
+                helper.assertValueEqual(master.waterTank().getFluidAmount(), 400, "its share of the water");
                 SolarReceiverBlockEntity left = receiver(helper, BASE.offset(1, 1, 1));
                 helper.assertTrue(left.isMaster(), "a block left over leads its own");
-                helper.assertValueEqual(left.waterTank().getFluidAmount(), 1_000, "and has its share");
+                helper.assertValueEqual(left.waterTank().getFluidAmount(), 100, "and has its share");
                 helper.succeed();
             });
         });
@@ -332,14 +332,14 @@ final class CreateSolarCheck {
             lens(helper, tower.offset(2 + i, 0, 3));
         }
         helper.runAfterDelay(5, () -> receiver(helper, tower).fluids()
-                .fill(new FluidStack(Fluids.WATER, 5_000), IFluidHandler.FluidAction.EXECUTE));
+                .fill(new FluidStack(Fluids.WATER, 700), IFluidHandler.FluidAction.EXECUTE));
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, tower);
             helper.assertValueEqual(master.lenses(), 8, "lenses counted");
             helper.assertTrue(Math.abs(master.maxHeat() - 2.25F) < 0.001F, "heat at full sun");
             helper.assertTrue(master.steamTank().getFluidAmount() >= 200, "steam made");
             helper.assertTrue(master.steamTank().getFluid().is(SteamFluidType.STEAM), "it is steam");
-            helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(), 5_000,
+            helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(), 700,
                     "water boiled one for one");
             for (int y = 0; y < 6; y++) {
                 helper.assertBlockProperty(tower.above(y), SolarReceiverBlock.GLOW, 1);

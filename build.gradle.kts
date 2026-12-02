@@ -115,6 +115,9 @@ neoForge {
             systemProperty("altered_aether.perf.fly", (findProperty("aaPerfFly") as String?) ?: "")
             // -PaaUnload=<rounds>[,<base x>|auto[,<A ticks>[,<sync gap ticks>]]] reproduces the chunk unload hang on fresh ground and stops (debug/UnloadProbe).
             systemProperty("altered_aether.unload", (findProperty("aaUnload") as String?) ?: "")
+            // -PaaSteamReload=bx,by,bz,rx,ry,rz[,px,py,pz,side] watches a boiler and receiver across a chunk reload (debug/SteamReloadProbe).
+            systemProperty("altered_aether.steam_reload", (findProperty("aaSteamReload") as String?) ?: "")
+            systemProperty("altered_aether.steam_reload.gap", (findProperty("aaSteamReloadGap") as String?) ?: "400")
             // -PaaWorld=<name> plays that world (made fresh if it doesn't exist) instead of server.properties'
             // level-name, so a measurement needn't edit the shared file.
             val world = findProperty("aaWorld") as String?

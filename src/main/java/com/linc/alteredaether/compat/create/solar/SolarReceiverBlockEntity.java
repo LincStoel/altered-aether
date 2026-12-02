@@ -52,7 +52,11 @@ import java.util.List;
  * after it is placed) holds nothing and takes no pipes.
  */
 public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggleInformation {
-    public static final int CAPACITY_PER_BLOCK = 1_000;
+    /**
+     * Water and steam each a block holds: a couple of seconds' worth at full heat, so a receiver whose water is cut off
+     * stops steaming soon after (a large store kept a boiler running for minutes).
+     */
+    public static final int CAPACITY_PER_BLOCK = 100;
 
     @Nullable
     private BlockPos master;
@@ -539,10 +543,11 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         sun = tag.getFloat("Sun");
         dry = !tag.contains("Dry") || tag.getBoolean("Dry");
         int capacity = isMaster() ? CAPACITY_PER_BLOCK * blocks() : 0;
-        water.setCapacity(capacity);
-        steam.setCapacity(capacity);
         water.readFromNBT(registries, tag.getCompound("Water"));
         steam.readFromNBT(registries, tag.getCompound("Steam"));
+        // a receiver saved with larger tanks keeps no more than they hold now
+        resize(water, capacity);
+        resize(steam, capacity);
     }
 
     private void writeShared(CompoundTag tag) {
