@@ -37,7 +37,6 @@ public final class EssenceClient {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(EssenceRegistries.ORB_BLOCK_ENTITY.get(), EssenceOrbRenderer::new);
         event.registerBlockEntityRenderer(EssenceRegistries.PLINTH_BLOCK_ENTITY.get(), EssencePlinthRenderer::new);
-        event.registerBlockEntityRenderer(EssenceRegistries.CAPSTONE_BLOCK_ENTITY.get(), EssenceCapstoneRenderer::new);
     }
 
     /** A gemmed capstone's overlay takes its gem's colour. */

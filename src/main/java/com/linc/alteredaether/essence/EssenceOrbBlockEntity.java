@@ -55,7 +55,7 @@ import java.util.Locale;
 
 /**
  * An essence source at work. Every second it looks for its circle: a capstone at each of the eight compass points,
- * level with the orb and in plain sight of it (3 to 6 blocks out on the cardinals, 2 to 4 each way on the diagonals);
+ * level with the orb and in plain sight of it (2 to 6 blocks out on the cardinals, 2 to 4 each way on the diagonals);
  * a gemmed capstone catches an eighth of the flow only while the one opposite it holds the same gem and stands just as
  * far out ({@link #capture}). Below it, up to six blocks down, it looks for an essence plinth, and around it, within
  * six blocks and up to six down, for Aether Jars with a lightning rod on top. Every half second it shares its flow,
@@ -71,7 +71,7 @@ public class EssenceOrbBlockEntity extends BlockEntity {
     public static final int[] DX = {0, 1, 1, 1, 0, -1, -1, -1};
     public static final int[] DZ = {-1, -1, 0, 1, 1, 1, 0, -1};
     /** How far out a capstone may stand: on a cardinal, and each way on a diagonal. */
-    public static final int CARDINAL_MIN = 3, CARDINAL_MAX = 6, DIAGONAL_MIN = 2, DIAGONAL_MAX = 4;
+    public static final int CARDINAL_MIN = 2, CARDINAL_MAX = 6, DIAGONAL_MIN = 2, DIAGONAL_MAX = 4;
     /** How far below the orb the plinth and jars may stand, and how far out the jars and the blessings reach. */
     public static final int DEPTH = 6;
     public static final double RADIUS = 6.5;
@@ -352,11 +352,17 @@ public class EssenceOrbBlockEntity extends BlockEntity {
         }
     }
 
-    /** Sets a capstone's glow, if it is still a capstone and the glow changes. */
+    /**
+     * Sets a capstone's glow, if it is still a capstone and the glow changes. One the circle counts is near a source;
+     * one it lets go keeps whatever {@link #near} says of where it stands.
+     */
     private static void markMatched(ServerLevel level, BlockPos at, boolean matched) {
         BlockState state = level.getBlockState(at);
-        if (state.getBlock() instanceof EssenceCapstoneBlock && state.getValue(EssenceCapstoneBlock.MATCHED) != matched) {
-            level.setBlock(at, state.setValue(EssenceCapstoneBlock.MATCHED, matched), Block.UPDATE_CLIENTS);
+        if (state.getBlock() instanceof EssenceCapstoneBlock) {
+            BlockState now = state.setValue(EssenceCapstoneBlock.MATCHED, matched).setValue(EssenceCapstoneBlock.NEAR, true);
+            if (now != state) {
+                level.setBlock(at, now, Block.UPDATE_CLIENTS);
+            }
         }
     }
 

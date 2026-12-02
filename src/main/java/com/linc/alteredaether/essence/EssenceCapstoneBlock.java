@@ -25,6 +25,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -45,18 +46,27 @@ import net.minecraft.world.phys.BlockHitResult;
  * ({@link #GEM}); the stack itself is kept in the block entity, so a gem a pack adds comes back as it went in.
  *
  * <p>The orb marks the capstones of its working pairs {@link #MATCHED}: their gems glow and give a little light. A gem
- * set into a capstone that has no match gives a dull knock, and while it stays unmatched it flickers (see
- * {@code EssenceCapstoneRenderer}); Jade says why.
+ * set into a capstone that has no match gives a dull knock, and while it stays unmatched beside a source
+ * ({@link #NEAR}) its gem goes dim; Jade says why. Away from any source a gemmed capstone is only decoration, and its
+ * gem glows as a matched one does.
  */
 public class EssenceCapstoneBlock extends BaseEntityBlock {
     public static final MapCodec<EssenceCapstoneBlock> CODEC = simpleCodec(EssenceCapstoneBlock::new);
     public static final EnumProperty<CapstoneGem> GEM = EnumProperty.create("gem", CapstoneGem.class);
     /** Set by the orb on the capstones of its working pairs. */
     public static final BooleanProperty MATCHED = BooleanProperty.create("matched");
+    /** Whether the capstone stands where an essence source could count it, so an unmatched gem goes dim. */
+    public static final BooleanProperty NEAR = BooleanProperty.create("near");
 
     public EssenceCapstoneBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(GEM, CapstoneGem.NONE).setValue(MATCHED, false));
+        registerDefaultState(stateDefinition.any().setValue(GEM, CapstoneGem.NONE).setValue(MATCHED, false)
+                .setValue(NEAR, false));
+    }
+
+    /** Whether the gem glows and gives light: in a working pair, or set away from any source as decoration. */
+    public static boolean bright(BlockState state) {
+        return gemmed(state) && (state.getValue(MATCHED) || !state.getValue(NEAR));
     }
 
     /** Whether a capstone at this state has a gem in it. */
@@ -71,7 +81,13 @@ public class EssenceCapstoneBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(GEM, MATCHED);
+        builder.add(GEM, MATCHED, NEAR);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(NEAR,
+                EssenceOrbBlockEntity.near(context.getLevel(), context.getClickedPos()) != null);
     }
 
     @Override
@@ -93,10 +109,11 @@ public class EssenceCapstoneBlock extends BaseEntityBlock {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof EssenceCapstoneBlockEntity capstone) {
             capstone.setGem(stack.copyWithCount(1));
             stack.consume(1, player);
-            level.setBlock(pos, state.setValue(GEM, CapstoneGem.of(capstone.gem())), Block.UPDATE_ALL);
+            EssenceOrbBlockEntity orb = EssenceOrbBlockEntity.near(level, pos);
+            level.setBlock(pos, state.setValue(GEM, CapstoneGem.of(capstone.gem())).setValue(NEAR, orb != null),
+                    Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 1.2F);
             // the orb looks at its circle again now, so a gem that finds no match is told so at once
-            EssenceOrbBlockEntity orb = EssenceOrbBlockEntity.near(level, pos);
             if (orb != null && level instanceof ServerLevel server) {
                 orb.rescan(server);
                 if (orb.status(pos).dud()) {

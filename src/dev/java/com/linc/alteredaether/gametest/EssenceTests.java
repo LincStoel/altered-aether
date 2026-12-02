@@ -176,6 +176,27 @@ public final class EssenceTests {
         });
     }
 
+    /**
+     * Capstones two out on the cardinals count, and an unmatched one the circle counts goes dim (near and unmatched),
+     * while a gemmed capstone far from any source stays bright as decoration.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void capstonesCountFromTwoOutAndDimOnlyBesideASource(GameTestHelper helper) {
+        EssenceOrbBlockEntity orb = orb(helper, ORB, EssenceKind.WELLSPRING);
+        BlockPos north = ORB.north(2), south = ORB.south(2), east = ORB.east(2), lone = ORB.offset(-16, 0, -16);
+        capstone(helper, north, true);
+        capstone(helper, south, true);
+        capstone(helper, east, true);                         // E, nothing opposite: dim
+        capstone(helper, lone, true);                         // far from any source: decoration
+        helper.runAfterDelay(30, () -> {
+            helper.assertValueEqual(orb.pairedGems(), 0b0001_0001, "the pair two out");
+            helper.assertTrue(EssenceCapstoneBlock.bright(helper.getBlockState(north)), "the matched capstone isn't lit");
+            helper.assertFalse(EssenceCapstoneBlock.bright(helper.getBlockState(east)), "the lone eastern capstone isn't dim");
+            helper.assertTrue(EssenceCapstoneBlock.bright(helper.getBlockState(lone)), "a decorative capstone went dim");
+            helper.succeed();
+        });
+    }
+
     private static boolean matched(GameTestHelper helper, BlockPos pos) {
         return helper.getBlockState(pos).getValue(EssenceCapstoneBlock.MATCHED);
     }

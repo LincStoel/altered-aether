@@ -99,8 +99,14 @@ public class DowsingRodItem extends Item {
 
     /**
      * How brightly the rod glows, 0 to 1, for {@code holder} at {@code time}: how straight it points at the source,
-     * shimmering faster the nearer the source is; 0 with no source.
+     * shimmering faster the nearer the source is; 0 with no source. Pointed within {@link #STEADY} of straight at it,
+     * it holds steady at full; short of that it never reaches the top step, so the shimmer can't flick it there.
      */
+    /** The aim (1 dead on, 0 straight away) from which the glow holds at full, about 15 degrees off. */
+    private static final double STEADY = 0.92;
+    /** Just under the model step to the brightest glow (5/6). */
+    private static final double TOP_STEP = 0.8;
+
     public static float glow(ItemStack stack, @Nullable LivingEntity holder, long time) {
         BlockPos target = stack.get(EssenceRegistries.DOWSING_TARGET.get());
         if (target == null || holder == null) {
@@ -113,7 +119,10 @@ public class DowsingRodItem extends Item {
         double aim = distance < 2 ? 1 : 1 - off / 180.0;
         double near = Mth.clamp(1 - distance / AAServerConfig.get(AAServerConfig.DOWSING_RANGE), 0, 1);
         double speed = 0.05 + near * 0.6;
+        if (aim >= STEADY) {
+            return 1;
+        }
         double twitch = 0.8 + 0.2 * Math.sin(time * speed);
-        return (float) Mth.clamp(aim * twitch, 0, 1);
+        return (float) Mth.clamp(aim * twitch, 0, TOP_STEP);
     }
 }

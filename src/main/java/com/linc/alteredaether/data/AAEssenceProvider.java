@@ -73,7 +73,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         lang.put(tip + "phial.wellspring", "Drawn from an Essence Wellspring");
         lang.put(tip + "essence_channel", "Creative only: hangs an Essence Channel with a random flow in the configured range");
         lang.put(tip + "essence_wellspring", "Creative only: hangs an Essence Wellspring with a random flow in the configured range");
-        lang.put(tip + "essence_capstone", "Set level with an essence source, 3 to 6 blocks out; needs a gem, and a partner opposite with the same gem at the same distance");
+        lang.put(tip + "essence_capstone", "Set level with an essence source, 2 to 6 blocks out; needs a gem, and a partner opposite with the same gem at the same distance");
         lang.put(tip + "essence_plinth", "Set below an essence source: charges Aether Jars and infuses items");
         lang.put(tip + "dowsing_rod", "Glows icy blue when pointed at the nearest essence source");
         lang.put(jade + "essence.flow", "Flow: %s/%s Æ/t");
@@ -82,7 +82,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         lang.put(jade + "essence.plinth_working", "Plinth at work");
         lang.put(jade + "essence.capstone.matched", "Matched with the capstone opposite");
         lang.put(jade + "essence.capstone.no_gem", "Needs a gem");
-        lang.put(jade + "essence.capstone.not_in_circle", "Not in a circle: set it level with an essence source, 3 to 6 out (2 to 4 on a diagonal), in plain sight");
+        lang.put(jade + "essence.capstone.not_in_circle", "Not in a circle: set it level with an essence source, 2 to 6 out (2 to 4 on a diagonal), in plain sight");
         lang.put(jade + "essence.capstone.no_source", "No essence source in reach");
         lang.put(jade + "essence.capstone.no_partner", "No capstone opposite");
         lang.put(jade + "essence.capstone.partner_empty", "The capstone opposite has no gem");
@@ -139,7 +139,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         gemmed.add("elements", elements);
         asset("models/block", AlteredAether.id("essence_capstone_gem"), gemmed);
 
-        // a capstone of a working pair: the same, its gem drawn full bright
+        // a capstone of a working pair, or one set away from any source: the same, its gem drawn full bright
         JsonObject lit = gemmed.deepCopy();
         JsonObject glow = new JsonObject();
         glow.addProperty("block_light", 15);
@@ -151,9 +151,13 @@ public final class AAEssenceProvider extends JsonDataProvider {
         JsonObject variants = new JsonObject();
         for (CapstoneGem gem : CapstoneGem.values()) {
             for (boolean matched : new boolean[]{false, true}) {
-                String model = gem == CapstoneGem.NONE ? "essence_capstone"
-                        : matched ? "essence_capstone_gem_lit" : "essence_capstone_gem";
-                variants.add("gem=" + gem.getSerializedName() + ",matched=" + matched, modelRef(model));
+                for (boolean near : new boolean[]{false, true}) {
+                    // only an unmatched gem beside a source goes dim
+                    String model = gem == CapstoneGem.NONE ? "essence_capstone"
+                            : matched || !near ? "essence_capstone_gem_lit" : "essence_capstone_gem";
+                    variants.add("gem=" + gem.getSerializedName() + ",matched=" + matched + ",near=" + near,
+                            modelRef(model));
+                }
             }
         }
         blockstate("essence_capstone", variants);
