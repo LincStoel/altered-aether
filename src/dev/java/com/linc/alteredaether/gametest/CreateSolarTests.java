@@ -58,7 +58,7 @@ public final class CreateSolarTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)
-    public static void aOneWideReceiverTakesWaterOnItsTop(GameTestHelper helper) {
+    public static void aReceiverPipesOnlyAtItsTopAndBottom(GameTestHelper helper) {
         if (create(helper)) {
             CreateSolarCheck.oneWideReceiver(helper);
         }
@@ -72,21 +72,21 @@ public final class CreateSolarTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)
-    public static void casingsWithNoControllerAreNoReceiver(GameTestHelper helper) {
+    public static void aLoneReceiverBlockIsAReceiver(GameTestHelper helper) {
         if (create(helper)) {
-            CreateSolarCheck.noController(helper);
+            CreateSolarCheck.lone(helper);
         }
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)
-    public static void aRaggedBottomLayerSplitsTheReceiver(GameTestHelper helper) {
+    public static void aRaggedSquareSplitsTheReceiver(GameTestHelper helper) {
         if (create(helper)) {
             CreateSolarCheck.raggedBottom(helper);
         }
     }
 
     @GameTest(template = "arena", timeoutTicks = 120)
-    public static void breakingATopCasingShortensTheReceiverAndKeepsItsWater(GameTestHelper helper) {
+    public static void breakingATopBlockShortensTheReceiverAndSharesItsWater(GameTestHelper helper) {
         if (create(helper)) {
             CreateSolarCheck.breakTop(helper);
         }

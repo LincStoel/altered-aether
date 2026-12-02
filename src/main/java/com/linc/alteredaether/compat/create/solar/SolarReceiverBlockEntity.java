@@ -26,6 +26,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -45,17 +46,17 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * One block of a solar receiver. Every block knows its receiver's master, the controller at the bottom north-west
+ * One block of a solar receiver. Every block knows its receiver's master, the block at the bottom north-west
  * corner, and hands its fluid face to it; the master holds the water and steam tanks for the whole receiver
- * ({@link #CAPACITY_PER_BLOCK} each per block) and does the receiver's work. A block in no receiver (a casing with no
- * controllers under it, say) holds nothing and takes no pipes.
+ * ({@link #CAPACITY_PER_BLOCK} each per block) and does the receiver's work. A block not yet in a receiver (for the tick
+ * after it is placed) holds nothing and takes no pipes.
  */
 public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     public static final int CAPACITY_PER_BLOCK = 1_000;
 
     @Nullable
     private BlockPos master;
-    /** On the master: its receiver's width (1 to 3) and its layers, the controller layer included. */
+    /** On the master: its receiver's width (1 to 3) and its layers. */
     private int width;
     private int layers;
     private final FluidTank water = new FluidTank(0, stack -> stack.is(Fluids.WATER)) {
@@ -265,7 +266,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     /** Heat at full sun for {@code lenses} counted lenses and a receiver of {@code blocks} blocks. */
     public static float heatFor(int lenses, int blocks) {
         float fromLenses = lenses * 18.0F / AACommonConfig.SOLAR_MIRRORS_PER_BOILER.get();
-        return Math.min(fromLenses, (float) blocks * AACommonConfig.SOLAR_HEAT_PER_CASING.get());
+        return Math.min(fromLenses, (float) blocks * AACommonConfig.SOLAR_HEAT_PER_BLOCK.get());
     }
 
     /** Sets every block of the column to the glow step for the heat focused on it now, when that step changes. */
@@ -437,6 +438,25 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         return owner == null ? null : owner.handler;
     }
 
+    /**
+     * What a pipe on {@code side} of this block sees: the receiver's fluids on the top face of its top layer and the
+     * bottom face of its bottom layer (each takes water in and gives steam out), nothing on its sides; all of it with
+     * no side.
+     */
+    @Nullable
+    public IFluidHandler port(@Nullable Direction side) {
+        SolarReceiverBlockEntity owner = master();
+        if (owner == null) {
+            return null;
+        }
+        if (side == null
+                || side == Direction.UP && worldPosition.getY() == owner.topY()
+                || side == Direction.DOWN && worldPosition.getY() == owner.getBlockPos().getY()) {
+            return owner.handler;
+        }
+        return null;
+    }
+
     public FluidTank waterTank() {
         return water;
     }
@@ -536,7 +556,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    /** Water in, steam out, on every face of the receiver. */
+    /** Water in, steam out, at the receiver's top and bottom (see {@link #port}). */
     private final class Handler implements IFluidHandler {
         @Override
         public int getTanks() {

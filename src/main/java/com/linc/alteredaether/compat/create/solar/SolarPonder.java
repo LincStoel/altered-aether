@@ -38,8 +38,7 @@ import net.minecraft.world.phys.Vec3;
  * coil. The schematics are tools/ponder/make_solar_scenes.py's; the words are {@link SolarPonderText}'s.
  */
 public final class SolarPonder implements PonderPlugin {
-    private static final ResourceLocation CASING = AlteredAether.id("solar_casing");
-    private static final ResourceLocation CONTROLLER = AlteredAether.id("solar_receiver_controller");
+    private static final ResourceLocation RECEIVER = AlteredAether.id("solar_receiver");
     private static final ResourceLocation LENS = AlteredAether.id("zanite_lens");
     private static final ResourceLocation COIL = AlteredAether.id("steam_coil");
 
@@ -50,19 +49,23 @@ public final class SolarPonder implements PonderPlugin {
 
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(CASING, CONTROLLER, LENS)
+        helper.forComponents(RECEIVER)
                 .addStoryBoard(SolarPonderText.RECEIVER.id(), SolarPonder::receiver, AllCreatePonderTags.FLUIDS)
                 .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS);
+        // a lens opens on its field
+        helper.forComponents(LENS)
+                .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS)
+                .addStoryBoard(SolarPonderText.RECEIVER.id(), SolarPonder::receiver, AllCreatePonderTags.FLUIDS);
         helper.forComponents(COIL)
                 .addStoryBoard(SolarPonderText.COIL.id(), SolarPonder::coil, AllCreatePonderTags.FLUIDS);
     }
 
     @Override
     public void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
-        helper.addToTag(AllCreatePonderTags.FLUIDS).add(CONTROLLER).add(COIL);
+        helper.addToTag(AllCreatePonderTags.FLUIDS).add(RECEIVER).add(COIL);
     }
 
-    /** Layout: a controller at (3,1,3) under casings to (3,5,3), pipes along x into its west and east faces. */
+    /** Layout: a 2x2x3 receiver at (2..3, 2..4, 2..3), a pipe up into its bottom from the west, one out of its top east. */
     private static void receiver(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         SolarPonderText.Scene text = SolarPonderText.RECEIVER;
@@ -71,41 +74,35 @@ public final class SolarPonder implements PonderPlugin {
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos controller = util.grid().at(3, 1, 3);
-        BlockPos top = util.grid().at(3, 5, 3);
-        Selection column = util.select().fromTo(3, 1, 3, 3, 5, 3);
-        line(scene, text, 0, util.vector().topOf(util.grid().at(3, 0, 3)), 60);
-        scene.idle(70);
-
-        scene.world().showSection(util.select().position(controller), Direction.DOWN);
-        scene.idle(10);
-        for (int y = 2; y <= 5; y++) {
-            scene.world().showSection(util.select().position(3, y, 3), Direction.DOWN);
-            scene.idle(4);
-        }
-        line(scene, text, 1, util.vector().blockSurface(controller, Direction.WEST), 80);
+        Selection body = util.select().fromTo(2, 2, 2, 3, 4, 3);
+        BlockPos bottom = util.grid().at(2, 2, 2);
+        BlockPos top = util.grid().at(3, 4, 3);
+        scene.world().showSection(body, Direction.DOWN);
+        scene.idle(15);
+        line(scene, text, 0, util.vector().centerOf(util.grid().at(2, 3, 2)), 70);
+        scene.idle(80);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "body", new AABB(2, 2, 2, 4, 5, 4), 80);
+        line(scene, text, 1, util.vector().topOf(top), 80);
         scene.idle(90);
-        line(scene, text, 2, util.vector().centerOf(top), 80);
-        scene.idle(90);
-        line(scene, text, 3, util.vector().blockSurface(util.grid().at(3, 3, 3), Direction.WEST), 70);
+        line(scene, text, 2, util.vector().blockSurface(util.grid().at(2, 3, 2), Direction.WEST), 70);
         scene.idle(80);
 
-        scene.world().showSection(util.select().fromTo(0, 1, 3, 2, 1, 3), Direction.EAST);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 2, 1, 2), Direction.EAST);
         scene.idle(10);
-        line(scene, text, 4, util.vector().blockSurface(controller, Direction.WEST), 60);
-        scene.idle(70);
-        scene.world().showSection(util.select().fromTo(4, 1, 3, 6, 1, 3), Direction.WEST);
+        line(scene, text, 3, util.vector().blockSurface(bottom, Direction.DOWN), 70);
+        scene.idle(80);
+        scene.world().showSection(util.select().fromTo(3, 5, 3, 6, 5, 3), Direction.WEST);
         scene.idle(10);
-        line(scene, text, 5, util.vector().blockSurface(controller, Direction.EAST), 60);
-        scene.idle(70);
+        line(scene, text, 4, util.vector().topOf(top), 80);
+        scene.idle(90);
 
         for (int step = 1; step <= 3; step++) {
             int glow = step;
-            scene.world().modifyBlocks(column, state -> state.hasProperty(SolarReceiverBlock.GLOW)
+            scene.world().modifyBlocks(body, state -> state.hasProperty(SolarReceiverBlock.GLOW)
                     ? state.setValue(SolarReceiverBlock.GLOW, glow) : state, false);
             scene.idle(15);
         }
-        line(scene, text, 6, util.vector().centerOf(top), 80);
+        line(scene, text, 5, util.vector().topOf(top), 80);
         scene.idle(90);
         scene.markAsFinished();
     }

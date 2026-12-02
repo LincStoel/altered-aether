@@ -18,7 +18,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -33,11 +32,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * How solar receiver blocks join into receivers. A receiver is a square column {@link #MAX_WIDTH} or fewer blocks
- * across: a full layer of controllers at the bottom, then every full layer of casings straight above it. Whenever a
- * receiver block comes or goes, the blocks joined to it are tiled afresh: the lowest, then north-west-most free
- * controller is a corner, and takes the widest full square of free controllers it can, then the casings over it. Blocks
- * left over (casings on nothing, a lone ragged edge) are in no receiver.
+ * How solar receiver blocks join into receivers, as Create's fluid tanks do. A receiver is a square column
+ * {@link #MAX_WIDTH} or fewer blocks across and any height. Whenever a receiver block comes or goes, the blocks joined to
+ * it are tiled afresh: the lowest, then north-west-most free block is a corner, and takes the widest full square of
+ * free blocks it can, then every full layer of the square straight above. Every block ends in some receiver (one block
+ * on its own at least).
  *
  * <p>The old receivers' water and steam are pooled and shared out over the new ones by size, so rebuilding or growing a
  * receiver keeps what it held; a broken master's own fluid is lost with it.
@@ -89,33 +88,28 @@ public final class SolarReceiverMultiblock {
             }
         }
 
-        // tile the controllers afresh, lowest and north-west-most first, widest first
+        // tile afresh, lowest and north-west-most first, widest first
         LongOpenHashSet free = new LongOpenHashSet();
         cells.keySet().forEach(p -> free.add(p.asLong()));
-        List<BlockPos> controllers = new ArrayList<>();
-        for (BlockPos at : cells.keySet()) {
-            if (controller(level.getBlockState(at))) {
-                controllers.add(at);
-            }
-        }
-        controllers.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingInt(BlockPos::getX)
+        List<BlockPos> corners = new ArrayList<>(cells.keySet());
+        corners.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingInt(BlockPos::getX)
                 .thenComparingInt(BlockPos::getZ));
         List<SolarReceiverBlockEntity> masters = new ArrayList<>();
         Set<BlockPos> joined = new HashSet<>();
-        for (BlockPos corner : controllers) {
+        for (BlockPos corner : corners) {
             if (!free.contains(corner.asLong())) {
                 continue;
             }
             int width = 1;
             for (int w = MAX_WIDTH; w > 1; w--) {
-                if (layerFree(level, free, corner, w, true)) {
+                if (layerFree(level, free, corner, w)) {
                     width = w;
                     break;
                 }
             }
             int layers = 1;
             while (corner.getY() + layers < level.getMaxBuildHeight()
-                    && layerFree(level, free, corner.above(layers), width, false)) {
+                    && layerFree(level, free, corner.above(layers), width)) {
                 layers++;
             }
             SolarReceiverBlockEntity master = cells.get(corner);
@@ -153,21 +147,15 @@ public final class SolarReceiverMultiblock {
         }
     }
 
-    private static boolean controller(BlockState state) {
-        return state.getBlock() instanceof SolarReceiverBlock block && block.controller();
-    }
-
-    /** Whether the {@code width} square from {@code corner} east and south is all free controllers (or casings). */
-    private static boolean layerFree(ServerLevel level, LongOpenHashSet free, BlockPos corner, int width,
-                                     boolean controllers) {
+    /** Whether the {@code width} square from {@code corner} east and south is all free receiver blocks. */
+    private static boolean layerFree(ServerLevel level, LongOpenHashSet free, BlockPos corner, int width) {
         for (int x = 0; x < width; x++) {
             for (int z = 0; z < width; z++) {
                 BlockPos at = corner.offset(x, 0, z);
                 if (!free.contains(at.asLong())) {
                     return false;
                 }
-                BlockState state = level.getBlockState(at);
-                if (!SolarReceiverBlock.isReceiver(state) || controller(state) != controllers) {
+                if (!SolarReceiverBlock.isReceiver(level.getBlockState(at))) {
                     return false;
                 }
             }

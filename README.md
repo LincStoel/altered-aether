@@ -165,6 +165,23 @@ Energy under another name: other mods' cables and machines connect to these bloc
 - JEI has a flash blasting page; Jade shows a jar's charge and a generator's fuel. All the numbers are in the
   `[electricity]` config section.
 
+**Solar plant (with Create).** A fire-free way to run Create's boilers, built like a solar power tower.
+- **Zanite Crystal Glass** (four zanite gemstones) and its panes are glass in Aether purple.
+- **Solar Receiver** (a fluid pipe either side of zanite crystal glass). Receivers merge as fluid tanks do, up to three
+  blocks across and as tall as you like. Pipe water into its top or bottom and take steam out of its top or bottom;
+  its sides take no pipes. It glows brighter the more heat it gets.
+- **Zanite Lenses** stand around it and turn to reflect the sun onto it. Every lens in a field stands at the same
+  height, set by the lens nearest the receiver, and counts out to twice the height of the receiver's top above the
+  field, up to 48 blocks. Each needs open sky and a clear line to the receiver (glass is fine), and belongs to the
+  receiver nearest it. Lenses in unloaded chunks don't count.
+- 64 lenses make heat 18, a full boiler, as 10 mB of steam a tick per heat level. There's no limit on lenses, but
+  each receiver block carries only 6 heat. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
+  halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full.
+- **Steam Coil.** Placed under a boiler tank, it gives heat 1 for 10 mB of steam a tick and heat 2 for 20, and gives
+  the steam back as water to pipe to the receiver. It takes any mod's steam.
+- Engineer's Goggles on a receiver show its field, the heat on a boiler-style bar ("enough for 2 full boilers + 5")
+  and its steam. Ponder shows all three. The numbers are in the `[solar]` config section.
+
 **Essence Channels and Wellsprings.** Small white orbs of light, endless springs of Æ that can't be broken or moved.
 Channels hang over Highlands islets, uncommon and never within 256 blocks of each other; each
 landmark but the Great Fracture has a stronger Wellspring over its highest point. A **Dowsing Rod** glows icy blue when
@@ -374,6 +391,9 @@ until then, so what is already generated and what comes next always agree.
 - `[boulders]`: minutes between falling boulders per player (0 turns them off), how many at once, the chance one is
   dropped over the void, and the damage they do. How many ancient boulders there are is `ancient_boulders` under
   `[features]`.
+- `[solar]`: lenses per full boiler, heat per receiver block, steam per heat level, the field's radius (per block of
+  height and its cap), the sun's angle for full output, the rain and thunder factors, and how many lenses a receiver
+  checks a tick.
 - `[phased_aerclouds]`: how many seconds a cloud a Sable body passed through takes to fade back in (`fade_seconds`,
   15 by default).
 - `[tall_mode]`: structures that should keep their own heights instead of being moved to match the taller Aether.

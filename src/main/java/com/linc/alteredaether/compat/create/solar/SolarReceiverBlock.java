@@ -23,6 +23,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -32,19 +33,18 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A block of a solar receiver: a solar casing, or a receiver controller. A receiver is a square column one to three
- * blocks across, controllers across its whole bottom layer and casings stacked on them (see
- * {@link SolarReceiverMultiblock}); every outer face of it takes water in and gives steam out. Placing or breaking any
- * of its blocks works the receivers about it out afresh, a tick later.
+ * A solar receiver block. Receiver blocks merge as Create's fluid tanks do, into receivers up to
+ * {@link SolarReceiverMultiblock#MAX_WIDTH} blocks square and any height (see {@link SolarReceiverMultiblock}), each drawn
+ * as one stretched receiver. Pipes join on the top face of its top layer and the bottom face of its bottom layer, each
+ * taking water in and giving steam out. Placing or breaking a receiver block works the receivers about it out afresh,
+ * a tick later.
  */
 public class SolarReceiverBlock extends Block implements EntityBlock, IWrenchable {
     /** How brightly the receiver glows, stepping up with the heat focused on it (see {@link #glowFor}). */
     public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 3);
-    private final boolean controller;
 
-    public SolarReceiverBlock(boolean controller, Properties properties) {
+    public SolarReceiverBlock(Properties properties) {
         super(properties);
-        this.controller = controller;
         registerDefaultState(defaultBlockState().setValue(GLOW, 0));
     }
 
@@ -71,19 +71,14 @@ public class SolarReceiverBlock extends Block implements EntityBlock, IWrenchabl
         };
     }
 
-    /** Whether this is a receiver controller (the bottom layer) rather than a casing. */
-    public boolean controller() {
-        return controller;
-    }
-
     public static boolean isReceiver(BlockState state) {
         return state.getBlock() instanceof SolarReceiverBlock;
     }
 
-    /** Like glass, the faces between two receiver blocks aren't drawn, so a column reads as one tinted body. */
+    /** Drawn whole by its master's renderer ({@link SolarReceiverRenderer}), stretched over the receiver. */
     @Override
-    protected boolean skipRendering(BlockState state, BlockState neighbour, Direction side) {
-        return isReceiver(neighbour) || super.skipRendering(state, neighbour, side);
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override

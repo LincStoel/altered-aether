@@ -17,6 +17,7 @@ package com.linc.alteredaether.compat.create.solar;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -25,7 +26,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
 /**
  * Draws a zanite lens's frame and lens turned to its aim ({@link LensAim}), when Flywheel isn't drawing them (see
- * {@link ZaniteLensVisual}).
+ * {@link ZaniteLensVisual}), as in Ponder.
  */
 public class ZaniteLensRenderer implements BlockEntityRenderer<ZaniteLensBlockEntity> {
     public ZaniteLensRenderer(BlockEntityRendererProvider.Context context) {
@@ -34,6 +35,9 @@ public class ZaniteLensRenderer implements BlockEntityRenderer<ZaniteLensBlockEn
     @Override
     public void render(ZaniteLensBlockEntity lens, float partialTick, PoseStack pose, MultiBufferSource buffers,
                        int light, int overlay) {
+        if (VisualizationManager.supportsVisualization(lens.getLevel())) {
+            return;
+        }
         LensAim aim = LensAim.of(lens, partialTick);
         VertexConsumer translucent = buffers.getBuffer(RenderType.translucent());
         CachedBuffers.partial(SolarPartials.LENS_FRAME, lens.getBlockState())

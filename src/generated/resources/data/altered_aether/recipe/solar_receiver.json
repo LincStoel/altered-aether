@@ -8,18 +8,18 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": {
-      "item": "altered_aether:solar_casing"
-    },
     "F": {
       "item": "create:fluid_pipe"
+    },
+    "G": {
+      "item": "altered_aether:zanite_crystal_glass"
     }
   },
   "pattern": [
-    "FCF"
+    "FGF"
   ],
   "result": {
     "count": 1,
-    "id": "altered_aether:solar_receiver_controller"
+    "id": "altered_aether:solar_receiver"
   }
 }

@@ -47,7 +47,7 @@ public final class SolarGoggles {
             return;
         }
         int width = master.width();
-        int cap = master.blocks() * AACommonConfig.SOLAR_HEAT_PER_CASING.get();
+        int cap = master.blocks() * AACommonConfig.SOLAR_HEAT_PER_BLOCK.get();
         line(tooltip, Component.translatable(KEY + "size", width, width, master.layers(), cap)
                 .withStyle(ChatFormatting.GRAY));
         if (master.fieldY() == SolarReceiverBlockEntity.NO_FIELD) {
@@ -111,7 +111,7 @@ public final class SolarGoggles {
 
     public static void language(Map<String, String> lang) {
         lang.put(KEY + "header", "Solar Receiver:");
-        lang.put(KEY + "unformed", "Not in a receiver: stand casings on a full layer of controllers");
+        lang.put(KEY + "unformed", "Not yet joined into a receiver");
         lang.put(KEY + "size", "Size %sx%sx%s, carries up to %s heat");
         lang.put(KEY + "no_field", "No zanite lenses nearby");
         lang.put(KEY + "field", "Mirror field at Y %s, lenses up to %s blocks out");

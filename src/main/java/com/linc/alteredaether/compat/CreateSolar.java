@@ -88,20 +88,15 @@ public final class CreateSolar {
             BLOCK_ENTITY_TYPES.register("steam_coil",
                     () -> BlockEntityType.Builder.of(SteamCoilBlockEntity::new, STEAM_COIL.get()).build(null));
 
-    /** The receiver: solar casings (zanite crystal glass with skyroot planks applied) over receiver controllers. */
-    public static final DeferredBlock<SolarReceiverBlock> SOLAR_CASING = BLOCKS.registerBlock("solar_casing",
-            properties -> new SolarReceiverBlock(false, properties), receiver());
-    public static final DeferredItem<BlockItem> SOLAR_CASING_ITEM = ITEMS.register("solar_casing",
-            () -> new EssenceRegistries.TooltipBlockItem(SOLAR_CASING.get(), new Item.Properties()));
-    public static final DeferredBlock<SolarReceiverBlock> SOLAR_RECEIVER_CONTROLLER = BLOCKS.registerBlock(
-            "solar_receiver_controller", properties -> new SolarReceiverBlock(true, properties), receiver());
-    public static final DeferredItem<BlockItem> SOLAR_RECEIVER_CONTROLLER_ITEM = ITEMS.register(
-            "solar_receiver_controller",
-            () -> new EssenceRegistries.TooltipBlockItem(SOLAR_RECEIVER_CONTROLLER.get(), new Item.Properties()));
+    /** The receiver: blocks that merge as Create's fluid tanks do, piped at top and bottom. */
+    public static final DeferredBlock<SolarReceiverBlock> SOLAR_RECEIVER = BLOCKS.registerBlock("solar_receiver",
+            SolarReceiverBlock::new, receiver());
+    public static final DeferredItem<BlockItem> SOLAR_RECEIVER_ITEM = ITEMS.register("solar_receiver",
+            () -> new EssenceRegistries.TooltipBlockItem(SOLAR_RECEIVER.get(), new Item.Properties()));
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarReceiverBlockEntity>> SOLAR_RECEIVER_BLOCK_ENTITY =
             BLOCK_ENTITY_TYPES.register("solar_receiver", () -> BlockEntityType.Builder.of(SolarReceiverBlockEntity::new,
-                    SOLAR_CASING.get(), SOLAR_RECEIVER_CONTROLLER.get()).build(null));
+                    SOLAR_RECEIVER.get()).build(null));
 
     /** The mirror of the field: a zanite crystal glass lens in a U-shaped frame. */
     public static final DeferredBlock<ZaniteLensBlock> ZANITE_LENS = BLOCKS.registerBlock("zanite_lens",
@@ -153,14 +148,13 @@ public final class CreateSolar {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, STEAM_COIL_BLOCK_ENTITY.get(),
                 (coil, side) -> coil.fluids());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SOLAR_RECEIVER_BLOCK_ENTITY.get(),
-                (receiver, side) -> receiver.fluids());
+                (receiver, side) -> receiver.port(side));
     }
 
     /** Lists the plant in the mod's creative tab. */
     public static void creativeTab(CreativeModeTab.Output output) {
         output.accept(ZANITE_LENS_ITEM.get());
-        output.accept(SOLAR_CASING_ITEM.get());
-        output.accept(SOLAR_RECEIVER_CONTROLLER_ITEM.get());
+        output.accept(SOLAR_RECEIVER_ITEM.get());
         output.accept(STEAM_COIL_ITEM.get());
     }
 

@@ -31,6 +31,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import com.simibubi.create.api.boiler.BoilerHeater;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -91,74 +92,89 @@ final class CreateSolarCheck {
 
     private static final BlockPos BASE = new BlockPos(4, 2, 4);
 
-    /** A controller and two casings: one receiver three high, master at the controller, piped at any block. */
+    /**
+     * Three receiver blocks stacked: one receiver three high, its master the bottom block. Pipes join at the top of the
+     * top block and the bottom of the bottom block, each taking water in; nowhere else.
+     */
     static void oneWideReceiver(GameTestHelper helper) {
-        column(helper, BASE, 1, 2);
+        column(helper, BASE, 1, 3);
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, BASE);
-            helper.assertTrue(master.isMaster(), "the controller leads");
+            helper.assertTrue(master.isMaster(), "the bottom block leads");
             helper.assertValueEqual(master.width(), 1, "width");
             helper.assertValueEqual(master.layers(), 3, "layers");
-            IFluidHandler top = receiver(helper, BASE.above(2)).fluids();
-            helper.assertTrue(top != null, "the top casing takes pipes");
+            IFluidHandler top = receiver(helper, BASE.above(2)).port(Direction.UP);
+            helper.assertTrue(top != null, "the top takes pipes");
             helper.assertValueEqual(top.fill(new FluidStack(Fluids.WATER, 500), IFluidHandler.FluidAction.EXECUTE),
                     500, "water piped into the top");
-            helper.assertValueEqual(master.waterTank().getFluidAmount(), 500, "water at the master");
+            IFluidHandler bottom = master.port(Direction.DOWN);
+            helper.assertTrue(bottom != null, "the bottom takes pipes");
+            helper.assertValueEqual(bottom.fill(new FluidStack(Fluids.WATER, 500), IFluidHandler.FluidAction.EXECUTE),
+                    500, "water piped into the bottom");
+            helper.assertValueEqual(master.waterTank().getFluidAmount(), 1000, "water at the master");
+            helper.assertTrue(master.port(Direction.NORTH) == null, "no pipe on a side");
+            helper.assertTrue(master.port(Direction.UP) == null, "no pipe between blocks");
+            helper.assertTrue(receiver(helper, BASE.above()).port(Direction.UP) == null, "none in the middle");
+            helper.assertTrue(receiver(helper, BASE.above(2)).port(Direction.EAST) == null, "none on the top's side");
             helper.assertValueEqual(master.waterTank().getCapacity(), 3 * SolarReceiverBlockEntity.CAPACITY_PER_BLOCK,
                     "the tank grows with the receiver");
         });
     }
 
-    /** Nine controllers under nine casings: one receiver, three wide and two high. */
+    /** A 3x3 two high: one receiver, three wide and two high. */
     static void threeWideReceiver(GameTestHelper helper) {
-        column(helper, BASE, 3, 1);
+        column(helper, BASE, 3, 2);
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, BASE);
             helper.assertValueEqual(master.width(), 3, "width");
             helper.assertValueEqual(master.layers(), 2, "layers");
             helper.assertValueEqual(receiver(helper, BASE.offset(2, 1, 2)).masterPos(), helper.absolutePos(BASE),
                     "the far top corner's master");
+            helper.assertTrue(receiver(helper, BASE.offset(2, 1, 2)).port(Direction.UP) != null, "every top face pipes");
         });
     }
 
-    /** Casings alone join nothing and take no pipes. */
-    static void noController(GameTestHelper helper) {
-        helper.setBlock(BASE, CreateSolar.SOLAR_CASING.get());
-        helper.setBlock(BASE.above(), CreateSolar.SOLAR_CASING.get());
-        helper.runAfterDelay(10, () -> {
-            helper.assertTrue(receiver(helper, BASE).masterPos() == null, "no master");
-            helper.assertTrue(receiver(helper, BASE).fluids() == null, "no pipes");
-            helper.succeed();
+    /** One block on its own is a receiver one block big. */
+    static void lone(GameTestHelper helper) {
+        helper.setBlock(BASE, CreateSolar.SOLAR_RECEIVER.get());
+        helper.succeedWhen(() -> {
+            SolarReceiverBlockEntity master = receiver(helper, BASE);
+            helper.assertTrue(master.isMaster(), "it leads itself");
+            helper.assertValueEqual(master.blocks(), 1, "one block");
+            helper.assertTrue(master.port(Direction.UP) != null && master.port(Direction.DOWN) != null,
+                    "piped top and bottom");
         });
     }
 
-    /** A 2x2 bottom with a casing in one corner can't be one wide receiver: each controller stands alone. */
+    /** A 2x2 with a corner missing can't be one wide receiver: each block stands alone. */
     static void raggedBottom(GameTestHelper helper) {
-        helper.setBlock(BASE, CreateSolar.SOLAR_RECEIVER_CONTROLLER.get());
-        helper.setBlock(BASE.east(), CreateSolar.SOLAR_RECEIVER_CONTROLLER.get());
-        helper.setBlock(BASE.south(), CreateSolar.SOLAR_RECEIVER_CONTROLLER.get());
-        helper.setBlock(BASE.south().east(), CreateSolar.SOLAR_CASING.get());
+        helper.setBlock(BASE, CreateSolar.SOLAR_RECEIVER.get());
+        helper.setBlock(BASE.east(), CreateSolar.SOLAR_RECEIVER.get());
+        helper.setBlock(BASE.south(), CreateSolar.SOLAR_RECEIVER.get());
         helper.succeedWhen(() -> {
             helper.assertValueEqual(receiver(helper, BASE).width(), 1, "the corner's width");
-            helper.assertTrue(receiver(helper, BASE.east()).isMaster(), "the east controller leads its own");
-            helper.assertTrue(receiver(helper, BASE.south()).isMaster(), "the south controller leads its own");
-            helper.assertTrue(receiver(helper, BASE.south().east()).masterPos() == null, "the casing is in none");
+            helper.assertTrue(receiver(helper, BASE.east()).isMaster(), "the east block leads its own");
+            helper.assertTrue(receiver(helper, BASE.south()).isMaster(), "the south block leads its own");
         });
     }
 
-    /** Breaking one top casing of a 2x2 receiver leaves it one layer high, with its water. */
+    /**
+     * Breaking one top block of a 2x2x2 receiver leaves it one layer high; the three blocks left over stand alone, and
+     * the water is shared out by size, none lost.
+     */
     static void breakTop(GameTestHelper helper) {
-        column(helper, BASE, 2, 1);
+        column(helper, BASE, 2, 2);
         helper.runAfterDelay(5, () -> {
-            receiver(helper, BASE).fluids().fill(new FluidStack(Fluids.WATER, 2_000), IFluidHandler.FluidAction.EXECUTE);
+            receiver(helper, BASE).fluids().fill(new FluidStack(Fluids.WATER, 7_000), IFluidHandler.FluidAction.EXECUTE);
             helper.setBlock(BASE.above(), net.minecraft.world.level.block.Blocks.AIR);
             helper.runAfterDelay(5, () -> {
                 SolarReceiverBlockEntity master = receiver(helper, BASE);
                 helper.assertValueEqual(master.width(), 2, "width");
                 helper.assertValueEqual(master.layers(), 1, "layers");
-                helper.assertValueEqual(master.waterTank().getFluidAmount(), 2_000, "water kept");
-                helper.assertTrue(receiver(helper, BASE.offset(1, 1, 1)).masterPos() == null,
-                        "the casings left over are in none");
+                helper.assertValueEqual(master.waterTank().getFluidAmount(), 4_000, "its share of the water");
+                SolarReceiverBlockEntity left = receiver(helper, BASE.offset(1, 1, 1));
+                helper.assertTrue(left.isMaster(), "a block left over leads its own");
+                helper.assertValueEqual(left.waterTank().getFluidAmount(), 1_000, "and has its share");
                 helper.succeed();
             });
         });
@@ -188,7 +204,7 @@ final class CreateSolarCheck {
     static void fieldRadius(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
-        column(helper, tower, 1, 6);
+        column(helper, tower, 1, 7);
         lens(helper, tower.offset(3, 0, 0));
         lens(helper, tower.offset(0, 0, -7));
         lens(helper, tower.offset(12, 0, 0));
@@ -207,7 +223,7 @@ final class CreateSolarCheck {
     static void fieldBlocked(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
-        column(helper, tower, 1, 8);
+        column(helper, tower, 1, 9);
         lens(helper, tower.offset(4, 0, 0));
         lens(helper, tower.offset(-4, 0, 0));
         helper.setBlock(tower.offset(-4, 3, 0), Blocks.STONE);
@@ -223,7 +239,7 @@ final class CreateSolarCheck {
     static void fieldHeight(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
-        column(helper, tower, 1, 10);
+        column(helper, tower, 1, 11);
         lens(helper, tower.offset(2, 1, 0));
         helper.setBlock(tower.offset(2, 0, 0), Blocks.STONE);
         lens(helper, tower.offset(5, 1, 0));
@@ -241,7 +257,7 @@ final class CreateSolarCheck {
     static void boils(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
-        column(helper, tower, 1, 6);
+        column(helper, tower, 1, 7);
         for (int i = 0; i < 8; i++) {
             lens(helper, tower.offset(2 + i, 0, 3));
         }
@@ -287,7 +303,7 @@ final class CreateSolarCheck {
         helper.getLevel().setDayTime(18_000);
         helper.getLevel().setWeatherParameters(6_000, 0, false, false);
         BlockPos tower = new BlockPos(24, 2, 24);
-        column(helper, tower, 1, 6);
+        column(helper, tower, 1, 7);
         lens(helper, tower.offset(3, 0, 0));
         helper.runAfterDelay(5, () -> receiver(helper, tower).fluids()
                 .fill(new FluidStack(Fluids.WATER, 1_000), IFluidHandler.FluidAction.EXECUTE));
@@ -342,13 +358,12 @@ final class CreateSolarCheck {
         return ((ZaniteLensBlockEntity) helper.getBlockEntity(pos)).target() != null;
     }
 
-    /** A {@code width} square of controllers at {@code corner} with {@code casings} layers of casings on it. */
-    private static void column(GameTestHelper helper, BlockPos corner, int width, int casings) {
-        for (int y = 0; y <= casings; y++) {
+    /** Receiver blocks filling a {@code width} square at {@code corner}, {@code layers} high. */
+    private static void column(GameTestHelper helper, BlockPos corner, int width, int layers) {
+        for (int y = 0; y < layers; y++) {
             for (int x = 0; x < width; x++) {
                 for (int z = 0; z < width; z++) {
-                    helper.setBlock(corner.offset(x, y, z), y == 0 ? CreateSolar.SOLAR_RECEIVER_CONTROLLER.get()
-                            : CreateSolar.SOLAR_CASING.get());
+                    helper.setBlock(corner.offset(x, y, z), CreateSolar.SOLAR_RECEIVER.get());
                 }
             }
         }

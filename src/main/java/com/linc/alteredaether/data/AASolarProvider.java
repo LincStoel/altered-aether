@@ -32,7 +32,7 @@ public final class AASolarProvider extends JsonDataProvider {
     private static final String GLASS = "zanite_crystal_glass";
     private static final String PANE = "zanite_crystal_glass_pane";
     /** Blocks mined faster with a pickaxe, for the mineable tag (see AATagProvider); all of them only with Create. */
-    static final String[] PICKAXE = {"?" + M + "steam_coil", "?" + M + "zanite_lens", "?" + M + "solar_casing", "?" + M + "solar_receiver_controller"};
+    static final String[] PICKAXE = {"?" + M + "steam_coil", "?" + M + "zanite_lens", "?" + M + "solar_receiver"};
 
     public AASolarProvider(PackOutput output) {
         super(output, "solar");
@@ -54,17 +54,14 @@ public final class AASolarProvider extends JsonDataProvider {
         lang.put(block + GLASS, "Zanite Crystal Glass");
         lang.put(block + PANE, "Zanite Crystal Glass Pane");
         lang.put(block + "steam_coil", "Steam Coil");
-        lang.put(block + "solar_casing", "Solar Casing");
+        lang.put(block + "solar_receiver", "Solar Receiver");
         lang.put(block + "zanite_lens", "Zanite Lens");
         com.linc.alteredaether.compat.create.solar.SolarGoggles.language(lang);
         com.linc.alteredaether.compat.create.solar.SolarPonderText.language(lang);
         lang.put("tooltip." + AlteredAether.MOD_ID + ".zanite_lens",
                 "Aims sunlight at the nearest solar receiver; 64 heat a full boiler");
-        lang.put(block + "solar_receiver_controller", "Solar Receiver Controller");
-        lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_casing",
-                "Stack on a layer of receiver controllers to build a solar receiver");
-        lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_receiver_controller",
-                "The bottom layer of a solar receiver: pipe water in, take steam out");
+        lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_receiver",
+                "Boils water into steam with focused sunlight. Merges like a fluid tank; pipe in and out at top and bottom");
         lang.put("fluid_type." + AlteredAether.MOD_ID + ".steam", "Steam");
         lang.put("tooltip." + AlteredAether.MOD_ID + ".steam_coil",
                 "Under a boiler, burns steam into heat and gives back the water");
@@ -178,48 +175,87 @@ public final class AASolarProvider extends JsonDataProvider {
     }
 
     /**
-     * The receiver: the solar casing (Linc's texture, joined by Create's connected textures on the client) and the
-     * controller (PLACEHOLDER: the casing with a copper pipe port), both see-through like glass.
+     * The solar receiver (Linc's model, PLACEHOLDER texture). Its block model is empty but for the particle texture:
+     * {@link com.linc.alteredaether.compat.create.solar.SolarReceiverRenderer} draws a whole receiver from three
+     * partials, the bottom plate and top plate stretched across it and the middle (tubes round a core) stretched to
+     * fill it. The item shows one block of it.
      */
     private void receiver() {
-        for (String block : List.of("solar_casing", "solar_receiver_controller")) {
-            JsonObject model = new JsonObject();
-            model.addProperty("parent", "minecraft:block/cube_all");
-            model.addProperty("render_type", "minecraft:translucent");
-            JsonObject textures = new JsonObject();
-            textures.addProperty("all", M + "block/" + block);
-            model.add("textures", textures);
-            asset("models/block", AlteredAether.id(block), model);
-            JsonObject variants = new JsonObject();
-            variants.add("", modelRef(block, 0));
-            JsonObject state = new JsonObject();
-            state.add("variants", variants);
-            asset("blockstates", AlteredAether.id(block), state);
-            JsonObject item = new JsonObject();
-            item.addProperty("parent", M + "block/" + block);
-            asset("models/item", AlteredAether.id(block), item);
-            data("loot_table/blocks", AlteredAether.id(block), blockLoot(block), "create");
-        }
-
-        // skyroot planks used on zanite crystal glass make a casing, as Create makes its own casings
-        JsonObject application = new JsonObject();
-        application.addProperty("type", "create:item_application");
-        JsonArray ingredients = new JsonArray();
-        ingredients.add(item(M + GLASS));
-        ingredients.add(item("aether:skyroot_planks"));
-        application.add("ingredients", ingredients);
-        JsonArray results = new JsonArray();
-        JsonObject result = new JsonObject();
-        result.addProperty("id", M + "solar_casing");
-        results.add(result);
-        application.add("results", results);
-        data("recipe", AlteredAether.id("item_application/solar_casing"), application, "create");
+        JsonArray bottom = new JsonArray();
+        JsonArray top = new JsonArray();
+        JsonArray middle = new JsonArray();
+        // converted from E:/blockbench/solar reciever/solar_reciever.bbmodel (48 px box UV, scaled to 16)
+        bottom.add(uvBox(new double[]{0, 0, 0}, new double[]{16, 2, 16}, "north", new double[]{0, 11, 5.3333, 11.6667}, "east", new double[]{0, 11, 5.3333, 11.6667}, "south", new double[]{0, 11, 5.3333, 11.6667}, "west", new double[]{0, 11, 5.3333, 11.6667}, "up", new double[]{5.3333, 11, 0, 5.6667}, "down", new double[]{5.3333, 5.6667, 0, 11}));
+        top.add(uvBox(new double[]{0, 14, 0}, new double[]{16, 16, 16}, "north", new double[]{0, 11, 5.3333, 11.6667}, "east", new double[]{0, 11, 5.3333, 11.6667}, "south", new double[]{0, 11, 5.3333, 11.6667}, "west", new double[]{0, 11, 5.3333, 11.6667}, "up", new double[]{5.3333, 11, 0, 5.6667}, "down", new double[]{5.3333, 5.6667, 0, 11}));
+        middle.add(uvBox(new double[]{1, 2, 1}, new double[]{4, 14, 4}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
+        middle.add(uvBox(new double[]{6, 2, 1}, new double[]{10, 14, 4}, "north", new double[]{1, 1, 2.3333, 5}, "east", new double[]{0, 1, 1, 5}, "south", new double[]{3.3333, 1, 4.6667, 5}, "west", new double[]{2.3333, 1, 3.3333, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{3.6667, 0, 2.3333, 1}));
+        middle.add(uvBox(new double[]{12, 2, 1}, new double[]{15, 14, 4}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
+        middle.add(uvBox(new double[]{12, 2, 6}, new double[]{15, 14, 10}, "north", new double[]{0, 1, 1, 5}, "east", new double[]{1, 1, 2.3333, 5}, "south", new double[]{2.3333, 1, 3.3333, 5}, "west", new double[]{3.3333, 1, 4.6667, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{2.3333, 1, 3.6667, 0}));
+        middle.add(uvBox(new double[]{2, 2, 2}, new double[]{14, 14, 14}, "north", new double[]{9.6667, 1, 13.6667, 5}, "east", new double[]{9.6667, 1, 13.6667, 5}, "south", new double[]{9.6667, 1, 13.6667, 5}, "west", new double[]{9.6667, 1, 13.6667, 5}, "up", new double[]{13.6667, 5, 9.6667, 1}, "down", new double[]{13.6667, 1, 9.6667, 5}));
+        middle.add(uvBox(new double[]{1, 2, 6}, new double[]{4, 14, 10}, "north", new double[]{0, 1, 1, 5}, "east", new double[]{1, 1, 2.3333, 5}, "south", new double[]{2.3333, 1, 3.3333, 5}, "west", new double[]{3.3333, 1, 4.6667, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{2.3333, 1, 3.6667, 0}));
+        middle.add(uvBox(new double[]{12, 2, 12}, new double[]{15, 14, 15}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
+        middle.add(uvBox(new double[]{6, 2, 12}, new double[]{10, 14, 15}, "north", new double[]{1, 1, 2.3333, 5}, "east", new double[]{0, 1, 1, 5}, "south", new double[]{3.3333, 1, 4.6667, 5}, "west", new double[]{2.3333, 1, 3.3333, 5}, "up", new double[]{2.3333, 1, 1, 0}, "down", new double[]{3.6667, 0, 2.3333, 1}));
+        middle.add(uvBox(new double[]{1, 2, 12}, new double[]{4, 14, 15}, "north", new double[]{6, 1, 7, 5}, "east", new double[]{5, 1, 6, 5}, "south", new double[]{8, 1, 9, 5}, "west", new double[]{7, 1, 8, 5}, "up", new double[]{7, 1, 6, 0}, "down", new double[]{8, 0, 7, 1}));
+        JsonArray all = new JsonArray();
+        all.addAll(bottom);
+        all.addAll(middle);
+        all.addAll(top);
+        asset("models/block", AlteredAether.id("solar_receiver"), receiverModel(new JsonArray()));
+        asset("models/block", AlteredAether.id("solar_receiver/bottom"), receiverModel(bottom));
+        asset("models/block", AlteredAether.id("solar_receiver/top"), receiverModel(top));
+        asset("models/block", AlteredAether.id("solar_receiver/middle"), receiverModel(middle));
+        asset("models/item", AlteredAether.id("solar_receiver"), receiverModel(all));
+        JsonObject variants = new JsonObject();
+        variants.add("", modelRef("solar_receiver", 0));
+        JsonObject state = new JsonObject();
+        state.add("variants", variants);
+        asset("blockstates", AlteredAether.id("solar_receiver"), state);
+        data("loot_table/blocks", AlteredAether.id("solar_receiver"), blockLoot("solar_receiver"), "create");
 
         JsonObject key = new JsonObject();
         key.add("F", item("create:fluid_pipe"));
-        key.add("C", item(M + "solar_casing"));
-        data("recipe", AlteredAether.id("solar_receiver_controller"),
-                shaped("solar_receiver_controller", "misc", key, 1, "FCF"), "create");
+        key.add("G", item(M + GLASS));
+        data("recipe", AlteredAether.id("solar_receiver"), shaped("solar_receiver", "misc", key, 1, "FGF"), "create");
+    }
+
+    private static JsonObject receiverModel(JsonArray elements) {
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.addProperty("render_type", "minecraft:cutout");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("all", M + "block/solar_receiver");
+        textures.addProperty("particle", M + "block/solar_receiver");
+        model.add("textures", textures);
+        if (!elements.isEmpty()) {
+            model.add("elements", elements);
+        }
+        return model;
+    }
+
+    /** A cube with each face's uv given (side, uv, side, uv, ...), all on {@code #all}. */
+    private static JsonObject uvBox(double[] from, double[] to, Object... faceUvs) {
+        JsonObject json = new JsonObject();
+        JsonArray f = new JsonArray();
+        JsonArray t = new JsonArray();
+        for (int i = 0; i < 3; i++) {
+            f.add(from[i]);
+            t.add(to[i]);
+        }
+        json.add("from", f);
+        json.add("to", t);
+        JsonObject faces = new JsonObject();
+        for (int i = 0; i < faceUvs.length; i += 2) {
+            JsonArray uvs = new JsonArray();
+            for (double v : (double[]) faceUvs[i + 1]) {
+                uvs.add(v);
+            }
+            JsonObject face = new JsonObject();
+            face.addProperty("texture", "#all");
+            face.add("uv", uvs);
+            faces.add((String) faceUvs[i], face);
+        }
+        json.add("faces", faces);
+        return json;
     }
 
     /**

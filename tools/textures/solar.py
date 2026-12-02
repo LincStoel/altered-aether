@@ -12,12 +12,13 @@
 # You should have received a copy of the GNU General Public License along with this program. If not, see
 # <https://www.gnu.org/licenses/>.
 """
-PLACEHOLDER textures for the solar thermal plant, to be redrawn by hand. The zanite crystal glass and the solar
-casing are Linc's own hand-made textures: this script never touches them.
+PLACEHOLDER textures for the solar thermal plant, to be redrawn by hand. The zanite crystal glass (and the old solar
+casing) are Linc's own hand-made textures: this script never touches them.
 
 - block/steam_still, block/steam_flow: soft white vapour drifting upward (animated).
 - block/steam_coil_side: a copper-rimmed casing with three copper tubes wound across it.
-- block/solar_receiver_controller: Linc's solar casing (read, never written) with a copper pipe port in the middle.
+- block/solar_receiver: a 48 px sheet on the box UV of Linc's model (E:/blockbench/solar reciever): dark iron plates,
+  copper tubes, and a glowing zanite core.
 
 Usage:  python tools/textures/solar.py   (overwrites only the files above)
 """
@@ -110,31 +111,78 @@ def coil_side():
     img.save(BLOCK / "steam_coil_side.png")
 
 
-def controller():
-    img = Image.open(BLOCK / "solar_casing.png").convert("RGBA")
-    # a round copper port, 8 px across, its dark mouth in the middle, lit from the top left
-    for y in range(4, 12):
-        for x in range(4, 12):
-            dx, dy = x - 7.5, y - 7.5
-            r = math.hypot(dx, dy)
-            if r > 4.2:
-                continue
-            if r > 2.4:
-                lit = dx + dy < 0
-                colour = COPPER_LIGHT if lit else COPPER_DARK
-                if r > 3.6:
-                    colour = COPPER if lit else COPPER_DEEP
-            else:
-                colour = INTERIOR_DARK if r > 1.2 else (24, 22, 21)
+IRON_LIGHT = (122, 126, 138)
+IRON = (86, 90, 102)
+IRON_DARK = (58, 61, 72)
+ZANITE_LIGHT = (232, 170, 255)
+ZANITE = (178, 98, 222)
+ZANITE_DARK = (120, 56, 168)
+
+
+def fill(img, box, colour):
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        for x in range(x0, x1):
             img.putpixel((x, y), colour + (255,))
-    img.save(BLOCK / "solar_receiver_controller.png")
+
+
+def tube(img, box, rng):
+    """A copper tube strip: a highlight column at the left of each face, shadow at the right, a few dents."""
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            colour = COPPER
+            if (x - x0) % 3 == 0:
+                colour = COPPER_LIGHT
+            elif (x - x0) % 3 == 2:
+                colour = COPPER_DARK
+            if y == y0 or y == y1 - 1:
+                colour = COPPER_DEEP
+            elif rng.random() < 0.06:
+                colour = COPPER_DARK
+            img.putpixel((x, y), colour + (255,))
+
+
+def receiver():
+    """Laid out on the model's box UV (48 px): see the uv rectangles in AASolarProvider.receiver()."""
+    rng = random.Random(31)
+    img = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
+    # plates: their faces (u 0-16, v 17-33) and their 2 px edges (u 0-16, v 33-35)
+    for y in range(17, 33):
+        for x in range(16):
+            edge = x in (0, 15) or y in (17, 32)
+            colour = IRON_LIGHT if x == 0 or y == 17 else IRON_DARK if edge else IRON
+            if not edge and rng.random() < 0.12:
+                colour = IRON_DARK
+            if not edge and (x - 1) % 5 == 0 and (y - 18) % 5 == 0:
+                colour = IRON_LIGHT  # rivets
+            img.putpixel((x, y), colour + (255,))
+    for y in range(33, 35):
+        for x in range(16):
+            img.putpixel((x, y), (IRON_LIGHT if y == 33 else IRON_DARK) + (255,))
+    # tubes: the corner posts (u 15-27) and the side posts (u 0-14), with their ends above (v 0-3)
+    tube(img, (0, 3, 14, 15), rng)
+    tube(img, (15, 3, 27, 15), rng)
+    fill(img, (0, 0, 14, 3), COPPER_DEEP)
+    fill(img, (15, 0, 27, 3), COPPER_DEEP)
+    # the core (u 29-41, v 3-15): zanite, brightest in the middle, faint swirl
+    for y in range(3, 15):
+        for x in range(29, 41):
+            dx, dy = x - 34.5, y - 8.5
+            r = math.hypot(dx, dy)
+            angle = math.atan2(dy, dx)
+            swirl = math.sin(angle * 2 + r * 0.9)
+            v = max(0.0, 1 - r / 7) + 0.18 * swirl
+            colour = ZANITE_LIGHT if v > 0.75 else ZANITE if v > 0.35 else ZANITE_DARK
+            img.putpixel((x, y), colour + (255,))
+    img.save(BLOCK / "solar_receiver.png")
 
 
 def main():
     save_animated("steam_still", vapour(16, 32, 11), 3)
     save_animated("steam_flow", vapour(32, 32, 23), 2)
     coil_side()
-    controller()
+    receiver()
 
 
 if __name__ == "__main__":

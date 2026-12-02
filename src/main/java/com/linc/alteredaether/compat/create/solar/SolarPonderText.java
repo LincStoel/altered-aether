@@ -32,11 +32,10 @@ public final class SolarPonderText {
 
     public static final Scene RECEIVER = new Scene("solar_receiver", "Building a Solar Receiver", List.of(
             "A Solar Receiver boils water into steam with the sunlight its lenses focus on it",
-            "Its bottom layer is Solar Receiver Controllers, with Solar Casings stacked on them",
-            "It may be one, two or three blocks across, so long as its whole bottom layer is controllers",
+            "Receiver blocks merge as fluid tanks do: up to three blocks across, and as tall as you like",
             "Each of its blocks lets it carry 6 more heat",
-            "Pipe water into any of its faces...",
-            "...and pull steam out of any of them",
+            "Pipe water into its top or its bottom...",
+            "...and pull steam out of its top or its bottom. Its sides take no pipes",
             "It glows brighter the more heat is focused on it"));
     public static final Scene LENS = new Scene("zanite_lens", "Fielding Zanite Lenses", List.of(
             "Zanite Lenses turn to reflect the sun onto the Solar Receiver nearest them",

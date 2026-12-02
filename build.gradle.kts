@@ -63,6 +63,9 @@ neoForge {
             // -PaaElectricTour=<label> quick-plays it too and runs the scripted electricity check in debug/ElectricTour.
             val electricTour = findProperty("aaElectricTour") as String?
             systemProperty("altered_aether.electric_tour", electricTour ?: "")
+            // -PaaSolarTour=<label> quick-plays it too and runs the scripted solar plant check in debug/SolarTour (Create).
+            val solarTour = findProperty("aaSolarTour") as String?
+            systemProperty("altered_aether.solar_tour", solarTour ?: "")
             // -PaaEssenceTour=<label> quick-plays it too and runs the scripted essence source check in debug/EssenceTour.
             val essenceTour = findProperty("aaEssenceTour") as String?
             systemProperty("altered_aether.essence_tour", essenceTour ?: "")
@@ -72,7 +75,7 @@ neoForge {
             val tabCheck = findProperty("aaTabCheck") as String?
             systemProperty("altered_aether.tab_check", tabCheck ?: "")
             if (tour != null || jeiShot != null || golemTour != null || gravititeTour != null || cloudTour != null
-                    || electricTour != null || essenceTour != null || tabCheck != null) {
+                    || electricTour != null || essenceTour != null || tabCheck != null || solarTour != null) {
                 programArguments.addAll("--quickPlaySingleplayer", "tour")
             }
             // -PaaJoinCheck=fall,jump,knockback,range (with -PaaJoin) waits for those server config values to reach the

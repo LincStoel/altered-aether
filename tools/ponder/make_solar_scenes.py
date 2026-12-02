@@ -15,8 +15,8 @@
 Writes the solar plant's three Ponder schematics (see compat/create/solar/SolarPonder) into
 src/main/resources/assets/altered_aether/ponder/:
 
-- solar_receiver.nbt (7x7x7): a one-wide receiver at (3,1..5,3), a controller under four casings, with a pipe into
-  its west face and one out of its east face.
+- solar_receiver.nbt (7x7x7): a 2x2x3 receiver at (2..3, 2..4, 2..3), a pipe up into its bottom at (2,1,2) from the
+  west, and one out of its top at (3,5,3) to the east.
 - zanite_lens.nbt (13x8x13): the receiver at (6,1..6,6), its top at y6 over a field at y1 (radius 10): lenses about
   it aimed at its top, one roofed by holystone, one behind a pane of zanite crystal glass, and one a step too high.
 - steam_coil.nbt (7x4x7): a steam coil at (3,1,3) under a fluid tank with a steam engine on its east side, a pipe
@@ -100,8 +100,22 @@ def write(file, size, blocks, nbt=None):
 
 
 PLATE = state("aether:holystone_bricks")
-CONTROLLER = state("altered_aether:solar_receiver_controller", glow="0")
-CASING = state("altered_aether:solar_casing", glow="0")
+RECEIVER = state("altered_aether:solar_receiver", glow="0")
+
+
+def receiver(blocks, nbt, corner, width, layers):
+    """A formed receiver: Ponder never works receivers out, so each block carries its master, as a joined one would."""
+    cx, cy, cz = corner
+    for y in range(layers):
+        for x in range(width):
+            for z in range(width):
+                pos = (cx + x, cy + y, cz + z)
+                lead = pos == corner
+                blocks[pos] = RECEIVER
+                nbt[pos] = compound(tag(8, "id", name("altered_aether:solar_receiver")),
+                                    tag(11, "Master", struct.pack(">i", 3) + b"".join(struct.pack(">i", v) for v in corner)),
+                                    tag(3, "Width", struct.pack(">i", width if lead else 0)),
+                                    tag(3, "Layers", struct.pack(">i", layers if lead else 0)))
 
 
 def plate(blocks, width):
@@ -112,23 +126,22 @@ def plate(blocks, width):
 
 # the receiver
 blocks = {}
+nbt = {}
 plate(blocks, 7)
-blocks[(3, 1, 3)] = CONTROLLER
-for y in range(2, 6):
-    blocks[(3, y, 3)] = CASING
-for x in (0, 1, 2):
-    blocks[(x, 1, 3)] = pipe("east", "west")
+receiver(blocks, nbt, (2, 2, 2), 2, 3)
+blocks[(2, 1, 2)] = pipe("up", "west")
+for x in (0, 1):
+    blocks[(x, 1, 2)] = pipe("east", "west")
+blocks[(3, 5, 3)] = pipe("down", "east")
 for x in (4, 5, 6):
-    blocks[(x, 1, 3)] = pipe("east", "west")
-write("solar_receiver.nbt", (7, 7, 7), blocks)
+    blocks[(x, 5, 3)] = pipe("east", "west")
+write("solar_receiver.nbt", (7, 7, 7), blocks, nbt)
 
 # the lens field
 blocks = {}
 nbt = {}
 plate(blocks, 13)
-blocks[(6, 1, 6)] = CONTROLLER
-for y in range(2, 7):
-    blocks[(6, y, 6)] = CASING
+receiver(blocks, nbt, (6, 1, 6), 1, 6)
 target = (6.5, 6.5, 6.5)
 LENS = state("altered_aether:zanite_lens")
 lenses = [(3, 6), (9, 6), (6, 3), (6, 9), (4, 4), (8, 8), (4, 8), (8, 4), (2, 3), (10, 9), (3, 10), (10, 2)]

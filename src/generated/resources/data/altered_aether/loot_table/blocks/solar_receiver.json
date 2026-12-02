@@ -16,11 +16,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "altered_aether:solar_casing"
+          "name": "altered_aether:solar_receiver"
         }
       ],
       "rolls": 1
     }
   ],
-  "random_sequence": "altered_aether:blocks/solar_casing"
+  "random_sequence": "altered_aether:blocks/solar_receiver"
 }
