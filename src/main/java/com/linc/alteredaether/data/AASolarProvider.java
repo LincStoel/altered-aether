@@ -31,6 +31,8 @@ public final class AASolarProvider extends JsonDataProvider {
     private static final String M = AlteredAether.MOD_ID + ":";
     private static final String GLASS = "zanite_crystal_glass";
     private static final String PANE = "zanite_crystal_glass_pane";
+    /** Blocks mined faster with a pickaxe, for the mineable tag (see AATagProvider); all of them only with Create. */
+    static final String[] PICKAXE = {"?" + M + "steam_coil"};
 
     public AASolarProvider(PackOutput output) {
         super(output, "solar");
@@ -41,12 +43,18 @@ public final class AASolarProvider extends JsonDataProvider {
         glass();
         pane();
         glassTags();
+        steamCoil();
+        steam();
     }
 
     static void language(Map<String, String> lang) {
         String block = "block." + AlteredAether.MOD_ID + ".";
         lang.put(block + GLASS, "Zanite Crystal Glass");
         lang.put(block + PANE, "Zanite Crystal Glass Pane");
+        lang.put(block + "steam_coil", "Steam Coil");
+        lang.put("fluid_type." + AlteredAether.MOD_ID + ".steam", "Steam");
+        lang.put("tooltip." + AlteredAether.MOD_ID + ".steam_coil",
+                "Under a boiler, burns steam into heat and gives back the water");
     }
 
     // -- zanite crystal glass --
@@ -122,7 +130,80 @@ public final class AASolarProvider extends JsonDataProvider {
         tag("block", ResourceLocation.withDefaultNamespace("impermeable"), M + GLASS);
     }
 
+    // -- with Create --
+
+    /**
+     * The steam coil (PLACEHOLDER look): Create's copper casing top and bottom, its sides wound with copper tubes
+     * (tools/textures/solar.py). One model for every heat; the running coil shows by its steam wisps.
+     */
+    private void steamCoil() {
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/cube_bottom_top");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("top", "create:block/copper_casing");
+        textures.addProperty("bottom", "create:block/copper_casing");
+        textures.addProperty("side", M + "block/steam_coil_side");
+        model.add("textures", textures);
+        asset("models/block", AlteredAether.id("steam_coil"), model);
+        JsonObject variants = new JsonObject();
+        for (int heat = 0; heat <= 2; heat++) {
+            variants.add("heat=" + heat, modelRef("steam_coil", 0));
+        }
+        JsonObject state = new JsonObject();
+        state.add("variants", variants);
+        asset("blockstates", AlteredAether.id("steam_coil"), state);
+        JsonObject item = new JsonObject();
+        item.addProperty("parent", M + "block/steam_coil");
+        asset("models/item", AlteredAether.id("steam_coil"), item);
+        data("loot_table/blocks", AlteredAether.id("steam_coil"), blockLoot("steam_coil"), "create");
+
+        JsonObject key = new JsonObject();
+        key.add("S", item("create:copper_sheet"));
+        key.add("F", item("create:fluid_pipe"));
+        key.add("C", item("create:copper_casing"));
+        data("recipe", AlteredAether.id("steam_coil"), shaped("steam_coil", "misc", key, 1, "SSS", "FCF"), "create");
+    }
+
+    /** Steam joins the common steam tag, so other mods' steam runs a coil and theirs can use ours. */
+    private void steam() {
+        JsonObject json = new JsonObject();
+        json.addProperty("replace", false);
+        JsonArray values = new JsonArray();
+        for (String fluid : List.of("steam", "flowing_steam")) {
+            JsonObject optional = new JsonObject();
+            optional.addProperty("id", M + fluid);
+            optional.addProperty("required", false);
+            values.add(optional);
+        }
+        json.add("values", values);
+        data("tags/fluid", ResourceLocation.fromNamespaceAndPath("c", "steam"), json);
+    }
+
     // -- JSON helpers --
+
+    /** Drops itself, unless blown up. */
+    private static JsonObject blockLoot(String block) {
+        JsonObject entry = new JsonObject();
+        entry.addProperty("type", "minecraft:item");
+        entry.addProperty("name", M + block);
+        JsonArray entries = new JsonArray();
+        entries.add(entry);
+        JsonObject condition = new JsonObject();
+        condition.addProperty("condition", "minecraft:survives_explosion");
+        JsonArray conditions = new JsonArray();
+        conditions.add(condition);
+        JsonObject pool = new JsonObject();
+        pool.addProperty("rolls", 1);
+        pool.add("conditions", conditions);
+        pool.add("entries", entries);
+        JsonArray pools = new JsonArray();
+        pools.add(pool);
+        JsonObject json = new JsonObject();
+        json.addProperty("type", "minecraft:block");
+        json.add("pools", pools);
+        json.addProperty("random_sequence", M + "blocks/" + block);
+        return json;
+    }
 
     private void tag(String registry, ResourceLocation id, String... entries) {
         JsonObject json = new JsonObject();

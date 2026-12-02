@@ -48,6 +48,10 @@
       "required": false
     },
     "altered_aether:essence_capstone",
-    "altered_aether:essence_plinth"
+    "altered_aether:essence_plinth",
+    {
+      "id": "altered_aether:steam_coil",
+      "required": false
+    }
   ]
 }

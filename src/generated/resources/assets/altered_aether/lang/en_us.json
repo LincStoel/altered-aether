@@ -155,6 +155,7 @@
   "block.altered_aether.raw_gravitite_block": "Block of Raw Gravitite",
   "block.altered_aether.squall_generator": "Squall Generator",
   "block.altered_aether.squall_insulator": "Squall Insulator",
+  "block.altered_aether.steam_coil": "Steam Coil",
   "block.altered_aether.sylicite": "Sylicite",
   "block.altered_aether.sylicite_brick_slab": "Sylicite Brick Slab",
   "block.altered_aether.sylicite_brick_stairs": "Sylicite Brick Stairs",
@@ -185,6 +186,7 @@
   "entity.altered_aether.squall": "Squall",
   "entity.altered_aether.storage_pebble": "Storage Pebble",
   "entity.altered_aether.tamed_aerwhale": "Aerwhale",
+  "fluid_type.altered_aether.steam": "Steam",
   "gui.altered_aether.golem_network.at": "At %s, %s, %s",
   "gui.altered_aether.golem_network.clear": "Clear picks",
   "gui.altered_aether.golem_network.click_drop": "Click to drop this pick",
@@ -460,5 +462,6 @@
   "tooltip.altered_aether.quintessence_bucket": "Pours out only in the Aether; anywhere else it boils away",
   "tooltip.altered_aether.squall_generator": "Burns aerclouds or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top",
   "tooltip.altered_aether.squall_insulator": "Catch a squall: let its lightning strike the bowl, or use this on it",
-  "tooltip.altered_aether.static_boots": "Grounded: resists knockback, sinks faster, jumps no higher than plain"
+  "tooltip.altered_aether.static_boots": "Grounded: resists knockback, sinks faster, jumps no higher than plain",
+  "tooltip.altered_aether.steam_coil": "Under a boiler, burns steam into heat and gives back the water"
 }
