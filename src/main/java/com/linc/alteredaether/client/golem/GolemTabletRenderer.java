@@ -66,6 +66,8 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
     private static final float GLYPH = 1.7F / 16F, FONT_SCALE = GLYPH / 7F;
     /** Seconds of each part of a cell's loop (at normal pace). */
     private static final float FADE_IN = 0.6F, GLOW = 0.8F, POP = 0.15F, ARC = 1.6F, GAP_MIN = 0.4F, HOLD_MIN = 1.2F;
+    /** The pace every loop runs at, against the times above: glyphs come and go at half speed. */
+    private static final float GLYPH_PACE = 0.5F;
     /** A carved glyph: the stone's shadow in the cut, and the darker rim round it. */
     private static final int CARVED = 0x4A5552, RIM = 0x141918;
     /** How far from the camera glyphs are drawn at all. */
@@ -118,10 +120,10 @@ public class GolemTabletRenderer implements BlockEntityRenderer<GolemTabletBlock
             case STUCK -> 1.0F;
         };
         clock.pace += (target - clock.pace) * (float) Math.min(1, dt * 1.5);
-        clock.time += dt * clock.pace;
+        clock.time += dt * clock.pace * GLYPH_PACE;
         boolean still = mode == AAClientConfig.TabletGlyphs.STATIC;
         long seed = pos.asLong() * 0x9E3779B97F4A7C15L;
-        // with items stuck, one glyph flickers for a moment each second
+        // with items stuck, one glyph flickers for a moment each loop second (two real ones)
         int flickering = activity == GolemSorter.Activity.STUCK && !still
                 ? Math.floorMod(hash(seed, (long) Math.floor(clock.time), 7), COLUMNS * ROWS) : -1;
         double flickerAt = clock.time - Math.floor(clock.time);
