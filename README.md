@@ -179,7 +179,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
 - **Steam runs boilers.** Pipe steam straight into a Create boiler: each 10 mB a tick gives one heat level and the
   water for it, so it needs no burner and no water line. While steam heats it, the heaters under it don't count. It
   takes any mod's steam.
-- Engineer's Goggles on a receiver show its field, the heat on a boiler-style bar ("enough for 2 full boilers + 5")
+- Engineer's Goggles on a receiver show its field, the heat on a boiler-style bar
   and its steam. Ponder shows all three. The numbers are in the `[solar]` section of the server config.
 
 **Essence Channels and Wellsprings.** Small white orbs of light, endless springs of Æ that can't be broken or moved.
