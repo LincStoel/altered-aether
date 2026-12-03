@@ -22,8 +22,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Where a zanite lens points: its face straight at its receiver's top. The frame turns about the upright
- * ({@link #yaw}) and the lens tilts in it about the frame's pivots ({@link #pitch}); at rest (no receiver, or the sun
- * down) it lies face up.
+ * ({@link #yaw}) and the lens tilts in it about the frame's pivots ({@link #pitch}); at rest (no receiver, the sun
+ * down, or something over it) it lies face up.
  */
 public record LensAim(float yaw, float pitch) {
     public static final LensAim REST = new LensAim(0, 0);
@@ -48,10 +48,16 @@ public record LensAim(float yaw, float pitch) {
         return new LensAim(yaw, pitch);
     }
 
-    /** The aim of {@code lens} now, in its own level's sky. */
+    /**
+     * The aim of {@code lens} now, in its own level's sky. Covered over, it rests at once, without waiting for its
+     * receiver's next survey to let it go.
+     */
     public static LensAim of(ZaniteLensBlockEntity lens, float partialTick) {
         Level level = lens.getLevel();
-        return level == null ? REST : of(lens.getBlockPos(), lens.target(), level.getSunAngle(partialTick));
+        if (level == null || !ZaniteLensBlock.underOpenSky(level, lens.getBlockPos())) {
+            return REST;
+        }
+        return of(lens.getBlockPos(), lens.target(), level.getSunAngle(partialTick));
     }
 
     /** Whether this aim is more than about half a degree from {@code other}. */
