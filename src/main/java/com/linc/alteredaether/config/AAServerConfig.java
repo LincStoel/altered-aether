@@ -39,6 +39,7 @@ public final class AAServerConfig {
     public static final DoubleValue STATIC_BOOTS_JUMP;
     public static final DoubleValue STATIC_BOOTS_KNOCKBACK;
     public static final IntValue DOWSING_RANGE;
+    public static final IntValue SOLAR_LENSES_PER_HEAT;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -60,6 +61,11 @@ public final class AAServerConfig {
         b.comment("Essence sources.").push("essence");
         DOWSING_RANGE = b.comment("Blocks a Dowsing Rod reaches for an Essence Channel or Wellspring.")
                 .defineInRange("dowsing_range", 256, 16, 4_096);
+        b.pop();
+
+        b.comment("The solar thermal plant (with Create).").push("solar");
+        SOLAR_LENSES_PER_HEAT = b.comment("Zanite lenses a solar receiver needs for one heat level (a full boiler is 18).")
+                .defineInRange("lenses_per_heat", 8, 1, 10_000);
         b.pop();
         SPEC = b.build();
     }

@@ -16,6 +16,7 @@ package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.network.chat.Component;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -289,7 +290,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
 
     /** Heat at full sun for {@code lenses} counted lenses and a receiver of {@code blocks} blocks. */
     public static float heatFor(int lenses, int blocks) {
-        float fromLenses = lenses * 18.0F / AACommonConfig.SOLAR_MIRRORS_PER_BOILER.get();
+        float fromLenses = (float) lenses / AAServerConfig.get(AAServerConfig.SOLAR_LENSES_PER_HEAT);
         return Math.min(fromLenses, (float) blocks * AACommonConfig.SOLAR_HEAT_PER_BLOCK.get());
     }
 

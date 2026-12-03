@@ -179,7 +179,6 @@ public final class AACommonConfig {
     public static final DoubleValue LEGACY_STATIC_BOOTS_KNOCKBACK;
 
     // [solar]
-    public static final IntValue SOLAR_MIRRORS_PER_BOILER;
     public static final IntValue SOLAR_HEAT_PER_BLOCK;
     public static final IntValue SOLAR_STEAM_PER_HEAT;
     public static final IntValue SOLAR_MAX_RADIUS;
@@ -600,8 +599,6 @@ public final class AACommonConfig {
         b.comment("The solar thermal plant (with Create): zanite lenses aim sunlight at a solar receiver, which boils",
                         "water into steam; a Create boiler piped the steam takes it as heat and water. t is a game tick.")
                 .push("solar");
-        SOLAR_MIRRORS_PER_BOILER = b.comment("Zanite lenses that heat one full boiler (heat level 18).")
-                .defineInRange("mirrors_per_boiler", 64, 1, 100_000);
         SOLAR_HEAT_PER_BLOCK = b.comment("Most heat each block of a solar receiver can carry.")
                 .defineInRange("heat_per_block", 6, 1, 1_000);
         SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and takes in a boiler;",

@@ -295,9 +295,9 @@ final class CreateSolarCheck {
     }
 
     static void heatFormula(GameTestHelper helper) {
-        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(64, 3), 18.0F, "64 lenses, 3 blocks");
-        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(64, 1), 6.0F, "64 lenses capped by 1 block");
-        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(32, 10), 9.0F, "32 lenses");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(144, 3), 18.0F, "144 lenses, 3 blocks");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(144, 1), 6.0F, "144 lenses capped by 1 block");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(72, 10), 9.0F, "72 lenses");
         helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(0, 10), 0.0F, "no lenses");
         helper.succeed();
     }
@@ -355,7 +355,7 @@ final class CreateSolarCheck {
         });
     }
 
-    /** Eight lenses (2.25 heat) and water piped in: the receiver fills with steam. */
+    /** Eight lenses (1 heat) and water piped in: the receiver fills with steam. */
     static void boils(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
@@ -372,7 +372,7 @@ final class CreateSolarCheck {
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, tower);
             helper.assertValueEqual(master.lenses(), 8, "lenses counted");
-            helper.assertTrue(Math.abs(master.maxHeat() - 2.25F) < 0.001F, "heat at full sun");
+            helper.assertTrue(Math.abs(master.maxHeat() - 1.0F) < 0.001F, "heat at full sun");
             helper.assertTrue(master.steamTank().getFluidAmount() >= 200, "steam made");
             helper.assertTrue(master.steamTank().getFluid().is(SteamFluidType.STEAM), "it is steam");
             helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(),
