@@ -174,7 +174,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
   height, set by the lens nearest the receiver, and counts out to twice the height of the receiver's top above the
   field, up to 48 blocks. Each needs open sky and a clear line to the receiver (glass is fine), and belongs to the
   receiver nearest it. Lenses in unloaded chunks don't count.
-- Every 8 lenses make one heat level (144 for heat 18, a full boiler), as 10 mB of steam a tick per heat level. There's no limit on lenses, but
+- Every 16 lenses make one heat level (288 for heat 18, a full boiler), as 10 mB of steam a tick per heat level. There's no limit on lenses, but
   each receiver block carries only 6 heat. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
   halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full.
 - **Steam runs boilers.** Pipe steam straight into a Create boiler: each 10 mB a tick gives one heat level and the

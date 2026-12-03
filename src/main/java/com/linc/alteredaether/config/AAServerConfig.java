@@ -75,7 +75,7 @@ public final class AAServerConfig {
                         "water into steam; a Create boiler piped the steam takes it as heat and water. t is a game tick.")
                 .push("solar");
         SOLAR_LENSES_PER_HEAT = b.comment("Zanite lenses a solar receiver needs for one heat level (a full boiler is 18).")
-                .defineInRange("lenses_per_heat", 8, 1, 10_000);
+                .defineInRange("lenses_per_heat", 16, 1, 10_000);
         SOLAR_HEAT_PER_BLOCK = b.comment("Most heat each block of a solar receiver can carry.")
                 .defineInRange("heat_per_block", 6, 1, 1_000);
         SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and takes in a boiler;",
