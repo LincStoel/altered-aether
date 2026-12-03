@@ -19,8 +19,9 @@ src/main/resources/assets/altered_aether/ponder/:
   west, and one out of its top at (3,5,3) to the east.
 - zanite_lens.nbt (13x8x13): the receiver at (6,1..6,6), its top at y6 over a field at y1 (radius 10): lenses about
   it aimed at its top, one roofed by holystone, one behind a pane of zanite crystal glass, and one a step too high.
-- steam_boiler.nbt (7x4x7): a fluid tank at (3,2,3) over a blaze burner at (3,1,3), a steam engine on its east side
-  and a pipe into its west face from (0..2,2,3).
+- steam_boiler.nbt (9x6x9): a 3x3x4 fluid tank boiler at (2..4, 2..5, 3..5) over a blaze burner at (3,1,4), a steam
+  engine on its east face at (5,3,4) driving a shaft along z at (7,3,2..6), and a pipe into its west face from
+  (0..1,3,4).
 """
 import gzip
 import pathlib
@@ -172,11 +173,38 @@ blocks[(6, 2, 11)] = LENS
 write("zanite_lens.nbt", (13, 8, 13), blocks, nbt)
 
 # the steam boiler
+def xyz(pos):
+    return compound(*(tag(3, k, struct.pack(">i", v)) for k, v in zip("XYZ", pos)))
+
+
 blocks = {}
-plate(blocks, 7)
-blocks[(3, 1, 3)] = state("create:blaze_burner", blaze="smouldering", facing="south")
-blocks[(3, 2, 3)] = state("create:fluid_tank", bottom="true", top="true", shape="window")
-blocks[(4, 2, 3)] = state("create:steam_engine", face="wall", facing="east", waterlogged="false")
-for x in (0, 1, 2):
-    blocks[(x, 2, 3)] = pipe("east", "west")
-write("steam_boiler.nbt", (7, 4, 7), blocks)
+nbt = {}
+plate(blocks, 9)
+blocks[(3, 1, 4)] = state("create:blaze_burner", blaze="smouldering", facing="south")
+# a 3x3x4 tank, joined as Create joins one: the low corner leads; LastKnownPos lets Create shift it if placed elsewhere
+corner = (2, 2, 3)
+for y in range(4):
+    for x in range(3):
+        for z in range(3):
+            pos = (corner[0] + x, corner[1] + y, corner[2] + z)
+            blocks[pos] = state("create:fluid_tank", bottom="true" if y == 0 else "false",
+                                top="true" if y == 3 else "false", shape="plain")
+            parts = [tag(8, "id", name("create:fluid_tank")), tag(10, "LastKnownPos", xyz(pos))]
+            if pos == corner:
+                parts += [tag(3, "Size", struct.pack(">i", 3)), tag(3, "Height", struct.pack(">i", 4)),
+                          tag(1, "Window", bytes([0])),
+                          tag(10, "Boiler", compound(tag(3, "Engines", struct.pack(">i", 1))))]
+            else:
+                parts.append(tag(10, "Controller", xyz(corner)))
+            nbt[pos] = compound(*parts)
+# the engine on the east face; its shaft two blocks out, across its facing
+blocks[(5, 3, 4)] = state("create:steam_engine", face="wall", facing="east", waterlogged="false")
+for z in range(2, 7):
+    blocks[(7, 3, z)] = state("create:shaft", axis="z", waterlogged="false")
+blocks[(7, 3, 4)] = state("create:powered_shaft", axis="z", waterlogged="false")
+nbt[(7, 3, 4)] = compound(tag(8, "id", name("create:powered_shaft")), tag(8, "EngineType", name("create:steam_engine")),
+                          tag(10, "EnginePos", xyz((-2, 0, 0))), tag(5, "EnginePower", struct.pack(">f", 0.0)),
+                          tag(3, "Direction", struct.pack(">i", -1)))
+for x in (0, 1):
+    blocks[(x, 3, 4)] = pipe("east", "west")
+write("steam_boiler.nbt", (9, 6, 9), blocks, nbt)

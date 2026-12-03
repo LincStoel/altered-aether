@@ -169,30 +169,40 @@ public final class SolarPonder implements PonderPlugin {
         scene.markAsFinished();
     }
 
-    /** Layout: a tank at (3,2,3) over a blaze burner, an engine on its east side; steam piped in from the west. */
+    /**
+     * Layout: a 3x3x4 tank at (2..4, 2..5, 3..5) over a blaze burner at (3,1,4), a steam engine on its east face at
+     * (5,3,4) turning a shaft along z at (7,3,2..6); steam piped into its west face from (0..1,3,4).
+     */
     private static void boiler(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         SolarPonderText.Scene text = SolarPonderText.BOILER;
         scene.title(text.id(), text.header());
-        scene.configureBasePlate(0, 0, 7);
+        scene.configureBasePlate(0, 0, 9);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos tank = util.grid().at(3, 2, 3);
-        scene.world().showSection(util.select().fromTo(3, 2, 3, 4, 2, 3), Direction.DOWN);
+        BlockPos inlet = util.grid().at(2, 3, 4);
+        BlockPos top = util.grid().at(3, 5, 4);
+        Selection shaft = util.select().fromTo(7, 3, 2, 7, 3, 6);
+        scene.world().showSection(util.select().fromTo(2, 2, 3, 4, 5, 5), Direction.DOWN);
         scene.idle(10);
-        scene.world().showSection(util.select().fromTo(0, 2, 3, 2, 2, 3), Direction.EAST);
+        scene.world().showSection(util.select().position(5, 3, 4), Direction.WEST);
+        scene.idle(5);
+        scene.world().showSection(shaft, Direction.DOWN);
         scene.idle(10);
-        scene.effects().emitParticles(util.vector().topOf(tank),
+        scene.world().showSection(util.select().fromTo(0, 3, 4, 1, 3, 4), Direction.EAST);
+        scene.idle(10);
+        scene.effects().emitParticles(util.vector().topOf(top),
                 scene.effects().simpleParticleEmitter(ParticleTypes.WHITE_SMOKE, new Vec3(0, 0.05, 0)), 2, 160);
-        line(scene, text, 0, util.vector().blockSurface(tank, Direction.WEST), 80);
+        scene.world().setKineticSpeed(shaft, 16);
+        line(scene, text, 0, util.vector().blockSurface(inlet, Direction.WEST), 80);
         scene.idle(90);
-        line(scene, text, 1, util.vector().blockSurface(tank, Direction.NORTH), 80);
+        line(scene, text, 1, util.vector().blockSurface(util.grid().at(3, 4, 3), Direction.NORTH), 80);
         scene.idle(90);
-        line(scene, text, 2, util.vector().topOf(util.grid().at(1, 2, 3)), 60);
+        line(scene, text, 2, util.vector().topOf(util.grid().at(1, 3, 4)), 60);
         scene.idle(70);
 
-        BlockPos burner = util.grid().at(3, 1, 3);
+        BlockPos burner = util.grid().at(3, 1, 4);
         scene.world().showSection(util.select().position(burner), Direction.DOWN);
         scene.idle(10);
         line(scene, text, 3, util.vector().blockSurface(burner, Direction.NORTH), 80);
