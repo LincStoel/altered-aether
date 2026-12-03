@@ -25,16 +25,19 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * What Create's goggles show on a solar receiver, read from its master's synced state. Its size and the heat it can
- * carry always; once a lens is near, the field's height, the farthest a lens may stand, and the lenses counted; then the
- * heat at full sun as Create's boiler heat bar (filled to 18, a boiler's most), the steam it makes now against its
- * most, and a water bar: the water piped in against what the sun could boil.
+ * What Create's goggles show on a solar receiver, read from its master's synced state, laid out like Create's boiler:
+ * the mirror field and the lenses linked, then dotted rows for its size, water and heat bars and the steam it makes.
+ * The water bar is green for the water piped in and red out to what the lenses' full heat would boil; the heat bar is
+ * green for the lenses' full heat and red out to what the water piped in could carry. Both bars count heat levels (a
+ * level is the water one heat boils), shrunk to fit {@link #BOILER_MAX} bars, and end in {@link #SPARE_BARS} gray.
  */
 public final class SolarGoggles {
     private static final String KEY = "goggles." + AlteredAether.MOD_ID + ".solar.";
     private static final String INDENT = "    ";
-    /** A Create boiler's most heat. */
+    /** A Create boiler's most heat, and the longest bar drawn. */
     public static final int BOILER_MAX = 18;
+    /** Gray bars past the end of the water and heat bars. */
+    private static final int SPARE_BARS = 2;
 
     private SolarGoggles() {
     }
@@ -46,65 +49,47 @@ public final class SolarGoggles {
             line(tooltip, Component.translatable(KEY + "unformed").withStyle(ChatFormatting.GOLD));
             return;
         }
-        int width = master.width();
-        int cap = master.blocks() * AACommonConfig.SOLAR_HEAT_PER_BLOCK.get();
-        line(tooltip, Component.translatable(KEY + "size", width, width, master.layers(), cap)
-                .withStyle(ChatFormatting.GRAY));
         if (master.fieldY() == SolarReceiverBlockEntity.NO_FIELD) {
             line(tooltip, Component.translatable(KEY + "no_field").withStyle(ChatFormatting.GOLD));
-            return;
+        } else {
+            line(tooltip, Component.translatable(KEY + "field", master.fieldY(), master.radius())
+                    .withStyle(ChatFormatting.GRAY));
+            line(tooltip, Component.translatable(KEY + "mirrors", master.lenses()).withStyle(ChatFormatting.GRAY));
+            if (master.radius() == 0) {
+                line(tooltip, Component.translatable(KEY + "too_low").withStyle(ChatFormatting.GOLD));
+            }
         }
-        line(tooltip, Component.translatable(KEY + "field", master.fieldY(), master.radius())
-                .withStyle(ChatFormatting.GRAY));
-        line(tooltip, Component.translatable(KEY + "mirrors", master.lenses()).withStyle(ChatFormatting.GRAY));
-        if (master.radius() == 0) {
-            line(tooltip, Component.translatable(KEY + "too_low").withStyle(ChatFormatting.GOLD));
-        }
+        int width = master.width();
+        line(tooltip, label("size").append(Component.literal(width + "x" + master.layers() + "x" + width)
+                .withStyle(ChatFormatting.GOLD)));
 
-        // the heat at full sun, as the boiler draws it: bright for what the sun gives now, dark for the rest
-        float max = master.maxHeat();
-        int maxBars = Math.min(BOILER_MAX, (int) max);
-        int nowBars = Math.min(maxBars, (int) master.heat());
-        MutableComponent bar = Component.translatable(KEY + "heat").withStyle(ChatFormatting.GRAY).append(" ")
-                .append(bars(nowBars, ChatFormatting.GREEN))
-                .append(bars(maxBars - nowBars, ChatFormatting.DARK_GREEN))
-                .append(bars(BOILER_MAX - maxBars, ChatFormatting.DARK_GRAY));
-        line(tooltip, bar);
-
-        float sun = master.sun();
-        if (sun < 0.999F) {
-            line(tooltip, Component.translatable(KEY + "sun", Math.round(sun * 100)).withStyle(ChatFormatting.GRAY));
-        }
-        float maxSteam = max * AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
-        line(tooltip, Component.translatable(KEY + "steam", format(master.steamMade()), format(maxSteam))
-                .withStyle(ChatFormatting.AQUA));
-        if (master.dry() && master.heat() > 0) {
-            line(tooltip, Component.translatable(KEY + "dry").withStyle(ChatFormatting.GOLD));
-        }
-        float need = master.steamRate();
-        if (need > 0) {
-            line(tooltip, waterBar(master, need));
-        }
+        // water and heat in heat levels: the water piped in is what it would boil at that heat
+        float perHeat = AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
+        float heat = master.maxHeat();
+        float flow = master.waterFlow();
+        // full water means the pipes give all it boils, so water isn't what holds it back
+        float water = flow < 0 ? heat : flow / perHeat;
+        float unit = Math.max(1, Math.max(heat, water) / BOILER_MAX);
+        int heatBars = Math.min(BOILER_MAX, Math.round(heat / unit));
+        int waterBars = Math.min(BOILER_MAX, Math.round(water / unit));
+        line(tooltip, label("water").append(bar(waterBars, heatBars)));
+        line(tooltip, label("heat").append(bar(heatBars, waterBars)));
+        line(tooltip, label("steam").append(Component.literal(format(master.steamMade()) + " mB/t")
+                .withStyle(ChatFormatting.GOLD)));
     }
 
-    /**
-     * Water piped in against the water the sun could boil now, as Create's boiler water bar: one bar per heat level's
-     * worth (fewer, wider bars past 18), green for what flows in, red for what's missing (drawn from the receiver's
-     * store until it runs dry), dark up to 18.
-     */
-    private static Component waterBar(SolarReceiverBlockEntity master, float need) {
-        float flow = master.waterFlow();
-        // full water means the pipes give all it boils
-        float in = flow < 0 ? need : Math.min(need, flow);
-        float unit = Math.max(AACommonConfig.SOLAR_STEAM_PER_HEAT.get(), need / BOILER_MAX);
-        int needBars = Math.min(BOILER_MAX, (int) Math.ceil(need / unit - 1.0E-4F));
-        int inBars = Math.min(needBars, (int) Math.floor(in / unit + 1.0E-4F));
-        return Component.translatable(KEY + "water").withStyle(ChatFormatting.GRAY).append(" ")
-                .append(bars(inBars, ChatFormatting.GREEN))
-                .append(bars(needBars - inBars, ChatFormatting.RED))
-                .append(bars(BOILER_MAX - needBars, ChatFormatting.DARK_GRAY))
-                .append(Component.literal(" " + format(in) + " / " + format(need) + " mB/t")
-                        .withStyle(in < need - 0.05F ? ChatFormatting.RED : ChatFormatting.GRAY));
+    /** A row's label as Create's boiler draws it: gray, padded with dark gray dots so the rows line up. */
+    private static MutableComponent label(String row) {
+        return Component.translatable(KEY + row).withStyle(ChatFormatting.GRAY)
+                .append(Component.translatable(KEY + row + "_dots").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** Green out to {@code own}, red on out to {@code other} if it's further, then the spare gray bars. */
+    private static MutableComponent bar(int own, int other) {
+        return Component.empty()
+                .append(bars(own, ChatFormatting.GREEN))
+                .append(bars(other - own, ChatFormatting.RED))
+                .append(bars(SPARE_BARS, ChatFormatting.DARK_GRAY));
     }
 
     private static void line(List<Component> tooltip, Component text) {
@@ -122,15 +107,18 @@ public final class SolarGoggles {
     public static void language(Map<String, String> lang) {
         lang.put(KEY + "header", "Solar Receiver:");
         lang.put(KEY + "unformed", "Not yet joined into a receiver");
-        lang.put(KEY + "size", "Size %sx%sx%s, carries up to %s heat");
         lang.put(KEY + "no_field", "No zanite lenses nearby");
-        lang.put(KEY + "field", "Mirror field at Y %s, lenses up to %s blocks out");
-        lang.put(KEY + "mirrors", "Lenses counted: %s");
+        lang.put(KEY + "field", "Mirror field at Y %s, lenses up to %s blocks away");
+        lang.put(KEY + "mirrors", "Linked lenses: %s");
         lang.put(KEY + "too_low", "The receiver must stand above its mirror field");
-        lang.put(KEY + "heat", "Max heat:");
-        lang.put(KEY + "sun", "Sunlight: %s%%");
-        lang.put(KEY + "steam", "Steam: %s / %s mB/t");
-        lang.put(KEY + "dry", "Out of water: pipe water in");
-        lang.put(KEY + "water", "Water in:");
+        // dots as Create's boiler pads its rows, to the same width in the default font
+        lang.put(KEY + "size", "Size");
+        lang.put(KEY + "size_dots", "....... ");
+        lang.put(KEY + "water", "Water");
+        lang.put(KEY + "water_dots", "... ");
+        lang.put(KEY + "heat", "Heat");
+        lang.put(KEY + "heat_dots", "...... ");
+        lang.put(KEY + "steam", "Steam");
+        lang.put(KEY + "steam_dots", "... ");
     }
 }
