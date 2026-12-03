@@ -122,8 +122,11 @@ public class SolarReceiverBlock extends Block implements EntityBlock, IWrenchabl
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                             BlockEntityType<T> type) {
-        if (level.isClientSide || type != CreateSolar.SOLAR_RECEIVER_BLOCK_ENTITY.get()) {
+        if (type != CreateSolar.SOLAR_RECEIVER_BLOCK_ENTITY.get()) {
             return null;
+        }
+        if (level.isClientSide) {
+            return (tickLevel, pos, tickState, entity) -> ((SolarReceiverBlockEntity) entity).clientTick();
         }
         return (tickLevel, pos, tickState, entity) -> ((SolarReceiverBlockEntity) entity).serverTick();
     }

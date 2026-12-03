@@ -45,6 +45,7 @@ public final class AASolarProvider extends JsonDataProvider {
         glassTags();
         steam();
         receiver();
+        glint();
         lens();
     }
 
@@ -335,6 +336,17 @@ public final class AASolarProvider extends JsonDataProvider {
         model.add("textures", textures);
         model.add("elements", elements);
         return model;
+    }
+
+    /** The receiver's glints twinkle through the essence notes' four sprites, tinted. */
+    private void glint() {
+        JsonArray textures = new JsonArray();
+        for (int i = 0; i < 4; i++) {
+            textures.add(M + "essence_note_" + i);
+        }
+        JsonObject json = new JsonObject();
+        json.add("textures", textures);
+        asset("particles", AlteredAether.id("solar_glint"), json);
     }
 
     private void lens() {

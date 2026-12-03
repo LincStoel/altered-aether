@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-03T08:22:52.5094701	Altered Aether solar
+// 1.21.1	2026-12-03T11:09:42.0181233	Altered Aether solar
 f3cd18bfb5837c490fc08aec896fde45186b7a60 assets/altered_aether/blockstates/solar_receiver.json
 9a3064fd67dccf1572ae7c040f7406138ceda831 assets/altered_aether/blockstates/zanite_crystal_glass.json
 82f922fb6d5d4cbfe833bdd9b708f3900a6d7d5f assets/altered_aether/blockstates/zanite_crystal_glass_pane.json
@@ -144,6 +144,7 @@ bfd6b942fba177978adc3160d43156ff6969286c assets/altered_aether/models/block/zani
 f39945676d0309636b25b8959bf03af72c0abb9e assets/altered_aether/models/item/zanite_crystal_glass.json
 3da66ac24e15c11c31052c8ffa1c0fe21bc1ec5b assets/altered_aether/models/item/zanite_crystal_glass_pane.json
 e95af43247b8d4870c9eedd0723899dd4f21e665 assets/altered_aether/models/item/zanite_lens.json
+591d477f3147a5b7365f5318f598be3a25066d8c assets/altered_aether/particles/solar_glint.json
 123aa37468e07d463a8f395b4eaee3e956da0c4d data/altered_aether/loot_table/blocks/solar_receiver.json
 d7178ef74d0e7b0b9fe81f25fa7a67a12e83c1d5 data/altered_aether/loot_table/blocks/zanite_crystal_glass.json
 046cd3ce0c1e6739696038b8b049a5254cbae223 data/altered_aether/loot_table/blocks/zanite_crystal_glass_pane.json

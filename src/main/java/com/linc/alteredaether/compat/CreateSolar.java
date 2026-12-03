@@ -45,6 +45,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
@@ -62,6 +64,8 @@ public final class CreateSolar {
     private static final DeferredRegister<FluidType> FLUID_TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, AlteredAether.MOD_ID);
     private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, AlteredAether.MOD_ID);
+    private static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
+            DeferredRegister.create(Registries.PARTICLE_TYPE, AlteredAether.MOD_ID);
 
     /** Steam: a light gas with no block and no bucket (see {@link SteamFluidType}), tagged {@code c:steam}. */
     public static final DeferredHolder<FluidType, SteamFluidType> STEAM_TYPE = FLUID_TYPES.register("steam",
@@ -97,6 +101,10 @@ public final class CreateSolar {
             BLOCK_ENTITY_TYPES.register("zanite_lens",
                     () -> BlockEntityType.Builder.of(ZaniteLensBlockEntity::new, ZANITE_LENS.get()).build(null));
 
+    /** A glint of focused sunlight twinkling on a receiver's tubes. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SOLAR_GLINT =
+            PARTICLE_TYPES.register("solar_glint", () -> new SimpleParticleType(false));
+
     private static BlockBehaviour.Properties receiver() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 6.0F)
                 .sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
@@ -115,6 +123,7 @@ public final class CreateSolar {
         BLOCK_ENTITY_TYPES.register(modBus);
         FLUID_TYPES.register(modBus);
         FLUIDS.register(modBus);
+        PARTICLE_TYPES.register(modBus);
         modBus.addListener(CreateSolar::capabilities);
         NeoForge.EVENT_BUS.addListener(SolarIndex::onServerStopped);
         if (FMLEnvironment.dist == Dist.CLIENT) {

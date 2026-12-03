@@ -30,6 +30,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
@@ -290,6 +292,61 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     public static float heatFor(int lenses, int blocks) {
         float fromLenses = (float) lenses / AAServerConfig.get(AAServerConfig.SOLAR_LENSES_PER_HEAT);
         return Math.min(fromLenses, (float) blocks * AAServerConfig.get(AAServerConfig.SOLAR_HEAT_PER_BLOCK));
+    }
+
+    /** Glints a second on each outside face at most: a block carrying all the heat it can, in full sun. */
+    private static final float GLINTS_PER_FACE = 1.6F;
+    /** Glints a second on each outside face at the least, while any sunlight is focused on it at all. */
+    private static final float GLINTS_PER_FACE_LEAST = 0.15F;
+    /** No more glints a tick than this, however tall the receiver. */
+    private static final int GLINTS_MOST = 6;
+
+    /**
+     * On the client, on the master: glints of focused sunlight twinkle on the receiver's outside faces while the sky
+     * gives it heat, more of them the more heat each of its blocks carries, from a sparse few to a dense shimmer.
+     */
+    void clientTick() {
+        if (!isMaster() || level == null || width <= 0 || layers <= 0) {
+            return;
+        }
+        float heat = heat();
+        if (heat <= 0) {
+            return;
+        }
+        float strength = Mth.clamp(heat / blocks() / AAServerConfig.get(AAServerConfig.SOLAR_HEAT_PER_BLOCK), 0, 1);
+        int side = width * layers;
+        int cap = width * width;
+        int faces = 4 * side + 2 * cap;
+        float perTick = faces * Mth.lerp(strength, GLINTS_PER_FACE_LEAST, GLINTS_PER_FACE) / 20;
+        RandomSource random = level.random;
+        int count = Math.min(GLINTS_MOST, (int) perTick + (random.nextFloat() < perTick % 1 ? 1 : 0));
+        for (int i = 0; i < count; i++) {
+            glint(random, random.nextInt(faces), side, cap);
+        }
+    }
+
+    /** One glint on outside face {@code face}: the four sides ({@code side} faces each), then the top and bottom. */
+    private void glint(RandomSource random, int face, int side, int cap) {
+        double x0 = worldPosition.getX(), y0 = worldPosition.getY(), z0 = worldPosition.getZ();
+        double a = random.nextDouble() * width, up = random.nextDouble() * layers, b = random.nextDouble() * width;
+        double out = 0.03, drift = 0.004 + random.nextDouble() * 0.004, rise = 0.003 + random.nextDouble() * 0.006;
+        double x, y, z, dx = 0, dy = rise, dz = 0;
+        if (face < 4 * side) {
+            y = y0 + up;
+            switch (face / side) {
+                case 0 -> { x = x0 + a; z = z0 - out; dz = -drift; }
+                case 1 -> { x = x0 + a; z = z0 + width + out; dz = drift; }
+                case 2 -> { x = x0 - out; z = z0 + a; dx = -drift; }
+                default -> { x = x0 + width + out; z = z0 + a; dx = drift; }
+            }
+        } else {
+            boolean top = face - 4 * side < cap;
+            x = x0 + a;
+            z = z0 + b;
+            y = top ? y0 + layers + out : y0 - out;
+            dy = top ? rise + drift : -drift;
+        }
+        level.addParticle(CreateSolar.SOLAR_GLINT.get(), x, y, z, dx, dy, dz);
     }
 
     /** Sets every block of the column to the glow step for the heat focused on it now, when that step changes. */

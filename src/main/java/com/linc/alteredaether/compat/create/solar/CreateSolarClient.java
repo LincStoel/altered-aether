@@ -21,12 +21,14 @@ import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 /**
- * The solar plant on the client, with Create: how steam looks in Create's pipes and tanks, the zanite lens's moving frame and lens, and the Ponder scenes.
+ * The solar plant on the client, with Create: how steam looks in Create's pipes and tanks, the zanite lens's moving frame and lens, the
+ * receiver's glints, and the Ponder scenes.
  */
 public final class CreateSolarClient {
     private static final ResourceLocation STEAM_STILL = AlteredAether.id("block/steam_still");
@@ -36,7 +38,12 @@ public final class CreateSolarClient {
         modBus.addListener(CreateSolarClient::extensions);
         modBus.addListener(CreateSolarClient::renderers);
         modBus.addListener(CreateSolarClient::setup);
+        modBus.addListener(CreateSolarClient::particles);
         SolarPartials.init();
+    }
+
+    private static void particles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(CreateSolar.SOLAR_GLINT.get(), SolarGlint.Provider::new);
     }
 
     /** The lens's fallback renderer, for when Flywheel draws nothing (its backend off, or in Ponder). */
