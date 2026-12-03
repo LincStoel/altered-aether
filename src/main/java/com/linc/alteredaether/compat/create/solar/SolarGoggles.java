@@ -45,8 +45,10 @@ public final class SolarGoggles {
     }
 
     static void add(SolarReceiverBlockEntity here, List<Component> tooltip) {
-        tooltip.add(Component.literal(INDENT).append(Component.translatable(KEY + "header")));
         SolarReceiverBlockEntity master = here.master();
+        // the heat it's putting to work now, in whole levels: none while it has no water
+        int level = master != null && master.steamMade() > 0 ? (int) master.heat() : 0;
+        tooltip.add(Component.literal(INDENT).append(Component.translatable(KEY + "header", level)));
         if (master == null) {
             line(tooltip, Component.translatable(KEY + "unformed").withStyle(ChatFormatting.GOLD));
             return;
@@ -117,7 +119,7 @@ public final class SolarGoggles {
     }
 
     public static void language(Map<String, String> lang) {
-        lang.put(KEY + "header", "Solar Receiver:");
+        lang.put(KEY + "header", "Solar Receiver Status: Lvl %s");
         lang.put(KEY + "unformed", "Not yet joined into a receiver");
         lang.put(KEY + "no_field", "No zanite lenses nearby");
         lang.put(KEY + "field", "Mirror field at Y %s, lenses up to %s blocks away");

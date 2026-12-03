@@ -209,7 +209,7 @@
   "entity.altered_aether.tamed_aerwhale": "Aerwhale",
   "fluid_type.altered_aether.steam": "Steam",
   "goggles.altered_aether.solar.field": "Mirror field at Y %s, lenses up to %s blocks away",
-  "goggles.altered_aether.solar.header": "Solar Receiver:",
+  "goggles.altered_aether.solar.header": "Solar Receiver Status: Lvl %s",
   "goggles.altered_aether.solar.heat": "Heat",
   "goggles.altered_aether.solar.heat_dots": "...... ",
   "goggles.altered_aether.solar.lens_header": "Zanite Lens:",
