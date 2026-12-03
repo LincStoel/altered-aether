@@ -295,9 +295,11 @@ final class CreateSolarCheck {
     }
 
     static void heatFormula(GameTestHelper helper) {
-        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(144, 3), 18.0F, "144 lenses, 3 blocks");
-        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(144, 1), 6.0F, "144 lenses capped by 1 block");
-        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(72, 10), 9.0F, "72 lenses");
+        // the defaults: 16 lenses a heat level, 6 heat a block, 18 a receiver
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(288, 3), 18.0F, "288 lenses, 3 blocks");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(288, 1), 6.0F, "288 lenses capped by 1 block");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(144, 10), 9.0F, "144 lenses");
+        helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(1_000, 18), 18.0F, "1000 lenses capped at 18 heat");
         helper.assertValueEqual(SolarReceiverBlockEntity.heatFor(0, 10), 0.0F, "no lenses");
         helper.succeed();
     }

@@ -288,13 +288,22 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         return !blocked;
     }
 
-    /** Heat at full sun for {@code lenses} counted lenses and a receiver of {@code blocks} blocks. */
+    /**
+     * Heat at full sun for {@code lenses} counted lenses and a receiver of {@code blocks} blocks: a heat level per
+     * {@code lenses_per_heat} lenses, up to {@code heat_per_block} a block and {@code max_heat} in all.
+     */
     public static float heatFor(int lenses, int blocks) {
         float fromLenses = (float) lenses / AAServerConfig.get(AAServerConfig.SOLAR_LENSES_PER_HEAT);
-        return Math.min(fromLenses, (float) blocks * AAServerConfig.get(AAServerConfig.SOLAR_HEAT_PER_BLOCK));
+        return Math.min(fromLenses, heatCap(blocks));
     }
 
-    /** Glints a second on each outside face at most: a block carrying all the heat it can, in full sun. */
+    /** The most heat a receiver of {@code blocks} blocks can carry, at full sun with lenses to spare. */
+    public static float heatCap(int blocks) {
+        return Math.min((float) blocks * AAServerConfig.get(AAServerConfig.SOLAR_HEAT_PER_BLOCK),
+                AAServerConfig.get(AAServerConfig.SOLAR_MAX_HEAT));
+    }
+
+    /** Glints a second on each outside face at most: a receiver carrying all the heat it can, in full sun. */
     private static final float GLINTS_PER_FACE = 1.6F;
     /** Glints a second on each outside face at the least, while any sunlight is focused on it at all. */
     private static final float GLINTS_PER_FACE_LEAST = 0.15F;
@@ -303,7 +312,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
 
     /**
      * On the client, on the master: glints of focused sunlight twinkle on the receiver's outside faces while the sky
-     * gives it heat, more of them the more heat each of its blocks carries, from a sparse few to a dense shimmer.
+     * gives it heat, more of them the nearer it is to the most it can carry, from a sparse few to a dense shimmer.
      */
     void clientTick() {
         if (!isMaster() || level == null || width <= 0 || layers <= 0) {
@@ -313,7 +322,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         if (heat <= 0) {
             return;
         }
-        float strength = Mth.clamp(heat / blocks() / AAServerConfig.get(AAServerConfig.SOLAR_HEAT_PER_BLOCK), 0, 1);
+        float strength = Mth.clamp(heat / heatCap(blocks()), 0, 1);
         int side = width * layers;
         int cap = width * width;
         int faces = 4 * side + 2 * cap;

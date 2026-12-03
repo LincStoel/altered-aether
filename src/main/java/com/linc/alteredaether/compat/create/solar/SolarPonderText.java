@@ -43,7 +43,7 @@ public final class SolarPonderText {
             "Lenses count out to twice the receiver's top above the field, up to 48 blocks",
             "A lens needs open sky above it...",
             "...and a clear line to the receiver; glass doesn't block it",
-            "Every 16 lenses give one heat level, so 288 heat a full boiler. A receiver takes as many as you can field, but each of its blocks carries only 6 heat",
+            "Every 16 lenses give one heat level, so 288 heat a full boiler. A receiver takes as many as you can field, but each of its blocks carries only 6 heat, and it makes 18 at most",
             "They work by day, rising from dawn to full sun; rain and storms dim them, except in the Aether",
             "Engineer's Goggles on the receiver show its field, its heat and its steam"));
     public static final Scene BOILER = new Scene("steam_boiler", "Running Boilers on Steam", List.of(

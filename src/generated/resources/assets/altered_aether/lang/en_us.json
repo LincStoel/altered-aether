@@ -108,7 +108,7 @@
   "altered_aether.ponder.zanite_lens.text_3": "Lenses count out to twice the receiver's top above the field, up to 48 blocks",
   "altered_aether.ponder.zanite_lens.text_4": "A lens needs open sky above it...",
   "altered_aether.ponder.zanite_lens.text_5": "...and a clear line to the receiver; glass doesn't block it",
-  "altered_aether.ponder.zanite_lens.text_6": "Every 16 lenses give one heat level, so 288 heat a full boiler. A receiver takes as many as you can field, but each of its blocks carries only 6 heat",
+  "altered_aether.ponder.zanite_lens.text_6": "Every 16 lenses give one heat level, so 288 heat a full boiler. A receiver takes as many as you can field, but each of its blocks carries only 6 heat, and it makes 18 at most",
   "altered_aether.ponder.zanite_lens.text_7": "They work by day, rising from dawn to full sun; rain and storms dim them, except in the Aether",
   "altered_aether.ponder.zanite_lens.text_8": "Engineer's Goggles on the receiver show its field, its heat and its steam",
   "altered_aether.recipe.fan_enchanting": "Bulk Enchanting",

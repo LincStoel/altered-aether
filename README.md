@@ -174,7 +174,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
   field, up to 48 blocks. Each needs open sky and a clear line to the receiver (glass is fine), and belongs to the
   receiver nearest it. Lenses in unloaded chunks don't count.
 - Every 16 lenses make one heat level (288 for heat 18, a full boiler), as 10 mB of steam a tick per heat level. There's no limit on lenses, but
-  each receiver block carries only 6 heat. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
+  each receiver block carries only 6 heat, and a receiver makes 18 at most. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
   halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full.
 - **Steam runs boilers.** Pipe steam straight into a Create boiler: each 10 mB a tick gives one heat level and the
   water for it, so it needs no burner and no water line. While steam heats it, the heaters under it don't count. It
@@ -403,7 +403,7 @@ until then, so what is already generated and what comes next always agree.
 `serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
 server on, which the server sends to everyone who joins. Golems per network, the Static Boots' fall, jump and
 knockback, and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
-over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, steam per heat level,
+over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
 and how many lenses a receiver checks a tick.
 

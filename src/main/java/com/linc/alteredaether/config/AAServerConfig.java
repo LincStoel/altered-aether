@@ -41,6 +41,7 @@ public final class AAServerConfig {
     public static final IntValue DOWSING_RANGE;
     public static final IntValue SOLAR_LENSES_PER_HEAT;
     public static final IntValue SOLAR_HEAT_PER_BLOCK;
+    public static final IntValue SOLAR_MAX_HEAT;
     public static final IntValue SOLAR_STEAM_PER_HEAT;
     public static final IntValue SOLAR_MAX_RADIUS;
     public static final DoubleValue SOLAR_RADIUS_PER_HEIGHT;
@@ -78,6 +79,9 @@ public final class AAServerConfig {
                 .defineInRange("lenses_per_heat", 16, 1, 10_000);
         SOLAR_HEAT_PER_BLOCK = b.comment("Most heat each block of a solar receiver can carry.")
                 .defineInRange("heat_per_block", 6, 1, 1_000);
+        SOLAR_MAX_HEAT = b.comment("Most heat one solar receiver can make, however many lenses and blocks it has",
+                        "(18 is a full Create boiler).")
+                .defineInRange("max_heat", 18, 1, 10_000);
         SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and takes in a boiler;",
                         "the receiver boils the same amount of water, and the boiler counts the steam as water.")
                 .defineInRange("steam_per_heat", 10, 1, 1_000);
