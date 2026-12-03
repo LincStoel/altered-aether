@@ -213,6 +213,8 @@
   "goggles.altered_aether.solar.header": "Solar Receiver:",
   "goggles.altered_aether.solar.heat": "Heat",
   "goggles.altered_aether.solar.heat_dots": "...... ",
+  "goggles.altered_aether.solar.lens_header": "Zanite Lens:",
+  "goggles.altered_aether.solar.lens_unlit": "Lens unreachable by sunlight",
   "goggles.altered_aether.solar.mirrors": "Linked lenses: %s",
   "goggles.altered_aether.solar.no_field": "No zanite lenses nearby",
   "goggles.altered_aether.solar.size": "Size",

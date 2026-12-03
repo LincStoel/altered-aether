@@ -16,6 +16,8 @@ package com.linc.alteredaether.compat.create.solar;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,6 +35,11 @@ public class ZaniteLensBlock extends Block implements EntityBlock {
 
     public ZaniteLensBlock(Properties properties) {
         super(properties);
+    }
+
+    /** Whether nothing stands over the lens at {@code pos}, so sunlight can reach it. */
+    public static boolean underOpenSky(Level level, BlockPos pos) {
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) <= pos.getY() + 1;
     }
 
     public static boolean isLens(BlockState state) {

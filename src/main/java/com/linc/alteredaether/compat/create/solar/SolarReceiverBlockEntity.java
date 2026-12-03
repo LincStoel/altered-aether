@@ -22,7 +22,6 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.BlockPos;
@@ -269,7 +268,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         if (!server.isLoaded(pos) || !ZaniteLensBlock.isLens(server.getBlockState(pos))) {
             return false;
         }
-        if (server.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) > pos.getY() + 1) {
+        if (!ZaniteLensBlock.underOpenSky(server, pos)) {
             return false;
         }
         Vec3 from = Vec3.atCenterOf(pos);

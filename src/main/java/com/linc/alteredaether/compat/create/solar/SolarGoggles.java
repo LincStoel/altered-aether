@@ -17,8 +17,10 @@ package com.linc.alteredaether.compat.create.solar;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AAServerConfig;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +80,16 @@ public final class SolarGoggles {
                 .withStyle(ChatFormatting.GOLD)));
     }
 
+    /** What the goggles show on a zanite lens: only a warning, when something over it keeps the sunlight off. */
+    static boolean addLens(Level level, BlockPos pos, List<Component> tooltip) {
+        if (ZaniteLensBlock.underOpenSky(level, pos)) {
+            return false;
+        }
+        tooltip.add(Component.literal(INDENT).append(Component.translatable(KEY + "lens_header")));
+        line(tooltip, Component.translatable(KEY + "lens_unlit").withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
     /** A row's label as Create's boiler draws it: gray, padded with dark gray dots so the rows line up. */
     private static MutableComponent label(String row) {
         return Component.translatable(KEY + row).withStyle(ChatFormatting.GRAY)
@@ -110,6 +122,8 @@ public final class SolarGoggles {
         lang.put(KEY + "no_field", "No zanite lenses nearby");
         lang.put(KEY + "field", "Mirror field at Y %s, lenses up to %s blocks away");
         lang.put(KEY + "mirrors", "Linked lenses: %s");
+        lang.put(KEY + "lens_header", "Zanite Lens:");
+        lang.put(KEY + "lens_unlit", "Lens unreachable by sunlight");
         lang.put(KEY + "too_low", "The receiver must stand above its mirror field");
         // dots as Create's boiler pads its rows, to the same width in the default font
         lang.put(KEY + "size", "Size");

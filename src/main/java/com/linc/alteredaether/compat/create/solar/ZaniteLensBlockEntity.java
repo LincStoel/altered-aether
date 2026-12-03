@@ -15,9 +15,11 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.compat.CreateSolar;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -28,12 +30,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * A zanite lens. It never ticks: it puts itself in the {@link SolarIndex} while loaded, and the receiver that counts it
  * tells it where to aim ({@link #target}), which the client draws it turned toward. A lens no receiver counts has no
- * target and rests face up.
+ * target and rests face up. Create's goggles on a lens with something over it say sunlight can't reach it.
  */
-public class ZaniteLensBlockEntity extends BlockEntity {
+public class ZaniteLensBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     @Nullable
     private Vec3 target;
     /** The client's swing toward its aim. */
@@ -81,6 +85,11 @@ public class ZaniteLensBlockEntity extends BlockEntity {
     /** Whether the drawn lens is still swinging at {@code time} (render ticks). Client only. */
     boolean swinging(float time) {
         return motion.moving(time);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        return level != null && SolarGoggles.addLens(level, worldPosition, tooltip);
     }
 
     /** Aims it, telling the clients if that changed. */
