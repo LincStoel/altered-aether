@@ -8,9 +8,6 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": {
-      "item": "create:andesite_casing"
-    },
     "G": {
       "item": "altered_aether:enchanted_gravitite_nugget"
     },
@@ -27,7 +24,7 @@
   "pattern": [
     "GPG",
     " S ",
-    "HCH"
+    "HHH"
   ],
   "result": {
     "count": 2,

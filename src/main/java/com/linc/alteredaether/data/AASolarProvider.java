@@ -317,7 +317,7 @@ public final class AASolarProvider extends JsonDataProvider {
 
     /**
      * The zanite lens (PLACEHOLDER look), in three models: the block is only its fixed base (a smoothed holystone plate
-     * and a short post);
+     * and a short post), the frame smoothed holystone too;
      * the frame (a flat-bottomed U turning on the post) and the lens (a rectangle of zanite crystal glass tilting on
      * the frame's gravitite pivots, 8 px up) are partials that {@link
      * com.linc.alteredaether.compat.create.solar.ZaniteLensVisual} turns to aim. The item shows all three, lens flat.
@@ -328,7 +328,7 @@ public final class AASolarProvider extends JsonDataProvider {
         model.addProperty("render_type", "minecraft:" + renderType);
         JsonObject textures = new JsonObject();
         textures.addProperty("base", M + "block/zanite_lens_base");
-        textures.addProperty("frame", "create:block/andesite_casing");
+        textures.addProperty("frame", M + "block/zanite_lens_frame");
         textures.addProperty("pivot", "aether:block/construction/enchanted_gravitite");
         textures.addProperty("lens", M + "block/" + GLASS);
         textures.addProperty("particle", M + "block/zanite_lens_base");
@@ -368,9 +368,8 @@ public final class AASolarProvider extends JsonDataProvider {
         key.add("G", item(M + "enchanted_gravitite_nugget"));
         key.add("P", item(M + PANE));
         key.add("S", item("create:shaft"));
-        key.add("C", item("create:andesite_casing"));
         key.add("H", item("aether:holystone"));
-        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "GPG", " S ", "HCH"), "create");
+        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "GPG", " S ", "HHH"), "create");
     }
 
     /** A box with every face drawn with {@code texture}, each face's uv its own extent. */

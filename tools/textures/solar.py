@@ -22,6 +22,8 @@ casing) are Linc's own hand-made textures: this script never touches them.
   darker zanite core, and smoothed holystone plate faces and their 2 px rims (rows 0-1 and 14-15).
 - block/zanite_lens_base: the lens's fixed base in smoothed holystone, drawn to its boxes' uvs: the 12 px plate's
   top inside a darker rim at u/v 2 and 13, its 1 px sides on row 15, the post on the plain face above.
+- block/zanite_lens_frame: the turning U holder, plain smoothed holystone with no rim (its boxes' uvs cross the
+  whole texture).
 
 Usage:  python tools/textures/solar.py   (overwrites only the files above)
 """
@@ -184,11 +186,25 @@ def lens_base():
     img.save(BLOCK / "zanite_lens_base.png")
 
 
+def lens_frame():
+    """The lens's U holder: an even smoothed holystone face, lit a shade on its upper rows."""
+    rng = random.Random(79)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            colour = HOLY_SHADE if rng.random() < 0.18 else HOLY
+            if colour == HOLY and rng.random() < 0.08:
+                colour = HOLY_LIGHT
+            img.putpixel((x, y), colour + (255,))
+    img.save(BLOCK / "zanite_lens_frame.png")
+
+
 def main():
     save_animated("steam_still", vapour(16, 32, 11), 3)
     save_animated("steam_flow", vapour(32, 32, 23), 2)
     receiver()
     lens_base()
+    lens_frame()
 
 
 if __name__ == "__main__":
