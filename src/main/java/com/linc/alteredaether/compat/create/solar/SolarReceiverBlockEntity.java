@@ -76,6 +76,14 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         }
     };
     private final IFluidHandler handler = new Handler();
+    /**
+     * What this block's capability hands out, one per face that can pipe: fixed for the block's life, each looking up
+     * the receiver afresh on every call, so a receiver re-tiling never has to invalidate capabilities. Create's pumps
+     * hold on to the capability they found, and once it is invalidated never look again: they would stop for good.
+     */
+    private final IFluidHandler upFace = new Face(Direction.UP);
+    private final IFluidHandler downFace = new Face(Direction.DOWN);
+    private final IFluidHandler anyFace = new Face(null);
 
     /** On the master, synced: the lenses counted, the field's height (or {@link #NO_FIELD}) and its radius. */
     private int lenses;
@@ -496,6 +504,23 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         return null;
     }
 
+    /**
+     * The block's fluid capability on {@code side}: on its top, bottom or no side a handler that is the receiver's
+     * {@link #port} for that side whenever there is one, and holds nothing and takes nothing when not; nothing on its
+     * sides. It never changes, so capabilities never need invalidating.
+     */
+    @Nullable
+    public IFluidHandler capability(@Nullable Direction side) {
+        if (side == null) {
+            return anyFace;
+        }
+        return switch (side) {
+            case UP -> upFace;
+            case DOWN -> downFace;
+            default -> null;
+        };
+    }
+
     public FluidTank waterTank() {
         return water;
     }
@@ -524,7 +549,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         resize(steam, capacity);
         setChanged();
         if (level != null) {
-            level.invalidateCapabilities(worldPosition);
+            // no invalidateCapabilities: see upFace
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
@@ -652,6 +677,58 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
             return steam.drain(maxDrain, action);
+        }
+    }
+
+    /** One face's capability (see {@link #capability}): the port on that face now, or a closed one. */
+    private final class Face implements IFluidHandler {
+        @Nullable
+        private final Direction side;
+
+        Face(@Nullable Direction side) {
+            this.side = side;
+        }
+
+        @Override
+        public int getTanks() {
+            IFluidHandler port = port(side);
+            return port == null ? 0 : port.getTanks();
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            IFluidHandler port = port(side);
+            return port == null ? FluidStack.EMPTY : port.getFluidInTank(tank);
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            IFluidHandler port = port(side);
+            return port == null ? 0 : port.getTankCapacity(tank);
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            IFluidHandler port = port(side);
+            return port != null && port.isFluidValid(tank, stack);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            IFluidHandler port = port(side);
+            return port == null ? 0 : port.fill(resource, action);
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            IFluidHandler port = port(side);
+            return port == null ? FluidStack.EMPTY : port.drain(resource, action);
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            IFluidHandler port = port(side);
+            return port == null ? FluidStack.EMPTY : port.drain(maxDrain, action);
         }
     }
 }

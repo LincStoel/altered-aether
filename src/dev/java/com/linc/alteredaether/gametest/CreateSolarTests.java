@@ -85,6 +85,13 @@ public final class CreateSolarTests {
         }
     }
 
+    @GameTest(template = "arena", timeoutTicks = 120)
+    public static void reshapingAReceiverKeepsItsPipesCapability(GameTestHelper helper) {
+        if (create(helper)) {
+            CreateSolarCheck.reshapeKeepsCapability(helper);
+        }
+    }
+
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void placingOnAWideReceiverFillsTheLayer(GameTestHelper helper) {
         if (create(helper)) {

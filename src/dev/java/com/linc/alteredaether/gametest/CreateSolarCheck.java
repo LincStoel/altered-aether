@@ -215,6 +215,38 @@ final class CreateSolarCheck {
     }
 
     /**
+     * Adding a block beside a 2x2x3 receiver and taking one off its top re-tiles it, but never invalidates the
+     * capability a pipe under its bottom holds: Create's pumps keep the capability cache they found and, once it is
+     * invalidated, never look again, so the pump would stop for good. The cache still drains steam afterwards.
+     */
+    static void reshapeKeepsCapability(GameTestHelper helper) {
+        column(helper, BASE, 2, 3);
+        boolean[] invalidated = {false};
+        net.neoforged.neoforge.capabilities.BlockCapabilityCache<IFluidHandler, Direction>[] cache =
+                new net.neoforged.neoforge.capabilities.BlockCapabilityCache[1];
+        helper.runAfterDelay(5, () -> {
+            cache[0] = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+                    Capabilities.FluidHandler.BLOCK, helper.getLevel(), helper.absolutePos(BASE), Direction.DOWN,
+                    () -> true, () -> invalidated[0] = true);
+            helper.assertTrue(cache[0].getCapability() != null, "the bottom takes a pipe");
+            receiver(helper, BASE).steamTank().fill(steam(1200), IFluidHandler.FluidAction.EXECUTE);
+            helper.setBlock(BASE.offset(2, 0, 0), CreateSolar.SOLAR_RECEIVER.get());
+        });
+        helper.runAfterDelay(10, () -> helper.setBlock(BASE.offset(2, 0, 0), Blocks.AIR));
+        helper.runAfterDelay(15, () -> helper.setBlock(BASE.offset(1, 2, 1), Blocks.AIR));
+        helper.runAfterDelay(20, () -> {
+            helper.assertFalse(invalidated[0], "re-tiling invalidated the pipe's capability");
+            IFluidHandler port = cache[0].getCapability();
+            helper.assertTrue(port != null, "the bottom still takes a pipe");
+            helper.assertTrue(port.drain(100, IFluidHandler.FluidAction.EXECUTE).getAmount() > 0,
+                    "steam still drains from the bottom");
+            helper.assertTrue(receiver(helper, BASE).port(Direction.NORTH) == null
+                    && receiver(helper, BASE).capability(Direction.NORTH) == null, "still no pipe on a side");
+            helper.succeed();
+        });
+    }
+
+    /**
      * A receiver placed on top of a 2x2 receiver fills the whole layer when the player holds enough (taking one each),
      * and only its own block when they hold too few.
      */

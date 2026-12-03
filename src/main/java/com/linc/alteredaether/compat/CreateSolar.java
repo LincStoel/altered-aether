@@ -124,7 +124,7 @@ public final class CreateSolar {
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SOLAR_RECEIVER_BLOCK_ENTITY.get(),
-                (receiver, side) -> receiver.port(side));
+                (receiver, side) -> receiver.capability(side));
     }
 
     /** Lists the plant in the mod's creative tab. */
