@@ -4,7 +4,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             2.0,
             2.0,
@@ -13,7 +13,7 @@
           ]
         },
         "east": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             2.0,
             15.0,
@@ -22,7 +22,7 @@
           ]
         },
         "north": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             2.0,
             15.0,
@@ -31,7 +31,7 @@
           ]
         },
         "south": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             2.0,
             15.0,
@@ -40,7 +40,7 @@
           ]
         },
         "up": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             2.0,
             2.0,
@@ -49,7 +49,7 @@
           ]
         },
         "west": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             2.0,
             15.0,
@@ -72,7 +72,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             6.0,
             6.0,
@@ -81,7 +81,7 @@
           ]
         },
         "east": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             6.0,
             14.0,
@@ -90,7 +90,7 @@
           ]
         },
         "north": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             6.0,
             14.0,
@@ -99,7 +99,7 @@
           ]
         },
         "south": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             6.0,
             14.0,
@@ -108,7 +108,7 @@
           ]
         },
         "up": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             6.0,
             6.0,
@@ -117,7 +117,7 @@
           ]
         },
         "west": {
-          "texture": "#frame",
+          "texture": "#base",
           "uv": [
             6.0,
             14.0,
@@ -548,9 +548,10 @@
   ],
   "render_type": "minecraft:translucent",
   "textures": {
+    "base": "altered_aether:block/zanite_lens_base",
     "frame": "create:block/andesite_casing",
     "lens": "altered_aether:block/zanite_crystal_glass",
-    "particle": "create:block/andesite_casing",
+    "particle": "altered_aether:block/zanite_lens_base",
     "pivot": "aether:block/construction/enchanted_gravitite"
   }
 }

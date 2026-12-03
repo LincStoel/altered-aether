@@ -344,9 +344,10 @@
   ],
   "render_type": "minecraft:cutout",
   "textures": {
+    "base": "altered_aether:block/zanite_lens_base",
     "frame": "create:block/andesite_casing",
     "lens": "altered_aether:block/zanite_crystal_glass",
-    "particle": "create:block/andesite_casing",
+    "particle": "altered_aether:block/zanite_lens_base",
     "pivot": "aether:block/construction/enchanted_gravitite"
   }
 }

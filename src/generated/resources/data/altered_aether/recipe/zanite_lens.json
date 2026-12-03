@@ -14,6 +14,9 @@
     "G": {
       "item": "altered_aether:enchanted_gravitite_nugget"
     },
+    "H": {
+      "item": "aether:holystone"
+    },
     "P": {
       "item": "altered_aether:zanite_crystal_glass_pane"
     },
@@ -24,7 +27,7 @@
   "pattern": [
     "GPG",
     " S ",
-    " C "
+    "HCH"
   ],
   "result": {
     "count": 2,

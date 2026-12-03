@@ -20,6 +20,8 @@ casing) are Linc's own hand-made textures: this script never touches them.
   E:/blockbench/solar reciever), each tiling from block to block: zanite tubes (a 3 px stripe at u 0-3, a 4 px one at
   u 4-8, a joint ring where blocks meet), their brighter lit look (drawn full-bright while the receiver glows), a
   darker zanite core, and smoothed holystone plate faces and their 2 px rims (rows 0-1 and 14-15).
+- block/zanite_lens_base: the lens's fixed base in smoothed holystone, drawn to its boxes' uvs: the 12 px plate's
+  top inside a darker rim at u/v 2 and 13, its 1 px sides on row 15, the post on the plain face above.
 
 Usage:  python tools/textures/solar.py   (overwrites only the files above)
 """
@@ -164,10 +166,29 @@ def receiver():
     rim.save(BLOCK / "solar_receiver_plate_side.png")
 
 
+def lens_base():
+    """The lens base; see AASolarProvider.lens() for its boxes (plate 2-14 x 0-1, post 6-10 x 1-2)."""
+    rng = random.Random(73)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            if y == 15:
+                colour = HOLY_DARK if x in (2, 13) or rng.random() < 0.2 else HOLY_SHADE  # the plate's sides
+            elif x in (2, 13) or y in (2, 13):
+                colour = HOLY_DARK  # the plate's rim, as vanilla smooth stone's
+            else:
+                colour = HOLY_SHADE if rng.random() < 0.18 else HOLY
+                if (x == 3 or y == 3) and 2 < x < 13 and 2 < y < 13 and colour == HOLY:
+                    colour = HOLY_LIGHT
+            img.putpixel((x, y), colour + (255,))
+    img.save(BLOCK / "zanite_lens_base.png")
+
+
 def main():
     save_animated("steam_still", vapour(16, 32, 11), 3)
     save_animated("steam_flow", vapour(32, 32, 23), 2)
     receiver()
+    lens_base()
 
 
 if __name__ == "__main__":

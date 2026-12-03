@@ -316,7 +316,8 @@ public final class AASolarProvider extends JsonDataProvider {
     }
 
     /**
-     * The zanite lens (PLACEHOLDER look), in three models: the block is only its fixed base (a plate and a short post);
+     * The zanite lens (PLACEHOLDER look), in three models: the block is only its fixed base (a smoothed holystone plate
+     * and a short post);
      * the frame (a flat-bottomed U turning on the post) and the lens (a rectangle of zanite crystal glass tilting on
      * the frame's gravitite pivots, 8 px up) are partials that {@link
      * com.linc.alteredaether.compat.create.solar.ZaniteLensVisual} turns to aim. The item shows all three, lens flat.
@@ -326,10 +327,11 @@ public final class AASolarProvider extends JsonDataProvider {
         model.addProperty("parent", "minecraft:block/block");
         model.addProperty("render_type", "minecraft:" + renderType);
         JsonObject textures = new JsonObject();
+        textures.addProperty("base", M + "block/zanite_lens_base");
         textures.addProperty("frame", "create:block/andesite_casing");
         textures.addProperty("pivot", "aether:block/construction/enchanted_gravitite");
         textures.addProperty("lens", M + "block/" + GLASS);
-        textures.addProperty("particle", "create:block/andesite_casing");
+        textures.addProperty("particle", M + "block/zanite_lens_base");
         model.add("textures", textures);
         model.add("elements", elements);
         return model;
@@ -337,8 +339,8 @@ public final class AASolarProvider extends JsonDataProvider {
 
     private void lens() {
         JsonArray base = new JsonArray();
-        base.add(box(new double[]{2, 0, 2}, new double[]{14, 1, 14}, "#frame"));
-        base.add(box(new double[]{6, 1, 6}, new double[]{10, 2, 10}, "#frame"));
+        base.add(box(new double[]{2, 0, 2}, new double[]{14, 1, 14}, "#base"));
+        base.add(box(new double[]{6, 1, 6}, new double[]{10, 2, 10}, "#base"));
         JsonArray frame = new JsonArray();
         frame.add(box(new double[]{1, 2, 6}, new double[]{15, 3, 10}, "#frame"));
         frame.add(box(new double[]{1, 3, 6}, new double[]{3, 10, 10}, "#frame"));
@@ -367,7 +369,8 @@ public final class AASolarProvider extends JsonDataProvider {
         key.add("P", item(M + PANE));
         key.add("S", item("create:shaft"));
         key.add("C", item("create:andesite_casing"));
-        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "GPG", " S ", " C "), "create");
+        key.add("H", item("aether:holystone"));
+        data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "GPG", " S ", "HCH"), "create");
     }
 
     /** A box with every face drawn with {@code texture}, each face's uv its own extent. */
