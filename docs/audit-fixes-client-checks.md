@@ -89,7 +89,7 @@ from the server and from the copy a client is sent. Still to see in a client:
 - [ ] **Dowsing rod:** steady at full brightness when pointed at a node.
 - [ ] **Squall in its bowl:** sinks into the insulator when the generator goes out, rises when it lights.
 - [ ] **Arcs:** the same light yellow as the generator's sparks (generator, wheel, capture).
-- [ ] **Aerogel Wheel on its side:** model, shaft connections, the speed panel, and the sparks to the rods.
+- [ ] **Aerogel Wheel on its side:** model, shaft connections, and the sparks to the rods.
 - [ ] **Network screen:** clicking a container's divider makes it glow in a colour of its own; again stops it.
 - [ ] **Tablet glyphs:** come and go at half the old pace.
 - [ ] **Filter tooltips:** a list filter pin shows its items in a grid (tablet card, network divider, Jade); an

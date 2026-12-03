@@ -159,9 +159,8 @@ Energy under another name: other mods' cables and machines connect to these bloc
   its side like a waterwheel: set a lightning rod level with it two blocks out on each side, in the plane of its disc,
   each on top of an Aether Jar. The jar can be on any side of its rod,
   turned any way, so long as the rod's foot sits on the jar's top.
-  It works like a Crafts & Additions electric motor: set its speed on the side panel (up to 256 RPM either way), 64
-  stress units per RPM, drawing 480 Æ a tick at full speed (15 at 8 RPM), half from each jar. It stops when a jar
-  runs dry or it gets a redstone signal. Ponder shows how to build it.
+  It turns at a steady 12 RPM and provides 1024 stress units, drawing 24 Æ a tick, half from each jar. It stops when
+  a jar runs dry or it gets a redstone signal. Ponder shows how to build it.
 - JEI has a flash blasting page; Jade shows a jar's charge and a generator's fuel. All the numbers are in the
   `[electricity]` config section.
 

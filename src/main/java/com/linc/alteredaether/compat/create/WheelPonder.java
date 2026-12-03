@@ -20,7 +20,6 @@ import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.WheelPonderText;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import com.simibubi.create.infrastructure.ponder.AllCreatePonderTags;
-import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
@@ -35,7 +34,7 @@ import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Aerogel Wheel's Ponder scene: the frame of jars and rods going up, a jar turned on its side, lightning charging the jars, the speed panel,
+ * The Aerogel Wheel's Ponder scene: the frame of jars and rods going up, a jar turned on its side, lightning charging the jars, the wheel turning,
  * and the wheel stopping when a jar runs dry. The schematic is tools/ponder/make_wheel_scene.py's.
  */
 public final class WheelPonder implements PonderPlugin {
@@ -114,19 +113,14 @@ public final class WheelPonder implements PonderPlugin {
 
         scene.world().showSection(shafts, Direction.DOWN);
         scene.idle(10);
-        scene.world().setKineticSpeed(kinetic, 8);
+        scene.world().setKineticSpeed(kinetic, AerogelWheelBlockEntity.RPM);
         scene.idle(10);
-        scene.overlay().showControls(util.vector().blockSurface(wheel, Direction.SOUTH).add(0, 0.3, 0), Pointing.DOWN, 50)
-                .rightClick();
-        line(scene, 4, util.vector().blockSurface(wheel, Direction.SOUTH), 70);
-        scene.idle(80);
-        scene.world().setKineticSpeed(kinetic, 32);
-        line(scene, 5, util.vector().topOf(util.grid().at(3, 4, 3)), 80);
+        line(scene, 4, util.vector().topOf(util.grid().at(3, 4, 3)), 80);
         scene.idle(90);
 
         scene.world().modifyBlock(westJar, state -> state.setValue(AetherJarBlock.CHARGE, 0), false);
         scene.world().setKineticSpeed(kinetic, 0);
-        line(scene, 6, util.vector().centerOf(westJar), 90);
+        line(scene, 5, util.vector().centerOf(westJar), 90);
         scene.idle(100);
         scene.markAsFinished();
     }

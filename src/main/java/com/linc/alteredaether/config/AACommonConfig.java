@@ -171,9 +171,8 @@ public final class AACommonConfig {
     public static final DoubleValue GENERATOR_CHARGE_EFFICIENCY;
     public static final IntValue GENERATOR_FE_COST;
     public static final IntValue GENERATOR_ZAP_INTERVAL;
-    public static final IntValue WHEEL_FE_AT_MAX_RPM;
-    public static final IntValue WHEEL_MIN_CONSUMPTION;
-    public static final IntValue WHEEL_STRESS_PER_RPM;
+    public static final IntValue WHEEL_FE_PER_TICK;
+    public static final IntValue WHEEL_STRESS;
     public static final DoubleValue LEGACY_STATIC_BOOTS_FALL;
     public static final DoubleValue LEGACY_STATIC_BOOTS_JUMP;
     public static final DoubleValue LEGACY_STATIC_BOOTS_KNOCKBACK;
@@ -570,14 +569,12 @@ public final class AACommonConfig {
                 .defineInRange("generator_fe_cost", 60, 0, 1_000_000);
         GENERATOR_ZAP_INTERVAL = b.comment("Ticks between a running Squall Generator's shocks.")
                 .defineInRange("generator_zap_interval", 20, 1, 1200);
-        WHEEL_FE_AT_MAX_RPM = b.comment("FE per tick the Aerogel Wheel draws at 256 RPM, falling in step with its speed.",
-                        "The defaults match Create Crafts & Additions' electric motor.")
-                .defineInRange("wheel_fe_at_max_rpm", 480, 0, 1_000_000);
-        WHEEL_MIN_CONSUMPTION = b.comment("Least FE per tick a turning Aerogel Wheel draws.")
-                .defineInRange("wheel_min_consumption", 8, 0, 1_000_000);
-        WHEEL_STRESS_PER_RPM = b.comment("Stress units the Aerogel Wheel provides per RPM. Takes effect after a restart.")
+        WHEEL_FE_PER_TICK = b.comment("FE per tick a turning Aerogel Wheel draws, half from each jar.")
+                .defineInRange("wheel_fe_per_tick", 24, 0, 1_000_000);
+        WHEEL_STRESS = b.comment("Stress units the Aerogel Wheel provides, turning at its fixed 12 RPM. Takes effect",
+                        "after a restart.")
                 .gameRestart()
-                .defineInRange("wheel_stress_per_rpm", 64, 1, 100_000);
+                .defineInRange("wheel_stress", 1024, 1, 1_000_000);
         LEGACY_STATIC_BOOTS_FALL = b.comment(MOVED_TO_SERVER)
                 .defineInRange("static_boots_fall", 1.25, 1.0, 10.0);
         LEGACY_STATIC_BOOTS_JUMP = b.comment(MOVED_TO_SERVER)

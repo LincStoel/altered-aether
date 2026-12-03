@@ -31,8 +31,7 @@ public final class WheelPonderText {
             "Set a lightning rod level with it two blocks out on each side, each on top of a jar",
             "Lightning rods can be placed in any direction so long as they are connected to the top of a charged aether jar.",
             "Lightning striking the rods charges the jars, as do Squall Generators sparking at them and cables into the jars' bottoms",
-            "Set its speed on the panel at its side, up to 256 RPM either way",
-            "The faster it turns, the more stress it gives, and the faster it drains the jars",
+            "It turns at a steady 12 RPM and gives 1024 stress units, drawing on both jars as it runs",
             "When either jar runs dry, or it has a redstone signal, it stops");
 
     /** The scene's lines in the language file, as Ponder names them. */

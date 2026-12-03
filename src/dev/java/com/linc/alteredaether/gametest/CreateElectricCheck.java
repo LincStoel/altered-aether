@@ -94,13 +94,12 @@ final class CreateElectricCheck {
         helper.runAfterDelay(120, () -> {
             AerogelWheelBlockEntity wheel = wheel(helper, wheelPos);
             helper.assertTrue(wheel.running(), "the wheel isn't turning: " + wheel.stop());
-            helper.assertValueEqual(Math.round(wheel.getGeneratedSpeed()), 8, "its speed");
-            float capacity = wheel.calculateAddedStressCapacity();
-            helper.assertValueEqual(Math.round(capacity), AACommonConfig.WHEEL_STRESS_PER_RPM.get(),
-                    "its stress capacity per RPM");
+            helper.assertValueEqual(Math.round(wheel.getGeneratedSpeed()), AerogelWheelBlockEntity.RPM, "its speed");
+            float capacity = wheel.calculateAddedStressCapacity() * AerogelWheelBlockEntity.RPM;
+            helper.assertValueEqual(Math.round(capacity), AACommonConfig.WHEEL_STRESS.get(), "its stress capacity");
             int spent = start - west.energy() - east.energy();
-            int expected = AerogelWheelBlockEntity.drain(8) * ran[0];
-            helper.assertTrue(Math.abs(spent - expected) <= AerogelWheelBlockEntity.drain(8) * 2,
+            int expected = AerogelWheelBlockEntity.drain() * ran[0];
+            helper.assertTrue(Math.abs(spent - expected) <= AerogelWheelBlockEntity.drain() * 2,
                     "it drew " + spent + " FE over " + ran[0] + " ticks, not " + expected);
             int westSpent = AetherJarBlockEntity.capacity() - west.energy();
             int eastSpent = AetherJarBlockEntity.capacity() - east.energy();
