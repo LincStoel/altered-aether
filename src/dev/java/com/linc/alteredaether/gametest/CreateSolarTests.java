@@ -141,13 +141,6 @@ public final class CreateSolarTests {
         }
     }
 
-    @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_trickle")
-    public static void aReceiverMakesNoMoreSteamThanTheWaterPipedIn(GameTestHelper helper) {
-        if (create(helper)) {
-            CreateSolarCheck.trickle(helper);
-        }
-    }
-
     @GameTest(template = "arena", timeoutTicks = 200, batch = "solar_night")
     public static void aReceiverMakesNothingAtNight(GameTestHelper helper) {
         if (create(helper)) {

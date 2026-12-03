@@ -106,11 +106,11 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     private int inflowSum;
     private int inflowNow;
     /**
-     * On the master, synced: the steam the water flowing in allows, in mB per tick, or {@link #NO_WATER_LIMIT} while the
-     * receiver's water is full (the pipes could give more than it boils).
+     * On the master, synced, for the goggles: the water piped in over the last second in mB per tick, or
+     * {@link #WATER_FULL} while the receiver's water is full (the pipes could give more than it boils).
      */
-    private float waterLimit = NO_WATER_LIMIT;
-    public static final float NO_WATER_LIMIT = -1;
+    private float waterFlow = WATER_FULL;
+    public static final float WATER_FULL = -1;
 
     public SolarReceiverBlockEntity(BlockPos pos, BlockState state) {
         super(CreateSolar.SOLAR_RECEIVER_BLOCK_ENTITY.get(), pos, state);
@@ -309,9 +309,8 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     }
 
     /**
-     * Boils water into steam at the heat the sky allows now, but no faster than water flows in: while its water isn't
-     * full, the pipes are giving all they can, so it makes no more steam than the water piped in over the last second.
-     * Once it is full the pipes are only held back by it, and it boils at its full rate (the pipes keep up).
+     * Boils water into steam at the heat the sky allows now, from the water it holds (a short store, so it runs on a
+     * little while the water is cut), and measures the water piped in for the goggles.
      */
     private void boil() {
         if (dry != water.isEmpty()) {
@@ -322,17 +321,13 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         inflowSum += inflowNow - inflow[slot];
         inflow[slot] = inflowNow;
         inflowNow = 0;
-        float limit = water.getFluidAmount() >= water.getCapacity() ? NO_WATER_LIMIT : (float) inflowSum / FLOW_WINDOW;
+        float flow = water.getFluidAmount() >= water.getCapacity() ? WATER_FULL : (float) inflowSum / FLOW_WINDOW;
         // synced at most once a second, and only when it changes enough to show
-        if (clock % FLOW_WINDOW == 0 && ((limit < 0) != (waterLimit < 0) || Math.abs(limit - waterLimit) > 0.25F)) {
-            waterLimit = limit;
+        if (clock % FLOW_WINDOW == 0 && ((flow < 0) != (waterFlow < 0) || Math.abs(flow - waterFlow) > 0.25F)) {
+            waterFlow = flow;
             sync();
         }
-        float rate = steamRate();
-        if (limit >= 0) {
-            rate = Math.min(rate, limit);
-        }
-        steamOwed += rate;
+        steamOwed += steamRate();
         int amount = (int) steamOwed;
         if (amount <= 0) {
             return;
@@ -399,15 +394,14 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         return heat() * AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
     }
 
-    /** Steam the water flowing in allows in mB per tick, or {@link #NO_WATER_LIMIT} while the pipes keep up. */
-    public float waterLimit() {
-        return waterLimit;
+    /** Water piped in over the last second in mB per tick, or {@link #WATER_FULL} while its water is full. */
+    public float waterFlow() {
+        return waterFlow;
     }
 
-    /** Steam made now in mB per tick: what the sky allows, but no more than the water flowing in. */
+    /** Steam made now in mB per tick: what the sky allows, while it has water. */
     public float steamMade() {
-        float rate = steamRate();
-        return waterLimit < 0 ? rate : Math.min(rate, waterLimit);
+        return dry ? 0 : steamRate();
     }
 
     private void sync() {
@@ -583,7 +577,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         maxHeat = tag.getFloat("MaxHeat");
         sun = tag.getFloat("Sun");
         dry = !tag.contains("Dry") || tag.getBoolean("Dry");
-        waterLimit = tag.contains("WaterLimit") ? tag.getFloat("WaterLimit") : NO_WATER_LIMIT;
+        waterFlow = tag.contains("WaterFlow") ? tag.getFloat("WaterFlow") : WATER_FULL;
         int capacity = isMaster() ? CAPACITY_PER_BLOCK * blocks() : 0;
         water.readFromNBT(registries, tag.getCompound("Water"));
         steam.readFromNBT(registries, tag.getCompound("Steam"));
@@ -604,7 +598,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         tag.putFloat("MaxHeat", maxHeat);
         tag.putFloat("Sun", sun);
         tag.putBoolean("Dry", dry);
-        tag.putFloat("WaterLimit", waterLimit);
+        tag.putFloat("WaterFlow", waterFlow);
     }
 
     @Override

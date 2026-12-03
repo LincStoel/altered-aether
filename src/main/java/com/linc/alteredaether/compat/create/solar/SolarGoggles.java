@@ -89,12 +89,13 @@ public final class SolarGoggles {
 
     /**
      * Water piped in against the water the sun could boil now, as Create's boiler water bar: one bar per heat level's
-     * worth (fewer, wider bars past 18), green for what flows in, red for what's missing, dark up to 18.
+     * worth (fewer, wider bars past 18), green for what flows in, red for what's missing (drawn from the receiver's
+     * store until it runs dry), dark up to 18.
      */
     private static Component waterBar(SolarReceiverBlockEntity master, float need) {
-        float limit = master.waterLimit();
+        float flow = master.waterFlow();
         // full water means the pipes give all it boils
-        float in = limit < 0 ? need : Math.min(need, limit);
+        float in = flow < 0 ? need : Math.min(need, flow);
         float unit = Math.max(AACommonConfig.SOLAR_STEAM_PER_HEAT.get(), need / BOILER_MAX);
         int needBars = Math.min(BOILER_MAX, (int) Math.ceil(need / unit - 1.0E-4F));
         int inBars = Math.min(needBars, (int) Math.floor(in / unit + 1.0E-4F));
