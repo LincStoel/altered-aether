@@ -139,12 +139,14 @@ public final class AASolarProvider extends JsonDataProvider {
     // -- with Create --
 
     /**
-     * The solar receiver (Linc's model, PLACEHOLDER textures), a model for each place a block can have in a receiver,
+     * The solar receiver (Linc's model), a model for each place a block can have in a receiver,
      * as Create's tanks have: the 2 px bottom (top) plate in the bottom (top) layer, the core, and on each face that's
      * the receiver's outside, that face's heat-exchanger tubes from Linc's model (a corner post on either of its faces).
      * Tubes and core run the full height where no plate stops them, and the core fills out to every covered side, so a
      * wide wall reads as one even row of tubes over the glowing core. Every face's uv follows its place in the block,
      * so the textures tile across blocks; a tube's face takes the tube texture's 3 px (u 0-3) or 4 px (u 4-8) stripe.
+     * Each place has a lit twin for glow 1-3 (lenses focused on it in sunlight): its tubes take the lit texture, drawn
+     * full-bright.
      */
     private void receiver() {
         JsonObject variants = new JsonObject();
@@ -153,11 +155,15 @@ public final class AASolarProvider extends JsonDataProvider {
                     east = (mask & 16) != 0, west = (mask & 32) != 0;
             String name = "solar_receiver/" + (bottom ? "b" : "") + (top ? "t" : "") + "_" + (north ? "n" : "")
                     + (south ? "s" : "") + (east ? "e" : "") + (west ? "w" : "");
-            asset("models/block", AlteredAether.id(name), receiverModel(bottom, top, north, south, east, west));
-            JsonObject ref = new JsonObject();
-            ref.addProperty("model", M + "block/" + name);
-            variants.add("bottom=" + bottom + ",east=" + east + ",north=" + north + ",south=" + south + ",top=" + top
-                    + ",west=" + west, ref);
+            asset("models/block", AlteredAether.id(name), receiverModel(bottom, top, north, south, east, west, false));
+            asset("models/block", AlteredAether.id(name + "_lit"),
+                    receiverModel(bottom, top, north, south, east, west, true));
+            for (int glow = 0; glow <= 3; glow++) {
+                JsonObject ref = new JsonObject();
+                ref.addProperty("model", M + "block/" + name + (glow > 0 ? "_lit" : ""));
+                variants.add("bottom=" + bottom + ",east=" + east + ",glow=" + glow + ",north=" + north + ",south="
+                        + south + ",top=" + top + ",west=" + west, ref);
+            }
         }
         JsonObject state = new JsonObject();
         state.add("variants", variants);
@@ -182,7 +188,7 @@ public final class AASolarProvider extends JsonDataProvider {
             {"north"}, {"south"}, {"west"}, {"east"}};
 
     private static JsonObject receiverModel(boolean bottom, boolean top, boolean north, boolean south, boolean east,
-                                            boolean west) {
+                                            boolean west, boolean lit) {
         java.util.Map<String, Boolean> out = java.util.Map.of("north", north, "south", south, "east", east, "west", west);
         double y0 = bottom ? 2 : 0;
         double y1 = top ? 14 : 16;
@@ -232,13 +238,21 @@ public final class AASolarProvider extends JsonDataProvider {
             if (!top) {
                 faces.add("up", face("#tube", new double[]{0, 0, tt[0] - tf[0], tt[2] - tf[2]}, "up"));
             }
-            elements.add(element(tf, tt, faces));
+            JsonObject element = element(tf, tt, faces);
+            if (lit) {
+                JsonObject bright = new JsonObject();
+                bright.addProperty("block_light", 15);
+                bright.addProperty("sky_light", 15);
+                element.add("neoforge_data", bright);
+                element.addProperty("shade", false);
+            }
+            elements.add(element);
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
         model.addProperty("render_type", "minecraft:cutout");
         JsonObject textures = new JsonObject();
-        textures.addProperty("tube", M + "block/solar_receiver_tube");
+        textures.addProperty("tube", M + "block/solar_receiver_tube" + (lit ? "_lit" : ""));
         textures.addProperty("core", M + "block/solar_receiver_core");
         textures.addProperty("plate", M + "block/solar_receiver_plate");
         textures.addProperty("plate_side", M + "block/solar_receiver_plate_side");

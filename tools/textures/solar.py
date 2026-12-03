@@ -16,9 +16,10 @@ PLACEHOLDER textures for the solar thermal plant, to be redrawn by hand. The zan
 casing) are Linc's own hand-made textures: this script never touches them.
 
 - block/steam_still, block/steam_flow: soft white vapour drifting upward (animated).
-- block/solar_receiver_tube, _core, _plate, _plate_side: the receiver's parts (Linc's model, E:/blockbench/solar
-  reciever), each tiling from block to block: copper tubes (a 3 px stripe at u 0-3, a 4 px one at u 4-8, a joint
-  ring where blocks meet), a glowing zanite core, dark iron plate faces and their 2 px rims (rows 0-1 and 14-15).
+- block/solar_receiver_tube, _tube_lit, _core, _plate, _plate_side: the receiver's parts (Linc's model,
+  E:/blockbench/solar reciever), each tiling from block to block: zanite tubes (a 3 px stripe at u 0-3, a 4 px one at
+  u 4-8, a joint ring where blocks meet), their brighter lit look (drawn full-bright while the receiver glows), a
+  darker zanite core, and smoothed holystone plate faces and their 2 px rims (rows 0-1 and 14-15).
 
 Usage:  python tools/textures/solar.py   (overwrites only the files above)
 """
@@ -31,11 +32,6 @@ from PIL import Image
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 BLOCK = REPO / "src/main/resources/assets/altered_aether/textures/block"
-
-COPPER_LIGHT = (231, 140, 98)
-COPPER = (200, 101, 64)
-COPPER_DARK = (150, 72, 46)
-COPPER_DEEP = (104, 50, 34)
 
 
 def noise(size, seed, cells):
@@ -83,12 +79,23 @@ def save_animated(name, image, frametime):
         json.dumps({"animation": {"frametime": frametime}}, indent=2) + "\n", encoding="utf-8")
 
 
-IRON_LIGHT = (122, 126, 138)
-IRON = (86, 90, 102)
-IRON_DARK = (58, 61, 72)
-ZANITE_LIGHT = (232, 170, 255)
-ZANITE = (178, 98, 222)
-ZANITE_DARK = (120, 56, 168)
+# the Aether's zanite gemstone palette
+GEM_WHITE = (235, 230, 242)
+GEM_PALE = (192, 159, 241)
+GEM_LIGHT = (148, 85, 242)
+GEM = (122, 54, 224)
+GEM_DARK = (83, 31, 160)
+GEM_DEEP = (67, 22, 134)
+# the core's darker zanite
+CORE_LIGHT = (83, 31, 160)
+CORE = (55, 19, 110)
+CORE_DARK = (42, 14, 86)
+CORE_DEEP = (25, 8, 56)
+# the Aether's holystone greys
+HOLY_LIGHT = (204, 204, 204)
+HOLY = (182, 182, 182)
+HOLY_SHADE = (173, 173, 173)
+HOLY_DARK = (143, 143, 143)
 
 
 def fill(img, box, colour):
@@ -101,42 +108,58 @@ def fill(img, box, colour):
 def receiver():
     """The receiver's tiling parts; see AASolarProvider.receiver() for where each lands."""
     rng = random.Random(31)
-    tube = Image.new("RGBA", (16, 16), COPPER + (255,))
-    for y in range(16):
-        for x0, width in ((0, 3), (4, 4)):
-            for i in range(width):
-                colour = COPPER_LIGHT if i == 0 else COPPER_DARK if i == width - 1 else COPPER
-                if y in (0, 15):
-                    colour = COPPER_LIGHT if y == 0 else COPPER_DEEP  # the joint ring where blocks meet
-                elif colour == COPPER and rng.random() < 0.08:
-                    colour = COPPER_DARK
-                tube.putpixel((x0 + i, y), colour + (255,))
-    tube.save(BLOCK / "solar_receiver_tube.png")
 
+    def tube(lit):
+        # zanite gemstone shades, a step brighter when lit; each stripe shaded round like a rod
+        light, base, dark, ring_top, ring_bottom, glint = (
+            (GEM_WHITE, GEM_PALE, GEM_LIGHT, GEM_WHITE, GEM, GEM_WHITE) if lit
+            else (GEM_LIGHT, GEM, GEM_DARK, GEM_PALE, GEM_DEEP, GEM_PALE))
+        img = Image.new("RGBA", (16, 16), base + (255,))
+        r = random.Random(57)
+        for y in range(16):
+            for x0, width in ((0, 3), (4, 4)):
+                for i in range(width):
+                    colour = light if i == 0 else dark if i == width - 1 else base
+                    if y in (0, 15):
+                        colour = ring_top if y == 0 else ring_bottom  # the joint ring where blocks meet
+                    elif i == 1 and r.random() < 0.12:
+                        colour = glint
+                    img.putpixel((x0 + i, y), colour + (255,))
+        return img
+
+    tube(False).save(BLOCK / "solar_receiver_tube.png")
+    tube(True).save(BLOCK / "solar_receiver_tube_lit.png")
+
+    # the core: a darker zanite, faceted, never lit
     core = Image.new("RGBA", (16, 16))
-    glow = noise(16, 41, 4)
+    facets = noise(16, 41, 4)
     for y in range(16):
         for x in range(16):
-            v = glow[y][x] + 0.25 * math.sin((x + y) * math.pi / 4)
-            colour = ZANITE_LIGHT if v > 0.75 else ZANITE if v > 0.35 else ZANITE_DARK
+            v = facets[y][x] + 0.25 * math.sin((x + y) * math.pi / 4)
+            colour = CORE_LIGHT if v > 0.8 else CORE if v > 0.4 else CORE_DARK if v > 0.15 else CORE_DEEP
             core.putpixel((x, y), colour + (255,))
     core.save(BLOCK / "solar_receiver_core.png")
 
-    plate = Image.new("RGBA", (16, 16), IRON + (255,))
+    # smoothed holystone, in the manner of vanilla smooth stone: a pale even face inside a darker 1 px rim
+    plate = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            colour = IRON_DARK if rng.random() < 0.12 else IRON
-            if x % 8 == 3 and y % 8 == 3:
-                colour = IRON_LIGHT  # rivets, on a grid that carries on into the next block
-            elif x % 8 == 4 and y % 8 == 4:
-                colour = IRON_DARK
+            if x in (0, 15) or y in (0, 15):
+                colour = HOLY_DARK
+            else:
+                colour = HOLY_SHADE if rng.random() < 0.18 else HOLY
+                if (x in (1, 14) or y in (1, 14)) and colour == HOLY:
+                    colour = HOLY_LIGHT if x == 1 or y == 1 else HOLY
             plate.putpixel((x, y), colour + (255,))
     plate.save(BLOCK / "solar_receiver_plate.png")
 
-    rim = Image.new("RGBA", (16, 16), IRON + (255,))
+    # the plates' 2 px edges: the top plate shows rows 0-1, the bottom plate rows 14-15
+    rim = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            colour = IRON_LIGHT if y % 2 == 0 else IRON_DARK
+            colour = HOLY_LIGHT if y % 2 == 0 else HOLY_DARK
+            if y % 2 == 0 and rng.random() < 0.15:
+                colour = HOLY
             rim.putpixel((x, y), colour + (255,))
     rim.save(BLOCK / "solar_receiver_plate_side.png")
 
