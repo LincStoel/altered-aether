@@ -27,7 +27,8 @@ import java.util.Map;
 /**
  * What Create's goggles show on a solar receiver, read from its master's synced state. Its size and the heat it can
  * carry always; once a lens is near, the field's height, the farthest a lens may stand, and the lenses counted; then the
- * heat at full sun as Create's boiler heat bar (filled to 18, a boiler's most), and the steam it makes now.
+ * heat at full sun as Create's boiler heat bar (filled to 18, a boiler's most), the steam it makes now against its
+ * most, and a water bar: the water piped in against what the sun could boil.
  */
 public final class SolarGoggles {
     private static final String KEY = "goggles." + AlteredAether.MOD_ID + ".solar.";
@@ -74,11 +75,35 @@ public final class SolarGoggles {
         if (sun < 0.999F) {
             line(tooltip, Component.translatable(KEY + "sun", Math.round(sun * 100)).withStyle(ChatFormatting.GRAY));
         }
-        line(tooltip, Component.translatable(KEY + "steam", format(master.steamRate()))
+        float maxSteam = max * AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
+        line(tooltip, Component.translatable(KEY + "steam", format(master.steamMade()), format(maxSteam))
                 .withStyle(ChatFormatting.AQUA));
         if (master.dry() && master.heat() > 0) {
             line(tooltip, Component.translatable(KEY + "dry").withStyle(ChatFormatting.GOLD));
         }
+        float need = master.steamRate();
+        if (need > 0) {
+            line(tooltip, waterBar(master, need));
+        }
+    }
+
+    /**
+     * Water piped in against the water the sun could boil now, as Create's boiler water bar: one bar per heat level's
+     * worth (fewer, wider bars past 18), green for what flows in, red for what's missing, dark up to 18.
+     */
+    private static Component waterBar(SolarReceiverBlockEntity master, float need) {
+        float limit = master.waterLimit();
+        // full water means the pipes give all it boils
+        float in = limit < 0 ? need : Math.min(need, limit);
+        float unit = Math.max(AACommonConfig.SOLAR_STEAM_PER_HEAT.get(), need / BOILER_MAX);
+        int needBars = Math.min(BOILER_MAX, (int) Math.ceil(need / unit - 1.0E-4F));
+        int inBars = Math.min(needBars, (int) Math.floor(in / unit + 1.0E-4F));
+        return Component.translatable(KEY + "water").withStyle(ChatFormatting.GRAY).append(" ")
+                .append(bars(inBars, ChatFormatting.GREEN))
+                .append(bars(needBars - inBars, ChatFormatting.RED))
+                .append(bars(BOILER_MAX - needBars, ChatFormatting.DARK_GRAY))
+                .append(Component.literal(" " + format(in) + " / " + format(need) + " mB/t")
+                        .withStyle(in < need - 0.05F ? ChatFormatting.RED : ChatFormatting.GRAY));
     }
 
     private static void line(List<Component> tooltip, Component text) {
@@ -103,7 +128,8 @@ public final class SolarGoggles {
         lang.put(KEY + "too_low", "The receiver must stand above its mirror field");
         lang.put(KEY + "heat", "Max heat:");
         lang.put(KEY + "sun", "Sunlight: %s%%");
-        lang.put(KEY + "steam", "Steam: %s mB/t");
+        lang.put(KEY + "steam", "Steam: %s / %s mB/t");
         lang.put(KEY + "dry", "Out of water: pipe water in");
+        lang.put(KEY + "water", "Water in:");
     }
 }

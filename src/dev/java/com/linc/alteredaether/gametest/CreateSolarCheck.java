@@ -323,7 +323,7 @@ final class CreateSolarCheck {
         });
     }
 
-    /** Eight lenses (2.25 heat) and water: the receiver fills with steam. */
+    /** Eight lenses (2.25 heat) and water piped in: the receiver fills with steam. */
     static void boils(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
@@ -331,16 +331,20 @@ final class CreateSolarCheck {
         for (int i = 0; i < 8; i++) {
             lens(helper, tower.offset(2 + i, 0, 3));
         }
-        helper.runAfterDelay(5, () -> receiver(helper, tower).fluids()
-                .fill(new FluidStack(Fluids.WATER, 700), IFluidHandler.FluidAction.EXECUTE));
+        // piped in at 25 mB a tick, more than it boils: it makes steam as fast as the sun allows
+        int[] piped = new int[1];
+        for (int t = 5; t < 150; t++) {
+            helper.runAfterDelay(t, () -> piped[0] += receiver(helper, tower).fluids()
+                    .fill(new FluidStack(Fluids.WATER, 25), IFluidHandler.FluidAction.EXECUTE));
+        }
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, tower);
             helper.assertValueEqual(master.lenses(), 8, "lenses counted");
             helper.assertTrue(Math.abs(master.maxHeat() - 2.25F) < 0.001F, "heat at full sun");
             helper.assertTrue(master.steamTank().getFluidAmount() >= 200, "steam made");
             helper.assertTrue(master.steamTank().getFluid().is(SteamFluidType.STEAM), "it is steam");
-            helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(), 700,
-                    "water boiled one for one");
+            helper.assertValueEqual(master.waterTank().getFluidAmount() + master.steamTank().getFluidAmount(),
+                    piped[0], "water boiled one for one");
             for (int y = 0; y < 6; y++) {
                 helper.assertBlockProperty(tower.above(y), SolarReceiverBlock.GLOW, 1);
             }
@@ -368,6 +372,34 @@ final class CreateSolarCheck {
         helper.assertValueEqual(SolarReceiverBlock.glowFor(0), 0, "dark without heat");
         helper.assertValueEqual(SolarReceiverBlock.glowFor(18), 3, "brightest at a full boiler");
         helper.succeed();
+    }
+
+    /**
+     * Eight lenses could boil 22.5 mB a tick, but only 2 mB a tick is piped in: the receiver makes no more steam than
+     * that, and the 300 mB already standing in it isn't boiled off on top.
+     */
+    static void trickle(GameTestHelper helper) {
+        noon(helper);
+        BlockPos tower = new BlockPos(24, 2, 24);
+        column(helper, tower, 1, 7);
+        for (int i = 0; i < 8; i++) {
+            lens(helper, tower.offset(2 + i, 0, 3));
+        }
+        helper.runAfterDelay(5, () -> receiver(helper, tower).waterTank()
+                .fill(new FluidStack(Fluids.WATER, 300), IFluidHandler.FluidAction.EXECUTE));
+        for (int t = 6; t < 86; t++) {
+            helper.runAfterDelay(t, () -> receiver(helper, tower).fluids()
+                    .fill(new FluidStack(Fluids.WATER, 2), IFluidHandler.FluidAction.EXECUTE));
+        }
+        helper.runAfterDelay(86, () -> {
+            SolarReceiverBlockEntity master = receiver(helper, tower);
+            helper.assertTrue(Math.abs(master.maxHeat() - 2.25F) < 0.001F, "heat at full sun");
+            int steam = master.steamTank().getFluidAmount();
+            helper.assertTrue(steam <= 160, "no more steam than the 160 mB piped in, made " + steam);
+            helper.assertTrue(steam >= 100, "but it does boil what comes in, made " + steam);
+            helper.assertValueEqual(master.waterTank().getFluidAmount() + steam, 460, "water boiled one for one");
+            helper.succeed();
+        });
     }
 
     /** At midnight the lenses still count, but nothing boils. */
