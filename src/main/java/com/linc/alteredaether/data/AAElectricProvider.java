@@ -98,7 +98,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         lang.put(jade + "generator.fuel", "Aercloud: %s s left");
         lang.put(jade + "generator.superheated", "Superheated: %s s left");
         lang.put(jade + "generator.idle", "Needs an aercloud or Æ");
-        lang.put(jade + "wheel.incomplete", "Needs a lightning rod two blocks out on each side, on top of an Aether Jar");
+        lang.put(jade + "wheel.unpowered", "Unpowered");
         lang.put(jade + "wheel.drained", "A jar is out of charge");
         lang.put("jei." + AlteredAether.MOD_ID + ".flash_blasting", "Flash Blasting");
         lang.put("message." + AlteredAether.MOD_ID + ".squall_caught", "The squall is caught in the bowl");

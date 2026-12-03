@@ -201,7 +201,7 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         boolean added = super.addToGoggleTooltip(tooltip, sneaking);
         String key = switch (stop) {
-            case FRAME -> "wheel.incomplete";
+            case FRAME -> "wheel.unpowered";
             case DRAINED -> "wheel.drained";
             default -> null;
         };

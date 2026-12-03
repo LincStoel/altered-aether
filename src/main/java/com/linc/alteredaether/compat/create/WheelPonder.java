@@ -16,11 +16,11 @@ package com.linc.alteredaether.compat.create;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.electric.AetherJarBlock;
+import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.WheelPonderText;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import com.simibubi.create.infrastructure.ponder.AllCreatePonderTags;
 import net.createmod.catnip.math.Pointing;
-import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
@@ -31,10 +31,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Aerogel Wheel's Ponder scene: the frame of jars and rods going up, lightning charging the jars, the speed panel,
+ * The Aerogel Wheel's Ponder scene: the frame of jars and rods going up, a jar turned on its side, lightning charging the jars, the speed panel,
  * and the wheel stopping when a jar runs dry. The schematic is tools/ponder/make_wheel_scene.py's.
  */
 public final class WheelPonder implements PonderPlugin {
@@ -84,12 +85,22 @@ public final class WheelPonder implements PonderPlugin {
         scene.idle(10);
         line(scene, 1, util.vector().centerOf(westJar), 80);
         scene.idle(90);
-        scene.overlay().showLine(PonderPalette.WHITE, util.vector().topOf(westRod).subtract(0, 0.5, 0),
-                util.vector().centerOf(wheel), 70);
-        scene.overlay().showLine(PonderPalette.WHITE, util.vector().topOf(eastRod).subtract(0, 0.5, 0),
-                util.vector().centerOf(wheel), 70);
-        line(scene, 2, util.vector().centerOf(wheel), 70);
+        // a rotated jar: the west jar lies on its side behind the rod, its top facing the rod's foot
+        BlockPos sideJar = westRod.west();
+        scene.world().hideSection(util.select().position(westJar), Direction.UP);
+        scene.idle(15);
+        scene.world().modifyBlock(westRod, state -> state.setValue(LightningRodBlock.FACING, Direction.EAST), false);
+        scene.world().setBlock(sideJar, ElectricRegistries.AETHER_JAR.get().defaultBlockState()
+                .setValue(AetherJarBlock.FACING, Direction.EAST), false);
+        scene.world().showSection(util.select().position(sideJar), Direction.DOWN);
+        scene.idle(10);
+        line(scene, 2, util.vector().centerOf(sideJar), 70);
         scene.idle(80);
+        scene.world().hideSection(util.select().position(sideJar), Direction.UP);
+        scene.idle(15);
+        scene.world().modifyBlock(westRod, state -> state.setValue(LightningRodBlock.FACING, Direction.UP), false);
+        scene.world().showSection(util.select().position(westJar), Direction.DOWN);
+        scene.idle(15);
 
         // lightning on the rods: a flash of sparks, and the jars light up
         for (BlockPos rod : new BlockPos[]{westRod, eastRod}) {
