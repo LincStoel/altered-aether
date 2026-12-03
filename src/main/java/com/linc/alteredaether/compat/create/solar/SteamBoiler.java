@@ -14,7 +14,7 @@
  */
 package com.linc.alteredaether.compat.create.solar;
 
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 
 /**
  * A Create boiler fed steam ({@code c:steam}) straight through its pipes, added to Create's BoilerData by
@@ -40,6 +40,6 @@ public interface SteamBoiler {
 
     /** The heat level {@code mBPerTick} of steam gives. */
     static int heatFor(float mBPerTick) {
-        return Math.max(0, (int) ((mBPerTick + SLACK) / AACommonConfig.SOLAR_STEAM_PER_HEAT.get()));
+        return Math.max(0, (int) ((mBPerTick + SLACK) / AAServerConfig.get(AAServerConfig.SOLAR_STEAM_PER_HEAT)));
     }
 }

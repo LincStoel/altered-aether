@@ -15,7 +15,7 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import com.aetherteam.aether.data.resources.registries.AetherDimensions;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -39,12 +39,12 @@ public final class SolarSun {
         if (aether && eternalDay(level)) {
             return 1.0F;
         }
-        float sun = ramp(elevation(level.getSunAngle(1.0F)), AACommonConfig.SOLAR_FULL_SUN_ANGLE.get().floatValue());
+        float sun = ramp(elevation(level.getSunAngle(1.0F)), (float) AAServerConfig.get(AAServerConfig.SOLAR_FULL_SUN_ANGLE));
         if (!aether && level.dimensionType().hasSkyLight()) {
             if (level.isThundering()) {
-                sun *= AACommonConfig.SOLAR_THUNDER_FACTOR.get().floatValue();
+                sun *= (float) AAServerConfig.get(AAServerConfig.SOLAR_THUNDER_FACTOR);
             } else if (level.isRaining()) {
-                sun *= AACommonConfig.SOLAR_RAIN_FACTOR.get().floatValue();
+                sun *= (float) AAServerConfig.get(AAServerConfig.SOLAR_RAIN_FACTOR);
             }
         }
         return sun;

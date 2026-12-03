@@ -178,16 +178,6 @@ public final class AACommonConfig {
     public static final DoubleValue LEGACY_STATIC_BOOTS_JUMP;
     public static final DoubleValue LEGACY_STATIC_BOOTS_KNOCKBACK;
 
-    // [solar]
-    public static final IntValue SOLAR_HEAT_PER_BLOCK;
-    public static final IntValue SOLAR_STEAM_PER_HEAT;
-    public static final IntValue SOLAR_MAX_RADIUS;
-    public static final DoubleValue SOLAR_RADIUS_PER_HEIGHT;
-    public static final DoubleValue SOLAR_FULL_SUN_ANGLE;
-    public static final DoubleValue SOLAR_RAIN_FACTOR;
-    public static final DoubleValue SOLAR_THUNDER_FACTOR;
-    public static final IntValue SOLAR_RAYCASTS_PER_TICK;
-
     // [essence]
     public static final IntValue CHANNEL_MIN_FLOW;
     public static final IntValue CHANNEL_MAX_FLOW;
@@ -594,30 +584,6 @@ public final class AACommonConfig {
                 .defineInRange("static_boots_jump", 0.5, 0.0, 1.0);
         LEGACY_STATIC_BOOTS_KNOCKBACK = b.comment(MOVED_TO_SERVER)
                 .defineInRange("static_boots_knockback", 0.5, 0.0, 1.0);
-        b.pop();
-
-        b.comment("The solar thermal plant (with Create): zanite lenses aim sunlight at a solar receiver, which boils",
-                        "water into steam; a Create boiler piped the steam takes it as heat and water. t is a game tick.")
-                .push("solar");
-        SOLAR_HEAT_PER_BLOCK = b.comment("Most heat each block of a solar receiver can carry.")
-                .defineInRange("heat_per_block", 6, 1, 1_000);
-        SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and takes in a boiler;",
-                        "the receiver boils the same amount of water, and the boiler counts the steam as water.")
-                .defineInRange("steam_per_heat", 10, 1, 1_000);
-        SOLAR_MAX_RADIUS = b.comment("Farthest a counting lens may stand from the receiver, in blocks across.")
-                .defineInRange("max_radius", 48, 1, 256);
-        SOLAR_RADIUS_PER_HEIGHT = b.comment("A lens may stand this many times the receiver's height above the lens",
-                        "field away from it (up to max_radius).")
-                .defineInRange("radius_per_height", 2.0, 0.1, 100.0);
-        SOLAR_FULL_SUN_ANGLE = b.comment("Sun height, in degrees above the horizon, at which the plant reaches full",
-                        "output; it rises evenly from nothing at sunrise. The Aether's eternal day is always full sun.")
-                .defineInRange("full_sun_angle", 30.0, 0.0, 90.0);
-        SOLAR_RAIN_FACTOR = b.comment("Share of output left in rain. Weather never dims the plant in the Aether.")
-                .defineInRange("rain_factor", 0.5, 0.0, 1.0);
-        SOLAR_THUNDER_FACTOR = b.comment("Share of output left in a thunderstorm, outside the Aether.")
-                .defineInRange("thunder_factor", 0.25, 0.0, 1.0);
-        SOLAR_RAYCASTS_PER_TICK = b.comment("Lenses each receiver checks for sky and sight line per tick.")
-                .defineInRange("raycasts_per_tick", 16, 1, 10_000);
         b.pop();
 
         b.comment("Essence Channels (on Highlands islets) and Wellsprings (over the landmarks): endless sources of Æ",

@@ -181,7 +181,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
   water for it, so it needs no burner and no water line. While steam heats it, the heaters under it don't count. It
   takes any mod's steam.
 - Engineer's Goggles on a receiver show its field, the heat on a boiler-style bar ("enough for 2 full boilers + 5")
-  and its steam. Ponder shows all three. The numbers are in the `[solar]` config section.
+  and its steam. Ponder shows all three. The numbers are in the `[solar]` section of the server config.
 
 **Essence Channels and Wellsprings.** Small white orbs of light, endless springs of Æ that can't be broken or moved.
 Channels hang over Highlands islets, uncommon and never within 256 blocks of each other; each
@@ -394,9 +394,6 @@ until then, so what is already generated and what comes next always agree.
 - `[boulders]`: minutes between falling boulders per player (0 turns them off), how many at once, the chance one is
   dropped over the void, and the damage they do. How many ancient boulders there are is `ancient_boulders` under
   `[features]`.
-- `[solar]`: lenses per full boiler, heat per receiver block, steam per heat level, the field's radius (per block of
-  height and its cap), the sun's angle for full output, the rain and thunder factors, and how many lenses a receiver
-  checks a tick.
 - `[phased_aerclouds]`: how many seconds a cloud a Sable body passed through takes to fade back in (`fade_seconds`,
   15 by default).
 - `[tall_mode]`: structures that should keep their own heights instead of being moved to match the taller Aether.
@@ -406,8 +403,10 @@ until then, so what is already generated and what comes next always agree.
 
 `serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
 server on, which the server sends to everyone who joins. Golems per network, the Static Boots' fall, jump and
-knockback, and the Dowsing Rod's reach. A value set for these in the common config before they moved there carries
-over into a new world's file.
+knockback, and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
+over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, steam per heat level,
+the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
+and how many lenses a receiver checks a tick.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long

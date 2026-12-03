@@ -15,7 +15,7 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.config.AACommonConfig;
+import com.linc.alteredaether.config.AAServerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -64,7 +64,7 @@ public final class SolarGoggles {
                 .withStyle(ChatFormatting.GOLD)));
 
         // water and heat in heat levels: the water piped in is what it would boil at that heat
-        float perHeat = AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
+        float perHeat = AAServerConfig.get(AAServerConfig.SOLAR_STEAM_PER_HEAT);
         float heat = master.maxHeat();
         float flow = master.waterFlow();
         // full water means the pipes give all it boils, so water isn't what holds it back

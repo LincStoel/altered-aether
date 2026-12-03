@@ -15,7 +15,6 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.compat.CreateSolar;
-import com.linc.alteredaether.config.AACommonConfig;
 import com.linc.alteredaether.config.AAServerConfig;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.network.chat.Component;
@@ -147,7 +146,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
             startSurvey(server);
         }
         if (surveying) {
-            int budget = AACommonConfig.SOLAR_RAYCASTS_PER_TICK.get();
+            int budget = AAServerConfig.get(AAServerConfig.SOLAR_RAYCASTS_PER_TICK);
             for (int i = 0; i < budget && !pending.isEmpty(); i++) {
                 long lens = pending.removeLong(pending.size() - 1);
                 if (sees(server, lens)) {
@@ -173,7 +172,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     private void startSurvey(ServerLevel server) {
         SolarIndex index = SolarIndex.of(server);
         double[] centre = centre();
-        int cap = AACommonConfig.SOLAR_MAX_RADIUS.get();
+        int cap = AAServerConfig.get(AAServerConfig.SOLAR_MAX_RADIUS);
         LongArrayList mine = new LongArrayList();
         index.lensesNear(centre[0], centre[1], cap, packed -> {
             if (worldPosition.equals(index.nearestReceiver(packed, cap + 2))) {
@@ -198,7 +197,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
             fieldY = BlockPos.getY(nearest);
             int height = topY() - fieldY;
             radius = height <= 0 ? 0 : Math.min(cap,
-                    (int) Math.floor(height * AACommonConfig.SOLAR_RADIUS_PER_HEIGHT.get()));
+                    (int) Math.floor(height * AAServerConfig.get(AAServerConfig.SOLAR_RADIUS_PER_HEIGHT)));
             double reach = (double) radius * radius;
             for (long packed : mine) {
                 if (BlockPos.getY(packed) == fieldY && SolarIndex.horizontal(packed, centre[0], centre[1]) <= reach) {
@@ -291,7 +290,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     /** Heat at full sun for {@code lenses} counted lenses and a receiver of {@code blocks} blocks. */
     public static float heatFor(int lenses, int blocks) {
         float fromLenses = (float) lenses / AAServerConfig.get(AAServerConfig.SOLAR_LENSES_PER_HEAT);
-        return Math.min(fromLenses, (float) blocks * AACommonConfig.SOLAR_HEAT_PER_BLOCK.get());
+        return Math.min(fromLenses, (float) blocks * AAServerConfig.get(AAServerConfig.SOLAR_HEAT_PER_BLOCK));
     }
 
     /** Sets every block of the column to the glow step for the heat focused on it now, when that step changes. */
@@ -400,7 +399,7 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
 
     /** Steam the sky allows now in mB per tick, water permitting. */
     public float steamRate() {
-        return heat() * AACommonConfig.SOLAR_STEAM_PER_HEAT.get();
+        return heat() * AAServerConfig.get(AAServerConfig.SOLAR_STEAM_PER_HEAT);
     }
 
     /** Water piped in over the last second in mB per tick, or {@link #WATER_FULL} while its water is full. */
