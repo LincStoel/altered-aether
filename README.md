@@ -213,7 +213,7 @@ pointed toward the nearest one within 256 blocks.
   reaching a source makes nadirite. Outside the Aether it boils away. With Create, spouts fill containers and bottles
   (250 mB a phial) and item drains empty them; an open pipe end boils it away outside the Aether too.
 - Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow; with
-  Create, Ponder on a capstone or the plinth shows the circle and charging. All the numbers are in the `[essence]`
+  Create, Ponder on a capstone or the plinth shows the circle, charging and infusion. All the numbers are in the `[essence]`
   config section.
 
 **Ambrosium campfire**: a campfire of skyroot and ambrosium that burns in the Aether. Use a lit one in the Aether to
