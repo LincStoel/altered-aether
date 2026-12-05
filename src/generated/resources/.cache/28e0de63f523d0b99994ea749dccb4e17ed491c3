@@ -1,7 +1,7 @@
-// 1.21.1	2026-12-04T23:56:40.3616989	Altered Aether sail
+// 1.21.1	2026-12-05T10:02:21.1525769	Altered Aether sail
 6c787826569aa11a9e3a541f0b475135362e7f0a assets/altered_aether/blockstates/aether_sail.json
 cf55db05d375ddc051d5a5e4fdcd2d38d1295ea0 assets/altered_aether/models/block/aether_sail.json
-b6836b45cc8de540320af23d3ffe59f66d1b8f00 assets/altered_aether/models/block/aether_sail_off.json
+ab2767e1a348774ce6827f5f6859474c5f6d1864 assets/altered_aether/models/block/aether_sail_off.json
 bac595588b0c9ccd56d438c19da8453a7bfcc4df assets/altered_aether/models/item/aether_sail.json
 591d477f3147a5b7365f5318f598be3a25066d8c assets/altered_aether/particles/sail_mote.json
 c6b591634ab804043e7ee45d9db2ee29916056fc data/altered_aether/loot_table/blocks/aether_sail.json

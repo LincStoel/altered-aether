@@ -62,7 +62,7 @@
       ]
     }
   ],
-  "render_type": "minecraft:translucent",
+  "render_type": "minecraft:cutout",
   "textures": {
     "back": "altered_aether:block/aether_sail_back_off",
     "edge": "altered_aether:block/aether_sail_edge",

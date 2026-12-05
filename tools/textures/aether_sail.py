@@ -16,7 +16,8 @@ Textures for the Aether sail (compat/AetherSail): a film of cold aercloud on a s
 
 - block/aether_sail_front: the cloudy front, soft white with the faintest blue, a little see-through.
 - block/aether_sail_back: the mirrored back, zanite-tinted silver with diagonal sheen.
-- block/aether_sail_front_off, _back_off: the same with the film faded almost clear (the frame stays).
+- block/aether_sail_front_off, _back_off: the same with the film gone clear (the frame stays). Unlit sails render
+  cutout, so the film must be fully clear: a faint translucent film wrote depth and hid the sails behind it.
 - each of those four has a _connected sheet, 8 x 8 tiles in Create's omnidirectional connected-texture layout (as
   Create's framed glass), so a sheet of sails shows its frame only round its outer edge.
 - block/aether_sail_back_s, block/aether_sail_back_connected_s: LabPBR specular maps, so shader packs that read them
@@ -97,7 +98,7 @@ def front(x, y, faded):
     """The cloudy film: cold aercloud white, shading to the palest blue in its hollows."""
     n = CLOUD[y % 16][x % 16]
     colour = mix((214, 226, 240), (252, 253, 255), min(1, n * 1.3))
-    alpha = 30 if faded else 226 + round(n * 24)
+    alpha = 0 if faded else 226 + round(n * 24)
     return colour + (alpha,)
 
 
@@ -112,7 +113,7 @@ def back(x, y, faded):
     """The mirror: silver washed with zanite's lilac, its sheen running corner to corner."""
     s = sheen(x % 16, y % 16)
     colour = mix((168, 160, 196), (240, 236, 252), s * 0.9 + 0.1 * CLOUD[y % 16][x % 16])
-    return colour + (38 if faded else 255,)
+    return colour + (0 if faded else 255,)
 
 
 def frame_at(x, y, sides, corners):

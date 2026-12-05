@@ -327,7 +327,7 @@ A film of cold aercloud on a skyroot frame that rides the currents of Aether ess
 two skyroot sticks and a zanite gemstone (`CS` over `SZ`).
 - **Sheets.** Sails placed edge to edge, facing the same way, make a sheet, framed only round its outer edge. A sheet
   of 8 or more (configurable) catches the currents in the Aether, letting off the odd mote of light from its mirrored back;
-  a smaller one, or one anywhere else, fades almost clear. A redstone signal to any of its sails stills the whole sheet.
+  a smaller one, or one anywhere else, fades clear, leaving only the frame. A redstone signal to any of its sails stills the whole sheet.
 - **Thrust.** On a ship, each sail pushes the way its cloudy front faces, always forward and only along the level:
   tilt a sheet up or down to tack, and it pushes less. A sail used on a sail goes beside it in the sheet, as Create's
   sails do (sneak to place it the ordinary way); otherwise its front faces you. They weigh next to nothing.

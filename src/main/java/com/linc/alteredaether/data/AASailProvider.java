@@ -63,8 +63,8 @@ public final class AASailProvider extends JsonDataProvider {
 
     /**
      * A 2 px panel through the block's middle, built facing up: the cloudy front on top, the mirrored back beneath, the
-     * skyroot frame's edge round the sides (culled against the rest of the sheet, see AetherSailBlock). The film fades
-     * almost clear while the sail is unlit.
+     * skyroot frame's edge round the sides (culled against the rest of the sheet, see AetherSailBlock). The film goes
+     * clear while the sail is unlit, rendering cutout.
      */
     private void models() {
         for (boolean lit : new boolean[]{true, false}) {
@@ -97,7 +97,8 @@ public final class AASailProvider extends JsonDataProvider {
             textures.addProperty("particle", M + "block/" + SAIL + "_front");
             JsonObject model = new JsonObject();
             model.addProperty("parent", "minecraft:block/block");
-            model.addProperty("render_type", "minecraft:translucent");
+            // unlit, only the frame shows: cutout, as a faint translucent film still wrote depth and hid sails behind it
+            model.addProperty("render_type", lit ? "minecraft:translucent" : "minecraft:cutout");
             model.add("textures", textures);
             model.add("elements", elements);
             asset("models/block", AlteredAether.id(SAIL + suffix), model);
