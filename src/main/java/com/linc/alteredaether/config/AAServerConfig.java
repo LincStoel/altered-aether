@@ -35,9 +35,6 @@ public final class AAServerConfig {
     public static final ModConfigSpec SPEC;
 
     public static final IntValue GOLEM_MAX_NETWORK;
-    public static final DoubleValue STATIC_BOOTS_FALL;
-    public static final DoubleValue STATIC_BOOTS_JUMP;
-    public static final DoubleValue STATIC_BOOTS_KNOCKBACK;
     public static final IntValue DOWSING_RANGE;
     public static final IntValue SOLAR_LENSES_PER_HEAT;
     public static final IntValue SOLAR_HEAT_PER_BLOCK;
@@ -56,15 +53,6 @@ public final class AAServerConfig {
         GOLEM_MAX_NETWORK = b.comment("Most golems one network can hold. A golem that would take a network past this",
                         "rests until there is room.")
                 .defineInRange("max_network_golems", 6, 1, 16);
-        b.pop();
-
-        b.comment("The Static Boots.").push("electricity");
-        STATIC_BOOTS_FALL = b.comment("How much faster a wearer of Static Boots sinks through the air, gliders included.")
-                .defineInRange("static_boots_fall", 1.25, 1.0, 10.0);
-        STATIC_BOOTS_JUMP = b.comment("Share of a boosted jump's height Static Boots allow; never below a plain jump.")
-                .defineInRange("static_boots_jump", 0.5, 0.0, 1.0);
-        STATIC_BOOTS_KNOCKBACK = b.comment("Knockback resistance Static Boots give.")
-                .defineInRange("static_boots_knockback", 0.5, 0.0, 1.0);
         b.pop();
 
         b.comment("Essence sources.").push("essence");
@@ -125,9 +113,6 @@ public final class AAServerConfig {
             return;
         }
         boolean moved = carry(AACommonConfig.LEGACY_GOLEM_MAX_NETWORK, GOLEM_MAX_NETWORK)
-                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_FALL, STATIC_BOOTS_FALL)
-                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_JUMP, STATIC_BOOTS_JUMP)
-                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_KNOCKBACK, STATIC_BOOTS_KNOCKBACK)
                 | carry(AACommonConfig.LEGACY_DOWSING_RANGE, DOWSING_RANGE);
         if (moved) {
             SPEC.save();

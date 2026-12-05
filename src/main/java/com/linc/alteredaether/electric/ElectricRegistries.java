@@ -48,8 +48,8 @@ import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import java.util.List;
 
 /**
- * Everything the Tempest Peaks electricity adds that stands without Create: the Aether Jar, the Squall Insulator and
- * Generator and the Static Boots, with their block entities, the jar's stored charge and flash
+ * Everything the Tempest Peaks electricity adds that stands without Create: the Aether Jar and the Squall Insulator and
+ * Generator, with their block entities, the jar's stored charge and flash
  * blasting. The Aerogel Wheel, which needs Create, is in compat/CreateElectric. Kept apart from registry/AARegistries
  * so the set reads as one piece.
  */
@@ -110,9 +110,6 @@ public final class ElectricRegistries {
                 .noOcclusion().isRedstoneConductor((state, level, pos) -> false);
     }
 
-    public static final DeferredItem<StaticBootsItem> STATIC_BOOTS = ITEMS.register("static_boots",
-            () -> new StaticBootsItem(new Item.Properties().stacksTo(1)));
-
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AetherJarBlockEntity>> AETHER_JAR_BLOCK_ENTITY =
             BLOCK_ENTITY_TYPES.register("aether_jar",
@@ -149,7 +146,6 @@ public final class ElectricRegistries {
         output.accept(CREATIVE_AETHER_JAR_ITEM.get());
         output.accept(SQUALL_INSULATOR_ITEM.get());
         output.accept(SQUALL_GENERATOR_ITEM.get());
-        output.accept(STATIC_BOOTS.get());
         if (SquallGeneratorHost.createKind()) {
             CreateElectric.creativeTab(output);
         }

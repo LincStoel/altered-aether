@@ -363,7 +363,6 @@
   "item.altered_aether.skyroot_quintessence_bucket": "Skyroot Quintessence Bucket",
   "item.altered_aether.small_gravitite_dust": "Small Gravitite Dust",
   "item.altered_aether.squall_spawn_egg": "Squall Spawn Egg",
-  "item.altered_aether.static_boots": "Static Boots",
   "item.altered_aether.storage_pebble": "Storage Pebble",
   "item.altered_aether.storage_pebble.belongs": "Belongs to %s",
   "item.altered_aether.storage_pebble.dead": "Once belonged to %s",
@@ -562,6 +561,5 @@
   "tooltip.altered_aether.solar_receiver": "Boils water into steam with focused sunlight. Merges like a fluid tank; pipe in and out at top and bottom",
   "tooltip.altered_aether.squall_generator": "Burns aerclouds or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top",
   "tooltip.altered_aether.squall_insulator": "Catch a squall: let its lightning strike the bowl, or use this on it",
-  "tooltip.altered_aether.static_boots": "Grounded: resists knockback, sinks faster, jumps no higher than plain",
   "tooltip.altered_aether.zanite_lens": "Aims sunlight at the nearest solar receiver; 64 heat a full boiler"
 }

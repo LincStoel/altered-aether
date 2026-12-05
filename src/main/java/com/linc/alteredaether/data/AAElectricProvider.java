@@ -61,7 +61,6 @@ public final class AAElectricProvider extends JsonDataProvider {
     protected void generate() {
         jar();
         bowls();
-        staticBoots();
         wheel();
         flashBlasting();
         tags();
@@ -84,11 +83,9 @@ public final class AAElectricProvider extends JsonDataProvider {
         lang.put(block + "squall_insulator", "Squall Insulator");
         lang.put(block + "squall_generator", "Squall Generator");
         lang.put(block + "aerogel_wheel", "Aerogel Wheel");
-        lang.put("item." + AlteredAether.MOD_ID + ".static_boots", "Static Boots");
         lang.put(tip + "energy", "%s / %s Æ");
         lang.put(tip + "squall_insulator", "Catch a squall: let its lightning strike the bowl, or use this on it");
         lang.put(tip + "squall_generator", "Burns aerclouds or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top");
-        lang.put(tip + "static_boots", "Grounded: resists knockback, sinks faster, jumps no higher than plain");
         lang.put(tip + "aerogel_wheel", "Spun by two charged Aether Jars through lightning rods on their tops, two blocks either side");
         lang.put("death.attack." + AlteredAether.MOD_ID + "_electrocution", "%1$s was electrocuted");
         lang.put("death.attack." + AlteredAether.MOD_ID + "_electrocution.player",
@@ -519,24 +516,6 @@ public final class AAElectricProvider extends JsonDataProvider {
         return elements;
     }
 
-    private void staticBoots() {
-        JsonObject model = new JsonObject();
-        model.addProperty("parent", "minecraft:item/generated");
-        JsonObject textures = new JsonObject();
-        textures.addProperty("layer0", M + "item/static_boots");
-        model.add("textures", textures);
-        asset("models/item", AlteredAether.id("static_boots"), model);
-        JsonObject json = new JsonObject();
-        json.addProperty("type", "minecraft:crafting_shapeless");
-        json.addProperty("category", "equipment");
-        JsonArray ingredients = new JsonArray();
-        ingredients.add(item("minecraft:leather_boots"));
-        ingredients.add(item("aether:blue_aercloud"));
-        json.add("ingredients", ingredients);
-        json.add("result", result("static_boots", 1));
-        data("recipe", AlteredAether.id("static_boots"), json);
-    }
-
     /**
      * The Aerogel Wheel, Create only: an aerogel disc on a skyroot hub, turning on an axle along its axis, as thick as Create's
      * crushing wheel (12 px) with the hub standing a pixel proud of each face. The block draws nothing itself; its
@@ -596,7 +575,6 @@ public final class AAElectricProvider extends JsonDataProvider {
     }
 
     private void tags() {
-        tag("item", ResourceLocation.fromNamespaceAndPath("accessories", "shoes"), M + "static_boots");
         tag("damage_type", ResourceLocation.withDefaultNamespace("no_knockback"), M + "electrocution");
         tag("damage_type", ResourceLocation.withDefaultNamespace("bypasses_armor"), M + "electrocution");
     }

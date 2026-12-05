@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-01T22:24:00.2609546	Altered Aether electricity
+// 1.21.1	2026-12-04T21:43:32.2915085	Altered Aether electricity
 7733df4aa7ee437cb98548b5be890e4280e94bf3 assets/altered_aether/blockstates/aerogel_wheel.json
 9899230260d7a9057f43ed9826a8af2f1450fff3 assets/altered_aether/blockstates/aether_jar.json
 f5eca2c2795945eeeb424b5042831822f0c933a0 assets/altered_aether/blockstates/creative_aether_jar.json
@@ -856,9 +856,7 @@ adc888f07699111b875b061ace9303211fe04ab7 assets/altered_aether/models/item/aethe
 325fdd5e771df1cf34c988f2f5faafd642df675e assets/altered_aether/models/item/creative_aether_jar.json
 8a055aaa9c2c63d02b276e6ae381eb382f27c12e assets/altered_aether/models/item/squall_generator.json
 15124029ff1c7c20ac19c93b6bac230c0b61383c assets/altered_aether/models/item/squall_insulator.json
-c0af2c175adf40f8005a9d3adaa8610e5453a29b assets/altered_aether/models/item/static_boots.json
 38254adab0ae585acfb5a1d8704b93f33a2d51f5 assets/altered_aether/particles/squall_spark.json
-2dcbea4ad33cdb25ba7314b200997a50117bd1b0 data/accessories/tags/item/shoes.json
 aea6172dd04838c90d6c7351188fb3e7d1ddf05b data/altered_aether/damage_type/electrocution.json
 d9964d7df54663ef6a02bf0ec73af20ea6ac2736 data/altered_aether/data_maps/item/squall_generator_fuel.json
 f72d90cc15efe5938be0277e721d36727aa39705 data/altered_aether/data_maps/item/superheats_squall_generator.json
@@ -872,6 +870,5 @@ e0062bd23c434ee094e7392547295147ea6bae01 data/altered_aether/recipe/flash_blasti
 475dfc5d8087064eb527597eb5b26ce1d1551737 data/altered_aether/recipe/flash_blasting/red_sand_to_glass.json
 b48c1b14d6fc6f682fca56bf6c152eefd3ee51af data/altered_aether/recipe/flash_blasting/sand_to_glass.json
 4d0000e5e5a133e7c4b310b17673f44ec1c2c282 data/altered_aether/recipe/squall_insulator.json
-f42e9107f44b80b3fe6842b2aa1494750e7b37f8 data/altered_aether/recipe/static_boots.json
 66840fcfef8eeb57bfa7bab8350670d98bf81c6c data/minecraft/tags/damage_type/bypasses_armor.json
 66840fcfef8eeb57bfa7bab8350670d98bf81c6c data/minecraft/tags/damage_type/no_knockback.json

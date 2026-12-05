@@ -173,9 +173,6 @@ public final class AACommonConfig {
     public static final IntValue GENERATOR_ZAP_INTERVAL;
     public static final IntValue WHEEL_FE_PER_TICK;
     public static final IntValue WHEEL_STRESS;
-    public static final DoubleValue LEGACY_STATIC_BOOTS_FALL;
-    public static final DoubleValue LEGACY_STATIC_BOOTS_JUMP;
-    public static final DoubleValue LEGACY_STATIC_BOOTS_KNOCKBACK;
 
     // [essence]
     public static final IntValue CHANNEL_MIN_FLOW;
@@ -536,7 +533,7 @@ public final class AACommonConfig {
                 .defineInRange("fade_seconds", 15.0, 1.0, 600.0);
         b.pop();
 
-        b.comment("Tempest Peaks electricity: the Aether Jar, the Squall Generator, the Aerogel Wheel and the Static Boots.",
+        b.comment("Tempest Peaks electricity: the Aether Jar, the Squall Generator and the Aerogel Wheel.",
                         "Energy is in FE (shown in game as Æ, Aether Essence); t is a game tick.")
                 .push("electricity");
         JAR_CAPACITY = b.comment("FE an Aether Jar holds.")
@@ -575,12 +572,6 @@ public final class AACommonConfig {
                         "after a restart.")
                 .gameRestart()
                 .defineInRange("wheel_stress", 1024, 1, 1_000_000);
-        LEGACY_STATIC_BOOTS_FALL = b.comment(MOVED_TO_SERVER)
-                .defineInRange("static_boots_fall", 1.25, 1.0, 10.0);
-        LEGACY_STATIC_BOOTS_JUMP = b.comment(MOVED_TO_SERVER)
-                .defineInRange("static_boots_jump", 0.5, 0.0, 1.0);
-        LEGACY_STATIC_BOOTS_KNOCKBACK = b.comment(MOVED_TO_SERVER)
-                .defineInRange("static_boots_knockback", 0.5, 0.0, 1.0);
         b.pop();
 
         b.comment("Essence Channels (on Highlands islets) and Wellsprings (over the landmarks): endless sources of Æ",

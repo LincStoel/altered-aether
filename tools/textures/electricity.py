@@ -18,7 +18,6 @@ aerogel, skyroot and the vanilla lightning rod for most of their look; these are
 - block/aether_jar_foil_0..4: the copper foil round the jar's lower half, as on a real Leyden jar: plain copper when
   empty, then blending toward a glowing blue-white with more sparks at each quarter of charge (drawn full bright).
 - block/creative_aether_jar_foil: the full foil, its band purple, for the creative jar.
-- item/static_boots: vanilla's leather boots in storm grey, a yellow zig-zag up each side.
 
 Usage:  python tools/textures/electricity.py   (overwrites all of them)
 """
@@ -80,24 +79,6 @@ def creative_foil():
     return img
 
 
-def static_boots():
-    with zipfile.ZipFile(VANILLA) as jar:
-        boots = Image.open(io.BytesIO(jar.read("assets/minecraft/textures/item/leather_boots.png"))).convert("RGBA")
-    px = boots.load()
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = px[x, y]
-            if a:
-                # leather's grey base, tinted to storm slate
-                v = (r + g + b) // 3
-                px[x, y] = (int(v * 0.55), int(v * 0.62), int(v * 0.78), a)
-    # a zig-zag up each boot
-    for x, y in ((3, 12), (4, 11), (3, 10), (4, 9), (10, 12), (11, 11), (10, 10), (11, 9)):
-        if px[x, y][3]:
-            px[x, y] = SPARK + (255,)
-    return boots
-
-
 def main():
     for step in range(1, 5):
         old = ROOT / f"block/aether_jar_charge_{step}.png"
@@ -106,7 +87,6 @@ def main():
     for step in range(0, 5):
         save(jar_foil(step), ROOT / f"block/aether_jar_foil_{step}.png")
     save(creative_foil(), ROOT / "block/creative_aether_jar_foil.png")
-    save(static_boots(), ROOT / "item/static_boots.png")
 
 
 if __name__ == "__main__":

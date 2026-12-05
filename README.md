@@ -150,9 +150,6 @@ Energy under another name: other mods' cables and machines connect to these bloc
   - if the rod it arcs to is on top of an Aether Jar, charges the jar with 75% of what it burns (60 Æ a tick, a
     burning aercloud counting the same), so a blue aercloud puts in 36,000 Æ and a golden one 216,000; a jar takes 20
     blue aerclouds.
-- **Static Boots.** Leather boots and a blue aercloud, worn in the Accessories shoes slot. Knockback resistance, you
-  sink a quarter faster (gliders too), boosted jumps lose half their height but never drop below a plain jump, and
-  blue aerclouds don't bounce you.
 - **With Create.** A basin over a running generator is heated, and superheated for a while after one of Deep Aether's
   aerclouds is fed in: 80 seconds for a chromatic one, 160 for a sterling one. A generator facing down two blocks over a belt or depot holds each stack
   under it and flash blasts it, as a press does. The **Aerogel Wheel** is Franklin's electric wheel, laid flat or stood on
@@ -402,8 +399,7 @@ until then, so what is already generated and what comes next always agree.
   dimension until you relog.
 
 `serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
-server on, which the server sends to everyone who joins. Golems per network, the Static Boots' fall, jump and
-knockback, and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
+server on, which the server sends to everyone who joins. Golems per network and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
 over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
 and how many lenses a receiver checks a tick.

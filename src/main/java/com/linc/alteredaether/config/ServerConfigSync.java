@@ -31,21 +31,16 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /**
  * Keeps players' copies of the server config's client-side values in step while they play. NeoForge sends a world's
  * server config only to a player joining, so a file edited while the server runs would reach the players only when
- * they rejoined; when the server reloads it, this sends the values a client reads (the Static Boots' and the dowsing
- * range) to everyone on, and their game takes them in place of what they had.
+ * they rejoined; when the server reloads it, this sends the values a client reads (the dowsing range) to everyone on, and their game takes them in place of what they had.
  */
-public record ServerConfigSync(double bootsFall, double bootsJump, double bootsKnockback, int dowsingRange)
-        implements CustomPacketPayload {
+public record ServerConfigSync(int dowsingRange) implements CustomPacketPayload {
     public static final Type<ServerConfigSync> TYPE = new Type<>(AlteredAether.id("server_config"));
     public static final StreamCodec<ByteBuf, ServerConfigSync> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, ServerConfigSync::bootsFall, ByteBufCodecs.DOUBLE, ServerConfigSync::bootsJump,
-            ByteBufCodecs.DOUBLE, ServerConfigSync::bootsKnockback, ByteBufCodecs.VAR_INT, ServerConfigSync::dowsingRange,
-            ServerConfigSync::new);
+            ByteBufCodecs.VAR_INT, ServerConfigSync::dowsingRange, ServerConfigSync::new);
 
     /** The values in force on this server now. */
     public static ServerConfigSync current() {
-        return new ServerConfigSync(AAServerConfig.STATIC_BOOTS_FALL.get(), AAServerConfig.STATIC_BOOTS_JUMP.get(),
-                AAServerConfig.STATIC_BOOTS_KNOCKBACK.get(), AAServerConfig.DOWSING_RANGE.get());
+        return new ServerConfigSync(AAServerConfig.DOWSING_RANGE.get());
     }
 
     @Override
@@ -59,9 +54,6 @@ public record ServerConfigSync(double bootsFall, double bootsJump, double bootsK
         if (ServerLifecycleHooks.getCurrentServer() != null || !AAServerConfig.SPEC.isLoaded()) {
             return;
         }
-        AAServerConfig.STATIC_BOOTS_FALL.set(bootsFall);
-        AAServerConfig.STATIC_BOOTS_JUMP.set(bootsJump);
-        AAServerConfig.STATIC_BOOTS_KNOCKBACK.set(bootsKnockback);
         AAServerConfig.DOWSING_RANGE.set(dowsingRange);
         AlteredAether.LOGGER.debug("Took the server's settings: {}", this);
     }
@@ -70,7 +62,7 @@ public record ServerConfigSync(double bootsFall, double bootsJump, double bootsK
     public static final class Registration {
         @SubscribeEvent
         public static void register(RegisterPayloadHandlersEvent event) {
-            event.registrar("1").optional().playToClient(TYPE, STREAM_CODEC,
+            event.registrar("2").optional().playToClient(TYPE, STREAM_CODEC,
                     (payload, context) -> context.enqueueWork(payload::apply));
         }
 

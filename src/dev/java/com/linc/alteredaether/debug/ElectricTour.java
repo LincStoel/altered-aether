@@ -283,7 +283,6 @@ public final class ElectricTour {
         steps.add(new Step("squall_northeast", level -> { }, new Vec3(4.0, 1.62, -5.0), new Vec3(2.5, 0.6, -3.5), 40,
                 false, null));
         steps.add(new Step("items", level -> {
-            drop(level, -0.6, ElectricRegistries.STATIC_BOOTS.get());
             drop(level, 0.0, ElectricRegistries.AETHER_JAR_ITEM.get());
             drop(level, 0.6, ElectricRegistries.SQUALL_GENERATOR_ITEM.get());
         }, new Vec3(-2.5, 1.6, 5.5), new Vec3(-2.5, 0.4, 2.5), 30, false, null));
