@@ -36,9 +36,10 @@ import java.util.WeakHashMap;
  *   <li>how strong the currents are where the ship is ({@link SailMath#height} times {@link SailMath#channel}),
  *   every {@link #INTERVAL} ticks;</li>
  *   <li>how fast its sails can drive it ({@link SailMath#topSpeed}): its lit sails' full pushes over the last tick,
- *   summed, over its mass, and never over the config's {@code max_speed};</li>
+ *   summed, over its mass;</li>
  *   <li>how much of the push is left in its direction of travel before it outruns the loaded world
- *   ({@link SailMath#speedCap}), every {@link #LOOK_INTERVAL} ticks.</li>
+ *   ({@link SailMath#speedCap}), every {@link #LOOK_INTERVAL} ticks, unless the config's {@code slow_near_unloaded}
+ *   is off.</li>
  * </ul>
  *
  * <p>The look-ahead only asks whether the world ahead is already loaded and ticking entities (as a Sable ship must be
@@ -95,9 +96,8 @@ public final class SailShips {
         ship.ticked = time;
         ship.pushed = ship.pushing;
         ship.pushing = 0;
-        double max = AAServerConfig.get(AAServerConfig.SAIL_MAX_SPEED);
-        ship.top = ship.pushed > 0 ? Math.min(max, SailMath.topSpeed(ship.pushed,
-                subLevel.getMassTracker().getMass(), AAServerConfig.get(AAServerConfig.SAIL_GLIDE))) : max;
+        ship.top = ship.pushed > 0 ? SailMath.topSpeed(ship.pushed, subLevel.getMassTracker().getMass(),
+                AAServerConfig.get(AAServerConfig.SAIL_GLIDE)) : Double.MAX_VALUE;
         Vector3dc at = subLevel.logicalPose().position();
         if (time - ship.looked >= LOOK_INTERVAL) {
             ship.looked = time;
@@ -132,6 +132,11 @@ public final class SailShips {
             return;
         }
         double hx = vx / speed, hz = vz / speed;
+        if (!AAServerConfig.get(AAServerConfig.SAIL_SLOW_NEAR_UNLOADED)) {
+            ship.cap = 1;
+            ship.ready = LOOK;
+            return;
+        }
         int ready = LOOK;
         BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
         for (int d = STEP; d <= LOOK; d += STEP) {

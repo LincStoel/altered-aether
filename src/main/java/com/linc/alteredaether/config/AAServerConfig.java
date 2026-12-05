@@ -19,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec.BooleanValue;
 import net.neoforged.neoforge.common.ModConfigSpec.DoubleValue;
 import net.neoforged.neoforge.common.ModConfigSpec.IntValue;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -48,7 +49,7 @@ public final class AAServerConfig {
     public static final IntValue SOLAR_RAYCASTS_PER_TICK;
     public static final DoubleValue SAIL_THRUST;
     public static final DoubleValue SAIL_GLIDE;
-    public static final DoubleValue SAIL_MAX_SPEED;
+    public static final BooleanValue SAIL_SLOW_NEAR_UNLOADED;
     public static final IntValue SAIL_MIN_SHEET;
 
     static {
@@ -100,12 +101,11 @@ public final class AAServerConfig {
                 .defineInRange("thrust_per_sail", 8.0, 0.0, 10_000.0);
         SAIL_GLIDE = b.comment("A ship's sails drive it up to this many seconds' worth of the acceleration they give it",
                         "together, and no faster: its top speed. More sails or stronger currents go faster, heavier ships",
-                        "slower. Ships also stop short of outrunning the loaded world, whatever this is.")
+                        "slower.")
                 .defineInRange("glide_seconds", 0.9, 0.05, 100.0);
-        SAIL_MAX_SPEED = b.comment("The fastest sails ever drive a ship, in blocks a second, however many sails or strong the",
-                        "currents. Past it the sails hold the ship back. Ships also stop short of outrunning the loaded",
-                        "world, whatever this is. (Walking is about 4.3, sprinting 5.6.)")
-                .defineInRange("max_speed", 20.0, 0.1, 1_000.0);
+        SAIL_SLOW_NEAR_UNLOADED = b.comment("Whether sails ease off, and then hold the ship back, as it nears the edge of",
+                        "the loaded world, so it can't outrun chunk loading. Turned off, sails push on regardless.")
+                .define("slow_near_unloaded", true);
         SAIL_MIN_SHEET = b.comment("The fewest sails, touching and facing the same way, that make a sheet catch the currents.")
                 .defineInRange("min_sheet", 8, 1, 1024);
         b.pop();
@@ -119,6 +119,11 @@ public final class AAServerConfig {
 
     /** The value in force, or its default while no world's config is loaded (a client in the menus). */
     public static double get(DoubleValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    /** The value in force, or its default while no world's config is loaded (a client in the menus). */
+    public static boolean get(BooleanValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 

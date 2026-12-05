@@ -333,9 +333,9 @@ two skyroot sticks and a zanite gemstone (`CS` over `SZ`).
   the way you look. They weigh next to nothing.
 - **Currents.** Stronger with height: half as strong again at the Highlands, two and a half times at the top of the
   world. Twice as strong near an Essence Channel or Wellspring, fading out by 48 blocks. Both together give five times.
-- **Speed.** Sails drive a ship faster the more they push against its weight, up to 20 blocks a second (configurable),
-  and never faster than the world ahead of it is loaded: near the edge of the loaded world they slow it down. Eight sails take a small levitite ship along a
-  little under walking pace.
+- **Speed.** Sails drive a ship faster the more they push against its weight, but never faster than the world ahead of
+  it is loaded: near the edge of the loaded world they slow it down (this can be turned off). Eight sails take a small
+  levitite ship along a little under walking pace.
 
 ## A taller Aether
 
@@ -419,7 +419,7 @@ server on, which the server sends to everyone who joins. Golems per network and 
 over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
 and how many lenses a receiver checks a tick. Under `[aether_sail]`: each sail's push, the seconds of acceleration
-that set a ship's top speed, the most speed sails ever give, and the fewest sails in a working sheet.
+that set a ship's top speed, whether ships slow near the edge of the loaded world, and the fewest sails in a working sheet.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long
