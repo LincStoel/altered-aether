@@ -16,8 +16,6 @@ package com.linc.alteredaether.debug;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateCompat;
-import net.createmod.catnip.gui.ScreenOpener;
-import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -86,7 +84,14 @@ public final class PonderTour {
             return;
         }
         AlteredAether.LOGGER.info("Ponder tour: {}", ITEMS[item]);
-        ScreenOpener.open(PonderUI.of(new ItemStack(BuiltInRegistries.ITEM.get(AlteredAether.id(ITEMS[item].trim())))));
+        Create.open(new ItemStack(BuiltInRegistries.ITEM.get(AlteredAether.id(ITEMS[item].trim()))));
+    }
+
+    /** Ponder's classes, kept out of PonderTour so runs without Create (the data run) can load the subscriber. */
+    private static final class Create {
+        static void open(ItemStack stack) {
+            net.createmod.catnip.gui.ScreenOpener.open(net.createmod.ponder.foundation.ui.PonderUI.of(stack));
+        }
     }
 
     private PonderTour() {

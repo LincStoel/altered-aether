@@ -12,7 +12,7 @@
 # You should have received a copy of the GNU General Public License along with this program. If not, see
 # <https://www.gnu.org/licenses/>.
 """
-Writes the essence circle's two Ponder schematics (see compat/create/EssencePonder) into
+Writes the essence circle's three Ponder schematics (see compat/create/EssencePonder) into
 src/main/resources/assets/altered_aether/ponder/:
 
 - essence_circle.nbt (13x4x13): an Essence Channel at (6,2,6) and eight empty capstones level with it, each on a
@@ -21,6 +21,8 @@ src/main/resources/assets/altered_aether/ponder/:
 - essence_charging.nbt (11x6x11): a Channel at (5,4,5) in a full circle of gemmed capstones on three-block pillars
   (cardinals 3 out, diagonals 2), an essence plinth under it at (5,1,5), Aether Jars with lightning rods on them at
   (9,1,8) and (1,1,2) inside the reach, and one at (10,1,10) beyond it.
+- essence_infusion.nbt (11x7x11): a Channel at (5,5,5) in a full circle of capstones holding enchanted gravitite, on
+  four-block pillars (cardinals 4 out, diagonals 3), and an essence plinth four blocks below it at (5,1,5).
 """
 import gzip
 import pathlib
@@ -137,3 +139,18 @@ for x, z in [(9, 8), (1, 2), (10, 10)]:
     blocks[(x, 1, z)] = state("altered_aether:aether_jar", charge="0", facing="up", rod="true")
     blocks[(x, 2, z)] = state("minecraft:lightning_rod", facing="up", powered="false", waterlogged="false")
 write("essence_charging.nbt", (11, 6, 11), blocks, nbt)
+
+# infusion: an all-gravitite circle over a plinth a few blocks down
+blocks = {}
+nbt = {}
+plate(blocks, 11)
+blocks[(5, 5, 5)] = state("altered_aether:essence_channel")
+nbt[(5, 5, 5)] = ORB_NBT
+for x, z in [(5, 1), (8, 2), (9, 5), (8, 8), (5, 9), (2, 8), (1, 5), (2, 2)]:
+    for y in (1, 2, 3, 4):
+        blocks[(x, y, z)] = PILLAR
+    blocks[(x, 5, z)] = capstone("gravitite", True)
+    nbt[(x, 5, z)] = entity("altered_aether:essence_capstone")
+blocks[(5, 1, 5)] = state("altered_aether:essence_plinth")
+nbt[(5, 1, 5)] = entity("altered_aether:essence_plinth")
+write("essence_infusion.nbt", (11, 7, 11), blocks, nbt)

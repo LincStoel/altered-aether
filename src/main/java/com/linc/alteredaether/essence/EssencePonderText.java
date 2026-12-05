@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The words of the essence circle's two Ponder scenes (compat/create/EssencePonder), kept apart from them so the
+ * The words of the essence circle's Ponder scenes (compat/create/EssencePonder), kept apart from them so the
  * language file can be generated without Create: Ponder looks each line up by its number in its scene.
  */
 public final class EssencePonderText {
@@ -53,7 +53,29 @@ public final class EssencePonderText {
             "A jar further out gets nothing",
             "The flow is shared evenly among the plinth and the rods; a large jar takes a share for each rod on its top",
             "Hoppers, funnels and Mechanical Arms can fill the plinth and empty it"));
-    public static final List<Scene> ALL = List.of(CIRCLE, CHARGING);
+    /** The flow the infusion scene times a phial by: a typical Channel's. */
+    private static final int TYPICAL_FLOW = 40;
+    public static final Scene INFUSION = new Scene("essence_infusion", "Infusing Items on an Essence Plinth", List.of(
+            "Here is a full circle: every capstone holds an enchanted gravitite ingot, and each opposite pair stands the same distance out",
+            "Set an Essence Plinth a few blocks below the orb: up to six down, with nothing solid between",
+            "Besides charging Aether Jars, a plinth infuses: an item set on it soaks up the orb's flow and turns into something else",
+            "Only items with an infusion recipe go on. Each recipe has a cost in Æ, and once that much has poured in, the item changes",
+            "A stack is worked one item at a time, and what is done gathers beside it. Holystone becomes celezite for "
+                    + number(EssenceInfusionRecipe.CELEZITE_COST) + " Æ a block",
+            "The time is the cost over the flow, so a stronger source works faster: drawing " + TYPICAL_FLOW
+                    + " Æ a tick, a circle makes a phial in " + EssenceInfusionRecipe.PHIAL_COST / TYPICAL_FLOW / 20
+                    + " seconds",
+            "A glass bottle becomes a Quintessence Phial for " + number(EssenceInfusionRecipe.PHIAL_COST)
+                    + " Æ, and a Skyroot Bucket a Skyroot Quintessence Bucket for "
+                    + number(EssenceInfusionRecipe.BUCKET_COST) + " Æ",
+            "A phial remembers its source: one made at a Wellspring is twice as strong",
+            "Take things back with an empty hand, finished ones first. Hoppers, funnels and Mechanical Arms can work it too",
+            "Infusions are a recipe type of their own, altered_aether:essence_infusion, so datapacks can add more. JEI lists each with its cost"));
+    public static final List<Scene> ALL = List.of(CIRCLE, CHARGING, INFUSION);
+
+    private static String number(int value) {
+        return String.format(java.util.Locale.ROOT, "%,d", value);
+    }
 
     /** The scenes' lines in the language file, as Ponder names them. */
     public static void language(Map<String, String> lang) {

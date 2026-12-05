@@ -43,7 +43,7 @@ import java.util.List;
 
 /**
  * The essence circle's Ponder scenes, opened on a capstone (and the plinth): Channels and Wellsprings, where capstones
- * stand, the gems that pair them, and charging jars on the plinth and under rods. The schematics are
+ * stand, the gems that pair them, charging jars on the plinth and under rods, and infusion on the plinth. The schematics are
  * tools/ponder/make_essence_scenes.py's; the words are {@link EssencePonderText}'s.
  *
  * <p>Ponder runs no server, so the orb never scans its circle there: the scenes hand it the circle the server would
@@ -67,7 +67,8 @@ public final class EssencePonder implements PonderPlugin {
                 .addStoryBoard(EssencePonderText.CIRCLE.id(), EssencePonder::circle)
                 .addStoryBoard(EssencePonderText.CHARGING.id(), EssencePonder::charging);
         helper.forComponents(PLINTH)
-                .addStoryBoard(EssencePonderText.CHARGING.id(), EssencePonder::charging);
+                .addStoryBoard(EssencePonderText.CHARGING.id(), EssencePonder::charging)
+                .addStoryBoard(EssencePonderText.INFUSION.id(), EssencePonder::infusion);
     }
 
     /**
@@ -257,6 +258,129 @@ public final class EssencePonder implements PonderPlugin {
         scene.markAsFinished();
     }
 
+    /**
+     * Layout: the orb at (5,5,5) in a full circle of capstones holding enchanted gravitite, on four-block pillars
+     * (cardinals 4 out, diagonals 3), and a plinth four blocks below it at (5,1,5).
+     */
+    private static void infusion(SceneBuilder scene, SceneBuildingUtil util) {
+        EssencePonderText.Scene text = EssencePonderText.INFUSION;
+        scene.title(text.id(), text.header());
+        scene.configureBasePlate(0, 0, 11);
+        scene.scaleSceneView(0.75F);
+        scene.showBasePlate();
+        scene.idle(10);
+
+        BlockPos orb = util.grid().at(5, 5, 5);
+        BlockPos plinth = util.grid().at(5, 1, 5);
+        BlockPos[] stones = {util.grid().at(5, 5, 1), util.grid().at(8, 5, 2), util.grid().at(9, 5, 5),
+                util.grid().at(8, 5, 8), util.grid().at(5, 5, 9), util.grid().at(2, 5, 8), util.grid().at(1, 5, 5),
+                util.grid().at(2, 5, 2)};
+        Selection plinthSel = util.select().position(plinth);
+
+        // the finished circle
+        circle(scene, util, orb, stones, 0xFF, null, List.of());
+        scene.world().showSection(util.select().position(orb), Direction.DOWN);
+        scene.idle(5);
+        for (BlockPos stone : stones) {
+            scene.world().showSection(util.select().fromTo(stone.getX(), 1, stone.getZ(), stone.getX(), 5,
+                    stone.getZ()), Direction.DOWN);
+            scene.idle(3);
+        }
+        scene.idle(15);
+        for (int point = 0; point < 4; point++) {
+            scene.overlay().showLine(PonderPalette.GREEN, util.vector().centerOf(stones[point]),
+                    util.vector().centerOf(stones[point + 4]), 100);
+        }
+        line(scene, text, 0, util.vector().centerOf(orb), 100);
+        scene.idle(110);
+
+        // the plinth, a few blocks down with a clear way up; the north-west pillar, nearest the camera, stands aside
+        // meanwhile, as it hides the plinth
+        BlockPos front = stones[7];
+        Selection frontSel = util.select().fromTo(front.getX(), 1, front.getZ(), front.getX(), 5, front.getZ());
+        scene.world().hideSection(frontSel, Direction.UP);
+        scene.idle(20);
+        scene.world().showSection(plinthSel, Direction.DOWN);
+        scene.idle(10);
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of());
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "drop",
+                new AABB(plinth.above()).expandTowards(0, orb.getY() - plinth.getY() - 2, 0), 90);
+        line(scene, text, 1, util.vector().topOf(plinth), 90);
+        scene.idle(100);
+        line(scene, text, 2, util.vector().topOf(plinth), 90);
+        scene.idle(100);
+
+        // a stack of holystone, worked a block at a time
+        ItemStack holystone = item("aether:holystone");
+        scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 30).rightClick()
+                .withItem(holystone.copyWithCount(8));
+        scene.idle(10);
+        int stack = 8;
+        plinthItems(scene, util, plinth, stackTag("aether:holystone", stack - 1), stackTag("aether:holystone", 1),
+                null);
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), true);
+        line(scene, text, 3, util.vector().topOf(plinth), 90);
+        scene.idle(100);
+        line(scene, text, 4, util.vector().topOf(plinth), 90);
+        for (int done = 1; done <= stack; done++) {
+            scene.idle(10);
+            int left = stack - done;
+            plinthItems(scene, util, plinth, left > 1 ? stackTag("aether:holystone", left - 1) : null,
+                    left > 0 ? stackTag("aether:holystone", 1) : null, stackTag("altered_aether:celezite", done));
+        }
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), false);
+        scene.idle(20);
+        line(scene, text, 5, util.vector().centerOf(orb), 100);
+        scene.idle(110);
+
+        // the finished blocks taken back, then a bottle
+        scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 20).rightClick();
+        scene.idle(10);
+        plinthItems(scene, util, plinth, null, null, null);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 30).rightClick()
+                .withItem(item("minecraft:glass_bottle"));
+        scene.idle(10);
+        plinthItems(scene, util, plinth, null, stackTag("minecraft:glass_bottle", 1), null);
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), true);
+        line(scene, text, 6, util.vector().topOf(plinth), 110);
+        scene.idle(120);
+        plinthItems(scene, util, plinth, null, null, stackTag("altered_aether:quintessence_phial", 1));
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), false);
+        scene.idle(10);
+        line(scene, text, 7, util.vector().topOf(plinth), 90);
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 20).rightClick();
+        scene.idle(10);
+        plinthItems(scene, util, plinth, null, null, null);
+        line(scene, text, 8, util.vector().topOf(plinth), 90);
+        scene.idle(100);
+        scene.world().showSection(frontSel, Direction.DOWN);
+        scene.idle(15);
+        line(scene, text, 9, util.vector().centerOf(orb), 110);
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
+    /** Sets what lies on the plinth: its waiting stack, the item worked and what is done (null for none). */
+    private static void plinthItems(SceneBuilder scene, SceneBuildingUtil util, BlockPos plinth,
+                                    @Nullable CompoundTag input, @Nullable CompoundTag work,
+                                    @Nullable CompoundTag output) {
+        scene.world().modifyBlockEntityNBT(util.select().position(plinth), EssencePlinthBlockEntity.class, tag -> {
+            putOrRemove(tag, "input", input);
+            putOrRemove(tag, "work", work);
+            putOrRemove(tag, "output", output);
+        });
+    }
+
+    private static void putOrRemove(CompoundTag tag, String key, @Nullable CompoundTag value) {
+        if (value == null) {
+            tag.remove(key);
+        } else {
+            tag.put(key, value);
+        }
+    }
+
     /** A capstone with the block it stands on. */
     private static Selection column(SceneBuildingUtil util, BlockPos top) {
         return util.select().fromTo(top.getX(), top.getY() - 1, top.getZ(), top.getX(), top.getY(), top.getZ());
@@ -317,9 +441,14 @@ public final class EssencePonder implements PonderPlugin {
 
     /** One of item {@code id}, saved as an item stack is. */
     private static CompoundTag stackTag(String id) {
+        return stackTag(id, 1);
+    }
+
+    /** {@code count} of item {@code id}, saved as an item stack is. */
+    private static CompoundTag stackTag(String id, int count) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", id);
-        tag.putInt("count", 1);
+        tag.putInt("count", count);
         return tag;
     }
 
