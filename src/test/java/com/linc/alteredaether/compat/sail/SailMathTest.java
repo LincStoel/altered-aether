@@ -82,4 +82,14 @@ class SailMathTest {
         // nothing loaded ahead at all
         assertEquals(-1, SailMath.speedCap(2, 0), 1e-9);
     }
+
+    @Test
+    void sheetsPushInWholeStepsOfSails() {
+        assertEquals(0, SailMath.stepShare(7, 8), 1e-9);
+        assertEquals(1, SailMath.stepShare(8, 8), 1e-9);
+        assertEquals(8.0 / 15, SailMath.stepShare(15, 8), 1e-9);
+        assertEquals(1, SailMath.stepShare(16, 8), 1e-9);
+        assertEquals(16.0 / 23, SailMath.stepShare(23, 8), 1e-9);
+        assertEquals(0, SailMath.stepShare(0, 8), 1e-9);
+    }
 }

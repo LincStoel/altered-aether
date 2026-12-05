@@ -40,6 +40,7 @@ import org.joml.Vector3dc;
  *
  * <p>On a Sable ship, each lit sail pushes the ship in its physics tick: along the level part of its front's facing
  * in the world (so a tilted sail tacks, pushing cos(tilt) as hard), {@code thrust_per_sail} times the ship's currents
+ * and its sheet's step share ({@link SailSheet#share()}: thrust climbs per whole {@code min_sheet} sails)
  * ({@link SailShips}), less as the ship nears the edge of the loaded world ({@link SailMath#speedCap}), and pushing
  * back past it (unless {@code slow_near_unloaded} is off).
  *
@@ -60,6 +61,8 @@ public class AetherSailBlockEntity extends BlockEntity implements BlockEntitySub
     private int scanIn = 1;
     private long counted = Long.MIN_VALUE;
     private boolean leader;
+    /** The share of its push this sail gives, from its sheet's size: see {@link SailSheet#share()}. */
+    private volatile double share;
     private int shimmerIn = SHIMMER_MIN;
 
     public AetherSailBlockEntity(BlockPos pos, BlockState state) {
@@ -103,12 +106,14 @@ public class AetherSailBlockEntity extends BlockEntity implements BlockEntitySub
         SailSheet sheet = SailSheet.scan(level, getBlockPos(), facing);
         boolean lit = sheet.big() && !sheet.powered() && worksIn(level);
         BlockPos leaderPos = sheet.leader();
+        double share = lit ? sheet.share() : 0;
         for (BlockPos pos : sheet.sails()) {
             if (!(level.getBlockEntity(pos) instanceof AetherSailBlockEntity sail)) {
                 continue;
             }
             sail.counted = time;
             sail.leader = pos.equals(leaderPos);
+            sail.share = share;
             BlockState state = sail.getBlockState();
             if (state.getValue(AetherSailBlock.LIT) != lit) {
                 level.setBlock(pos, state.setValue(AetherSailBlock.LIT, lit), Block.UPDATE_CLIENTS);
@@ -179,10 +184,10 @@ public class AetherSailBlockEntity extends BlockEntity implements BlockEntitySub
         Pose3dc pose = subLevel.logicalPose();
         Vector3d push = new Vector3d();
         double full = fullPush(state, pose, ship, push);
-        if (full <= 0) {
+        if (full <= 0 || share <= 0) {
             return;
         }
-        push.mul(full * ship.capFor(push.x, push.z) * timeStep);
+        push.mul(full * share * ship.capFor(push.x, push.z) * timeStep);
         pose.transformNormalInverse(push);
         // pushed at the ship's centre-of-mass height: sails set off to one side still turn the ship, but sails standing
         // high over a small hull can't roll it over

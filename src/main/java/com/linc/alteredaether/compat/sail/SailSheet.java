@@ -94,6 +94,14 @@ public record SailSheet(List<BlockPos> sails, boolean powered) {
         return sails.size() >= minSheet();
     }
 
+    /**
+     * The share of its push each sail gives, so the sheet's thrust climbs in whole steps of {@link #minSheet()} sails,
+     * as a Create windmill's speed does: a sheet of 8 to 15 pushes as 8 sails, 16 to 23 as 16. Zero below one step.
+     */
+    public double share() {
+        return SailMath.stepShare(sails.size(), minSheet());
+    }
+
     /** The sheet's first sail by position, which alone sounds for the sheet. */
     public BlockPos leader() {
         BlockPos best = sails.getFirst();

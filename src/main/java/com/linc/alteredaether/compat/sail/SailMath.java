@@ -86,6 +86,17 @@ public final class SailMath {
         return Math.max(-1, (limit - speed) / (limit * (1 - FADE_FROM)));
     }
 
+    /**
+     * The share of its push each of a sheet's {@code sails} gives so that together they push as the largest whole
+     * number of {@code step}s they make up: 8 to 15 sails push as 8, 16 to 23 as 16. Zero below one step.
+     */
+    public static double stepShare(int sails, int step) {
+        if (sails <= 0 || step <= 0) {
+            return 0;
+        }
+        return (double) (sails / step * step) / sails;
+    }
+
     private SailMath() {
     }
 }

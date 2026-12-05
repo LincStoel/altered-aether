@@ -101,7 +101,9 @@ public final class AAServerConfig {
         SAIL_SLOW_NEAR_UNLOADED = b.comment("Whether sails ease off, and then hold the ship back, as it nears the edge of",
                         "the loaded world, so it can't outrun chunk loading. Turned off, sails push on regardless.")
                 .define("slow_near_unloaded", true);
-        SAIL_MIN_SHEET = b.comment("The fewest sails, touching and facing the same way, that make a sheet catch the currents.")
+        SAIL_MIN_SHEET = b.comment("Sails per step of thrust, as with Create's windmills: a sheet (sails touching and facing the",
+                        "same way) needs at least this many to catch the currents, and its thrust only climbs with each",
+                        "whole step more (by default 8 to 15 sails push as 8, 16 to 23 as 16).")
                 .defineInRange("min_sheet", 8, 1, 1024);
         b.pop();
         SPEC = b.build();
