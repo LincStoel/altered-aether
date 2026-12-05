@@ -97,7 +97,7 @@ public final class AAServerConfig {
                 .push("aether_sail");
         SAIL_THRUST = b.comment("Push of one sail at the currents' base strength (low down, away from essence channels),",
                         "in Sable's force units. Up to 2.5x higher up and 2x near a channel.")
-                .defineInRange("thrust_per_sail", 8.0, 0.0, 10_000.0);
+                .defineInRange("thrust_per_sail", 4.5, 0.0, 10_000.0);
         SAIL_SLOW_NEAR_UNLOADED = b.comment("Whether sails ease off, and then hold the ship back, as it nears the edge of",
                         "the loaded world, so it can't outrun chunk loading. Turned off, sails push on regardless.")
                 .define("slow_near_unloaded", true);
