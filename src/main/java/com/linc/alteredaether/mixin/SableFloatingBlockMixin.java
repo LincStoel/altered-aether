@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * On a Sable ship, the Aether's floating blocks (gravitite ore, powered enchanted gravitite, the raw gravitite block)
+ * On a Sable ship, the Aether's floating blocks (gravitite ore, enchanted gravitite, the raw gravitite block)
  * stay where they are and lift the ship, instead of falling upward out of it with open air above. In the world they
  * float as the Aether has them. Applied only when Sable is loaded (see AAMixinPlugin).
  */
