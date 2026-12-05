@@ -31,21 +31,23 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /**
  * Keeps players' copies of the server config's client-side values in step while they play. NeoForge sends a world's
  * server config only to a player joining, so a file edited while the server runs would reach the players only when
- * they rejoined; when the server reloads it, this sends the values a client reads (the Static Boots' and the dowsing
- * range) to everyone on, and their game takes them in place of what they had.
+ * they rejoined; when the server reloads it, this sends the values a client reads (the dowsing range, and the solar
+ * numbers the goggles and glints use) to everyone on, and their game takes them in place of what they had.
  */
-public record ServerConfigSync(double bootsFall, double bootsJump, double bootsKnockback, int dowsingRange)
+public record ServerConfigSync(int dowsingRange, int solarHeatPerBlock, int solarMaxHeat, int solarSteamPerHeat)
         implements CustomPacketPayload {
     public static final Type<ServerConfigSync> TYPE = new Type<>(AlteredAether.id("server_config"));
     public static final StreamCodec<ByteBuf, ServerConfigSync> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, ServerConfigSync::bootsFall, ByteBufCodecs.DOUBLE, ServerConfigSync::bootsJump,
-            ByteBufCodecs.DOUBLE, ServerConfigSync::bootsKnockback, ByteBufCodecs.VAR_INT, ServerConfigSync::dowsingRange,
+            ByteBufCodecs.VAR_INT, ServerConfigSync::dowsingRange,
+            ByteBufCodecs.VAR_INT, ServerConfigSync::solarHeatPerBlock,
+            ByteBufCodecs.VAR_INT, ServerConfigSync::solarMaxHeat,
+            ByteBufCodecs.VAR_INT, ServerConfigSync::solarSteamPerHeat,
             ServerConfigSync::new);
 
     /** The values in force on this server now. */
     public static ServerConfigSync current() {
-        return new ServerConfigSync(AAServerConfig.STATIC_BOOTS_FALL.get(), AAServerConfig.STATIC_BOOTS_JUMP.get(),
-                AAServerConfig.STATIC_BOOTS_KNOCKBACK.get(), AAServerConfig.DOWSING_RANGE.get());
+        return new ServerConfigSync(AAServerConfig.DOWSING_RANGE.get(), AAServerConfig.SOLAR_HEAT_PER_BLOCK.get(),
+                AAServerConfig.SOLAR_MAX_HEAT.get(), AAServerConfig.SOLAR_STEAM_PER_HEAT.get());
     }
 
     @Override
@@ -59,10 +61,10 @@ public record ServerConfigSync(double bootsFall, double bootsJump, double bootsK
         if (ServerLifecycleHooks.getCurrentServer() != null || !AAServerConfig.SPEC.isLoaded()) {
             return;
         }
-        AAServerConfig.STATIC_BOOTS_FALL.set(bootsFall);
-        AAServerConfig.STATIC_BOOTS_JUMP.set(bootsJump);
-        AAServerConfig.STATIC_BOOTS_KNOCKBACK.set(bootsKnockback);
         AAServerConfig.DOWSING_RANGE.set(dowsingRange);
+        AAServerConfig.SOLAR_HEAT_PER_BLOCK.set(solarHeatPerBlock);
+        AAServerConfig.SOLAR_MAX_HEAT.set(solarMaxHeat);
+        AAServerConfig.SOLAR_STEAM_PER_HEAT.set(solarSteamPerHeat);
         AlteredAether.LOGGER.debug("Took the server's settings: {}", this);
     }
 
@@ -70,7 +72,7 @@ public record ServerConfigSync(double bootsFall, double bootsJump, double bootsK
     public static final class Registration {
         @SubscribeEvent
         public static void register(RegisterPayloadHandlersEvent event) {
-            event.registrar("1").optional().playToClient(TYPE, STREAM_CODEC,
+            event.registrar("3").optional().playToClient(TYPE, STREAM_CODEC,
                     (payload, context) -> context.enqueueWork(payload::apply));
         }
 

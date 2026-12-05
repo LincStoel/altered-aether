@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "altered_aether:enchanted_gravitite_nugget"
+    },
+    "H": {
+      "item": "aether:holystone"
+    },
+    "P": {
+      "item": "altered_aether:zanite_crystal_glass_pane"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "pattern": [
+    "GPG",
+    " S ",
+    "HHH"
+  ],
+  "result": {
+    "count": 2,
+    "id": "altered_aether:zanite_lens"
+  }
+}

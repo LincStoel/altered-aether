@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /**
  * Whether a client on a dedicated server follows the server config, in a running client: with the system property
- * {@code altered_aether.join_check} set to the values to wait for ({@code fall,jump,knockback,range}; the client run's
+ * {@code altered_aether.join_check} set to the values to wait for ({@code range}, the dowsing range; the client run's
  * {@code -PaaJoinCheck}, with {@code -PaaJoin=host:port}), it logs "Join check: joined" with the values the server sent
  * on joining, then waits for its copy to change to those values without rejoining (someone edits the server's file:
  * tools/server-config-check.sh does) and logs PASS, or FAIL after {@link #TIMEOUT_TICKS}, and quits.
@@ -39,17 +39,12 @@ public final class JoinCheck {
     }
 
     private static String values() {
-        return String.format(Locale.ROOT, "%.2f,%.2f,%.2f,%d", AAServerConfig.get(AAServerConfig.STATIC_BOOTS_FALL),
-                AAServerConfig.get(AAServerConfig.STATIC_BOOTS_JUMP),
-                AAServerConfig.get(AAServerConfig.STATIC_BOOTS_KNOCKBACK),
-                AAServerConfig.get(AAServerConfig.DOWSING_RANGE));
+        return String.format(Locale.ROOT, "%d", AAServerConfig.get(AAServerConfig.DOWSING_RANGE));
     }
 
     /** {@link #WANTED} in the same form as {@link #values}. */
     private static String wanted() {
-        String[] parts = WANTED.split(",");
-        return String.format(Locale.ROOT, "%.2f,%.2f,%.2f,%d", Double.parseDouble(parts[0]), Double.parseDouble(parts[1]),
-                Double.parseDouble(parts[2]), Integer.parseInt(parts[3].trim()));
+        return String.format(Locale.ROOT, "%d", Integer.parseInt(WANTED.trim()));
     }
 
     @EventBusSubscriber(modid = AlteredAether.MOD_ID, value = Dist.CLIENT)

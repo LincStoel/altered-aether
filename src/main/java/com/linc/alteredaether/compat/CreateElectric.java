@@ -19,7 +19,6 @@ import com.linc.alteredaether.compat.create.AerogelWheelBlock;
 import com.linc.alteredaether.compat.create.AerogelWheelBlockEntity;
 import com.linc.alteredaether.compat.create.CreateElectricClient;
 import com.linc.alteredaether.compat.create.CreateSquallGeneratorBlockEntity;
-import com.linc.alteredaether.config.AACommonConfig;
 import com.simibubi.create.api.stress.BlockStressValues;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -84,7 +83,7 @@ public final class CreateElectric {
     private static void setup(FMLCommonSetupEvent event) {
         // what goggles and JEI show; the wheel's own capacity comes from the same number
         event.enqueueWork(() -> BlockStressValues.CAPACITIES.register(AEROGEL_WHEEL.get(),
-                () -> AACommonConfig.WHEEL_STRESS_PER_RPM.get()));
+                AerogelWheelBlockEntity::capacityPerRpm));
     }
 
     /** A Squall Generator's block entity with Create there (see electric/SquallGeneratorHost). */

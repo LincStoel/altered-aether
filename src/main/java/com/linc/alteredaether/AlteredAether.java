@@ -16,6 +16,7 @@ package com.linc.alteredaether;
 
 import com.linc.alteredaether.compat.CreateCompat;
 import com.linc.alteredaether.compat.CreateElectric;
+import com.linc.alteredaether.compat.CreateSolar;
 import com.linc.alteredaether.compat.SableLift;
 import com.linc.alteredaether.compat.boulder.FallingBoulders;
 import com.linc.alteredaether.compat.cloud.AercloudPhasing;
@@ -55,6 +56,7 @@ public final class AlteredAether {
         if (ModList.get().isLoaded(CreateCompat.MOD)) {
             CreateCompat.register(modBus);
             CreateElectric.register(modBus);
+            CreateSolar.register(modBus);
         }
         if (ModList.get().isLoaded(SableLift.MOD)) {
             SableLift.register();

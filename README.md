@@ -150,20 +150,34 @@ Energy under another name: other mods' cables and machines connect to these bloc
   - if the rod it arcs to is on top of an Aether Jar, charges the jar with 75% of what it burns (60 Æ a tick, a
     burning aercloud counting the same), so a blue aercloud puts in 36,000 Æ and a golden one 216,000; a jar takes 20
     blue aerclouds.
-- **Static Boots.** Leather boots and a blue aercloud, worn in the Accessories shoes slot. Knockback resistance, you
-  sink a quarter faster (gliders too), boosted jumps lose half their height but never drop below a plain jump, and
-  blue aerclouds don't bounce you.
 - **With Create.** A basin over a running generator is heated, and superheated for a while after one of Deep Aether's
   aerclouds is fed in: 80 seconds for a chromatic one, 160 for a sterling one. A generator facing down two blocks over a belt or depot holds each stack
   under it and flash blasts it, as a press does. The **Aerogel Wheel** is Franklin's electric wheel, laid flat or stood on
   its side like a waterwheel: set a lightning rod level with it two blocks out on each side, in the plane of its disc,
   each on top of an Aether Jar. The jar can be on any side of its rod,
   turned any way, so long as the rod's foot sits on the jar's top.
-  It works like a Crafts & Additions electric motor: set its speed on the side panel (up to 256 RPM either way), 64
-  stress units per RPM, drawing 480 Æ a tick at full speed (15 at 8 RPM), half from each jar. It stops when a jar
-  runs dry or it gets a redstone signal. Ponder shows how to build it.
+  It turns at a steady 12 RPM and provides 1024 stress units, drawing 24 Æ a tick, half from each jar. It stops when
+  a jar runs dry or it gets a redstone signal. Ponder shows how to build it.
 - JEI has a flash blasting page; Jade shows a jar's charge and a generator's fuel. All the numbers are in the
   `[electricity]` config section.
+
+**Solar plant (with Create).** A fire-free way to run Create's boilers, built like a solar power tower.
+- **Zanite Crystal Glass** (four zanite gemstones) and its panes are glass in Aether purple.
+- **Solar Receiver** (holystone, zanite crystal glass panes and two fluid pipes). Receivers merge as fluid tanks do, up to three
+  blocks across and as tall as you like. Pipe water into its top or bottom and take steam out of its top or bottom;
+  its sides take no pipes. It glows brighter the more heat it gets.
+- **Zanite Lenses** stand around it and turn to reflect the sun onto it. Every lens in a field stands at the same
+  height, set by the lens nearest the receiver that has open sky and stands below its top, and counts out to twice the height of the receiver's top above the
+  field, up to 48 blocks. Each needs open sky and a clear line to the receiver (glass is fine), and belongs to the
+  receiver nearest it. Lenses in unloaded chunks, or with an unloaded chunk between them and the receiver, don't count.
+- Every 16 lenses make one heat level (288 for heat 18, a full boiler), as 10 mB of steam a tick per heat level. There's no limit on lenses, but
+  each receiver block carries only 6 heat, and a receiver makes 18 at most. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
+  halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full. There's no sun to focus in the End or the Nether.
+- **Steam runs boilers.** Pipe steam straight into a Create boiler: each 10 mB a tick gives one heat level and the
+  water for it, so it needs no burner and no water line. While steam heats it, the heaters under it don't count. It
+  takes any mod's steam.
+- Engineer's Goggles on a receiver show its field, the heat on a boiler-style bar
+  and its steam. Ponder shows all three. The numbers are in the `[solar]` section of the server config.
 
 **Essence Channels and Wellsprings.** Small white orbs of light, endless springs of Æ that can't be broken or moved.
 Channels hang over Highlands islets, uncommon and never within 256 blocks of each other; each
@@ -195,8 +209,9 @@ pointed toward the nearest one within 256 blocks.
   holystone, or celezite over a block of enchanted gravitite, sylicite over ambrosium, icestone over ice; water
   reaching a source makes nadirite. Outside the Aether it boils away. With Create, spouts fill containers and bottles
   (250 mB a phial) and item drains empty them; an open pipe end boils it away outside the Aether too.
-- Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow. All the
-  numbers are in the `[essence]` config section.
+- Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow; with
+  Create, Ponder on a capstone or the plinth shows the circle, charging and infusion. All the numbers are in the `[essence]`
+  config section.
 
 **Ambrosium campfire**: a campfire of skyroot and ambrosium that burns in the Aether. Use a lit one in the Aether to
 set your respawn point there; you wake beside it. Put it out or break it and the respawn point is lost, like a broken
@@ -288,7 +303,9 @@ Stone breaks off the islands above and falls. Some of it did long ago, and some 
   blocks again, set on the block grid; whatever doesn't fit is dropped as an item. It rarely falls over the void, and
   with Create Simulated it falls through the "end sea" that holds ships up while everything else is treated as before
   (Altered Aether moves that sea down to the world's floor). A boulder someone breaks a block of is let go and is just
-  another Sable body. Watching one land earns the *Rockfall* advancement.
+  another Sable body. They don't pile up around a base: a player's half hour only counts down while they are more
+  than 128 blocks from everywhere a boulder has come to rest, and no chunk gets a second one. Watching one land earns
+  the *Rockfall* advancement.
 - **What is in them.** Mostly holystone, sometimes icestone and, with Deep Aether, aseterite and clorite. Each carries
   one ore: one of the Aether's own, or more often one that another Aether biome generates and the one it lands in
   doesn't. Gravitite ore is never one of them. The tag
@@ -382,9 +399,10 @@ until then, so what is already generated and what comes next always agree.
   dimension until you relog.
 
 `serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
-server on, which the server sends to everyone who joins. Golems per network, the Static Boots' fall, jump and
-knockback, and the Dowsing Rod's reach. A value set for these in the common config before they moved there carries
-over into a new world's file.
+server on, which the server sends to everyone who joins. Golems per network and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
+over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
+the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
+and how many lenses a receiver checks a tick.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long

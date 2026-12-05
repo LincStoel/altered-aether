@@ -99,7 +99,12 @@ public class EssenceOrbRenderer implements BlockEntityRenderer<EssenceOrbBlockEn
         }
 
         // the orb itself: a glow facing the camera, and a smaller, brighter core in it
-        pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        if (level == Minecraft.getInstance().level) {
+            pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        } else {
+            // a scene drawn apart from the world (Ponder) turns its view in the pose itself: undo that turn instead
+            pose.mulPose(pose.last().pose().getNormalizedRotation(new Quaternionf()).conjugate());
+        }
         VertexConsumer glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB));
         float pulse = 1 + 0.06F * Mth.sin(time * 0.1F + seed);
         quad(pose, glow, 0.42F * pulse, 170);

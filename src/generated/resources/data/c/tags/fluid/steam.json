@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "altered_aether:steam",
+      "required": false
+    },
+    {
+      "id": "altered_aether:flowing_steam",
+      "required": false
+    }
+  ]
+}

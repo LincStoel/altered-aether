@@ -18,6 +18,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.essence.CapstoneGem;
+import com.linc.alteredaether.essence.EssenceInfusionRecipe;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 
@@ -58,6 +59,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         String item = "item." + AlteredAether.MOD_ID + ".";
         String tip = "tooltip." + AlteredAether.MOD_ID + ".";
         String jade = "jade." + AlteredAether.MOD_ID + ".";
+        com.linc.alteredaether.essence.EssencePonderText.language(lang);
         lang.put(block + "essence_channel", "Essence Channel");
         lang.put(block + "essence_wellspring", "Essence Wellspring");
         lang.put(block + "essence_capstone", "Essence Capstone");
@@ -251,12 +253,14 @@ public final class AAEssenceProvider extends JsonDataProvider {
 
     /** The infusions an essence plinth works out of the box. */
     private void infusion() {
-        infusion("holystone_to_celezite", "aether:holystone", M + "celezite", 250, false);
-        infusion("quintessence_phial", "minecraft:glass_bottle", M + "quintessence_phial", 100_000, true);
+        infusion("holystone_to_celezite", "aether:holystone", M + "celezite", EssenceInfusionRecipe.CELEZITE_COST,
+                false);
+        infusion("quintessence_phial", "minecraft:glass_bottle", M + "quintessence_phial",
+                EssenceInfusionRecipe.PHIAL_COST, true);
         // four phials' worth
         // the first fill wants a pure receptacle: glass, or Skyroot from the Aether itself
-        infusion("skyroot_quintessence_bucket", "aether:skyroot_bucket", M + "skyroot_quintessence_bucket", 400_000,
-                false);
+        infusion("skyroot_quintessence_bucket", "aether:skyroot_bucket", M + "skyroot_quintessence_bucket",
+                EssenceInfusionRecipe.BUCKET_COST, false);
     }
 
     private void infusion(String name, String input, String output, int cost, boolean keepSource) {

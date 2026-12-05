@@ -41,6 +41,9 @@ import java.util.Optional;
  */
 public record EssenceInfusionRecipe(Ingredient ingredient, ItemStack result, int cost, boolean keepSource)
         implements Recipe<SingleRecipeInput> {
+    /** The built-in recipes' costs, which the plinth's Ponder scene quotes (a datapack may change the recipes). */
+    public static final int CELEZITE_COST = 250, PHIAL_COST = 100_000, BUCKET_COST = 400_000;
+
     /** The recipe for {@code stack}, if any. */
     public static Optional<RecipeHolder<EssenceInfusionRecipe>> find(Level level, ItemStack stack) {
         if (stack.isEmpty()) {

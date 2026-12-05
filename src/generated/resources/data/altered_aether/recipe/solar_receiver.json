@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "item": "create:fluid_pipe"
+    },
+    "H": {
+      "item": "aether:holystone"
+    },
+    "P": {
+      "item": "altered_aether:zanite_crystal_glass_pane"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "PPP",
+    "FHF"
+  ],
+  "result": {
+    "count": 1,
+    "id": "altered_aether:solar_receiver"
+  }
+}

@@ -25,11 +25,9 @@ import com.linc.alteredaether.electric.SquallCapture;
 import com.linc.alteredaether.electric.SquallGeneratorBlock;
 import com.linc.alteredaether.electric.SquallGeneratorCore;
 import com.linc.alteredaether.electric.SquallGeneratorHost;
-import com.linc.alteredaether.electric.StaticBoots;
 import com.linc.alteredaether.entity.Squall;
 import com.linc.alteredaether.registry.AARegistries;
 import com.mojang.authlib.GameProfile;
-import io.wispforest.accessories.api.AccessoriesCapability;
 import net.neoforged.fml.ModList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,7 +40,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -67,7 +64,7 @@ import java.util.UUID;
 
 /**
  * The Tempest Peaks electricity without Create: the Aether Jar's charge and its live copper, the Squall Generator's
- * fuel, jar charging, shocks and flash blasting, catching a squall both ways and the Static Boots.
+ * fuel, jar charging, shocks and flash blasting, and catching a squall both ways.
  */
 @GameTestHolder(AlteredAether.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -766,40 +763,6 @@ public final class ElectricTests {
         helper.assertTrue(left.isEmpty(), "the generator took the sterling aercloud");
         helper.assertTrue(host(helper, pos).core().superheat() > 0, "the generator is superheated");
         helper.succeed();
-    }
-
-    // -- boots --
-
-    @GameTest(template = "arena")
-    public static void staticBootsCapBoostedJumpsOnly(GameTestHelper helper) {
-        helper.assertValueEqual(StaticBoots.jumpSpeed(0.42, 0.42, 0.5), 0.42, "a plain jump");
-        helper.assertTrue(Math.abs(StaticBoots.jumpSpeed(0.62, 0.42, 0.5) - 0.62 * Math.sqrt(0.5)) < 1.0E-9,
-                "a boosted jump, halved in height");
-        helper.assertValueEqual(StaticBoots.jumpSpeed(0.5, 0.42, 0.5), 0.42, "a small boost, kept at a plain jump");
-        helper.succeed();
-    }
-
-    @GameTest(template = "arena", timeoutTicks = 40)
-    public static void staticBootsResistKnockbackAndStopTheBounce(GameTestHelper helper) {
-        BlockPos cloud = floor(helper, new BlockPos(5, 2, 5));
-        helper.setBlock(cloud, AetherBlocks.BLUE_AERCLOUD.get());
-        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "grounded"));
-        player.moveTo(helper.absoluteVec(Vec3.atBottomCenterOf(cloud)));
-        helper.getLevel().addNewPlayer(player);
-        BlockState blue = helper.getBlockState(cloud);
-        player.setDeltaMovement(0, -0.5, 0);
-        blue.entityInside(helper.getLevel(), helper.absolutePos(cloud), player);
-        helper.assertTrue(player.getDeltaMovement().y > 1, "a blue aercloud didn't bounce a bare-footed player");
-        AccessoriesCapability.get(player).attemptToEquipAccessory(new ItemStack(ElectricRegistries.STATIC_BOOTS.get()));
-        helper.succeedWhen(() -> {
-            helper.assertTrue(StaticBoots.wearing(player), "the boots aren't on");
-            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)
-                    - com.linc.alteredaether.config.AAServerConfig.STATIC_BOOTS_KNOCKBACK.get()) < 1.0E-6, "knockback resistance with the boots");
-            player.setDeltaMovement(0, -0.5, 0);
-            blue.entityInside(helper.getLevel(), helper.absolutePos(cloud), player);
-            helper.assertTrue(player.getDeltaMovement().y <= 0, "a blue aercloud bounced a player in Static Boots");
-            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
-        });
     }
 
     // -- helpers --

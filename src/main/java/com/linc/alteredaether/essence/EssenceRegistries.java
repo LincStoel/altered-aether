@@ -207,7 +207,7 @@ public final class EssenceRegistries {
 
     /** A block's item with what it does on its tooltip ({@code tooltip.altered_aether.<block>}). */
     public static class TooltipBlockItem extends BlockItem {
-        TooltipBlockItem(Block block, Properties properties) {
+        public TooltipBlockItem(Block block, Properties properties) {
             super(block, properties);
         }
 

@@ -39,10 +39,15 @@ final class AACreativeTab {
             }
         }
 
+        output.accept(AARegistries.ZANITE_CRYSTAL_GLASS_ITEM.get());
+        output.accept(AARegistries.ZANITE_CRYSTAL_GLASS_PANE_ITEM.get());
         output.accept(AARegistries.AMBROSIUM_CAMPFIRE_ITEM.get());
         output.accept(AARegistries.GLEAMBERRIES.get());
         ElectricRegistries.creativeTab(output);
         EssenceRegistries.creativeTab(output);
+        if (net.neoforged.fml.ModList.get().isLoaded(com.linc.alteredaether.compat.CreateCompat.MOD)) {
+            com.linc.alteredaether.compat.CreateSolar.creativeTab(output);
+        }
 
         if (GravititeRework.active()) {
             output.accept(AARegistries.RAW_GRAVITITE_BLOCK_ITEM.get());

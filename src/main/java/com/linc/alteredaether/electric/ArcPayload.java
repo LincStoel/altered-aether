@@ -55,8 +55,8 @@ public record ArcPayload(Vec3 from, Vec3 to) implements CustomPacketPayload {
                 RANGE + from.distanceTo(to) / 2, new ArcPayload(from, to));
     }
 
-    /** The sparks along the arc, as the server's per-spot particles drew them. */
-    static void draw(Level level, Vec3 from, Vec3 to) {
+    /** The sparks along the arc, as the server's per-spot particles drew them (Ponder draws its arcs with it too). */
+    public static void draw(Level level, Vec3 from, Vec3 to) {
         RandomSource random = level.random;
         int steps = Math.max(6, (int) Math.ceil(from.distanceTo(to) * STEPS_PER_BLOCK));
         Vec3 step = to.subtract(from).scale(1.0 / steps);

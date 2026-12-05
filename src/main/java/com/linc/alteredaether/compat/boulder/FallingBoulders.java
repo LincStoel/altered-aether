@@ -40,6 +40,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -98,6 +99,8 @@ public final class FallingBoulders {
     public static final String NAME = AlteredAether.MOD_ID + ":boulder";
     /** Sub-levels that are ours, in every level; read from Sable's physics thread, so concurrent. */
     private static final Set<UUID> ACTIVE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Boulders with a block in water, found in the level tick and read on the physics thread to drag them. */
+    private static final Set<UUID> WET = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Containers an observer is already on. */
     private static final Set<SubLevelContainer> OBSERVED = Collections.newSetFromMap(new WeakHashMap<>());
     /** Entities a boulder has already hurt, so a body resting on one doesn't hurt it every tick. */
@@ -105,6 +108,10 @@ public final class FallingBoulders {
 
     /** The fastest a boulder may fall, in blocks per second. */
     private static final double MAX_SPEED = 45;
+    /** The speed water slows a boulder to, so it sinks to the bottom rather than striking it. */
+    private static final double WATER_SPEED = 6;
+    /** How much of its speed over {@link #WATER_SPEED} a boulder in water keeps each physics step. */
+    private static final double WATER_DRAG = 0.8;
     /** Below this speed, and {@link #STILL_SPIN}, for {@link #STILL_TICKS} in a row, a boulder that has moved is at rest. */
     private static final double STILL_SPEED = 0.08;
     private static final double STILL_SPIN = 0.2;
@@ -173,6 +180,7 @@ public final class FallingBoulders {
         for (UUID id : new ArrayList<>(records.entries().keySet())) {
             release(records, id);
         }
+        records.clearStruck();
     }
 
     /** How many boulders this level is keeping track of. */
@@ -186,6 +194,11 @@ public final class FallingBoulders {
     }
 
     // ----------------------------------------------------------------------------------------------------- spawning
+
+    /** The height a boulder starts falling from: twenty-four blocks under the top of the world. */
+    public static int dropY(ServerLevel level) {
+        return level.getMaxBuildHeight() - 24;
+    }
 
     /**
      * Builds a boulder in open air with its lowest middle near {@code origin} and lets it go. The blocks form only
@@ -302,6 +315,11 @@ public final class FallingBoulders {
             }
             if (speed > HARMLESS_SPEED) {
                 hurt(level, sub, speed);
+            }
+            if (speed > WATER_SPEED) {
+                wet(level, sub, id, speed);
+            } else {
+                WET.remove(id);
             }
             if (speed > 12) {
                 Vector3d at = sub.logicalPose().position();
@@ -434,9 +452,12 @@ public final class FallingBoulders {
         return cells.size() >= 4;
     }
 
-    /** Whether a settling block may go where {@code there} is; a boulder at rest in a cloud displaces it. */
+    /**
+     * Whether a settling block may go where {@code there} is. A boulder at rest in a cloud displaces it, and one that
+     * has sunk to the bottom of a lake displaces the water around it.
+     */
     private static boolean fits(ServerLevel level, BlockPos pos, BlockState there, boolean sunk) {
-        return there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty() || AercloudPhasing.passes(there)
+        return there.isAir() || there.canBeReplaced() || AercloudPhasing.passes(there)
                 || sunk && (embeddable(there) || breakable(level, pos, there));
     }
 
@@ -444,6 +465,28 @@ public final class FallingBoulders {
         records.remove(id);
         ACTIVE.remove(id);
         HURT.remove(id);
+        WET.remove(id);
+    }
+
+    /**
+     * Notes whether a boulder going faster than water lets it is in water, for the physics step to drag; and splashes
+     * as it goes in.
+     */
+    private static void wet(ServerLevel level, ServerSubLevel sub, UUID id, double speed) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (Vec3 centre : worldCentres(level, sub)) {
+            if (level.getFluidState(cursor.set(centre.x, centre.y, centre.z)).is(FluidTags.WATER)) {
+                if (WET.add(id)) {
+                    Vec3 at = Vec3.atCenterOf(cursor);
+                    level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 1, at.z, 80, 1.5, 0.5, 1.5, 0.3);
+                    level.sendParticles(ParticleTypes.BUBBLE, at.x, at.y, at.z, 40, 1.5, 1.0, 1.5, 0.1);
+                    level.playSound(null, cursor, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 2.0f,
+                            0.6f + (float) (Math.min(speed, MAX_SPEED) / MAX_SPEED) * 0.3f);
+                }
+                return;
+            }
+        }
+        WET.remove(id);
     }
 
     /** Keeps {@link #ACTIVE} and the records right when Sable takes a boulder away for good. */
@@ -483,7 +526,11 @@ public final class FallingBoulders {
             Vector3d velocity = handle.getLinearVelocity(new Vector3d());
             double speed = velocity.length();
             peakSpeed = Math.max(peakSpeed, speed);
-            if (speed > MAX_SPEED) {
+            if (WET.contains(sub.getUniqueId()) && speed > WATER_SPEED) {
+                // water slows it toward a sinking pace, a little each step, rather than stopping it dead
+                double kept = Math.max(WATER_SPEED / speed, WATER_DRAG);
+                handle.addLinearAndAngularVelocity(velocity.mul(kept - 1), new Vector3d());
+            } else if (speed > MAX_SPEED) {
                 handle.addLinearAndAngularVelocity(velocity.mul(MAX_SPEED / speed - 1), new Vector3d());
             }
         }
@@ -574,7 +621,7 @@ public final class FallingBoulders {
     /**
      * Turns a boulder that has come to rest back into blocks. Its rotation is snapped to the nearest right-angle
      * orientation (the one whose axes lie closest to where the body's actually point) and its position to the grid,
-     * all relative to its first block, so the blocks keep their spacing. Blocks go only into air and replaceable
+     * all relative to its first block, so the blocks keep their spacing. Blocks go only into air, water and replaceable
      * blocks; the whole shape is lifted a little if it would sit in the ground, and a block that still doesn't fit is
      * dropped as an item.
      */
@@ -614,6 +661,8 @@ public final class FallingBoulders {
 
         BlockPos middle = BlockPos.containing(bounds(worldCentres(level, sub)).getCenter());
         boolean allowed = BoulderProtection.allowed(level, middle);
+        BoulderRecords.Entry record = BoulderRecords.get(level).entries().get(sub.getUniqueId());
+        boolean natural = record != null && record.natural;
 
         for (BlockPos local : locals) {
             level.setBlock(local, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -626,6 +675,11 @@ public final class FallingBoulders {
                     + "claim) and was removed", middle);
             dust(level, middle, Blocks.STONE.defaultBlockState(), 40);
             return;
+        }
+        // only a natural one that turns back into blocks marks its chunk: not one lost to the void or a claim, nor one
+        // made by a command
+        if (natural) {
+            BoulderRecords.get(level).strike(net.minecraft.world.level.ChunkPos.asLong(middle));
         }
         pushOut(level, placed.keySet());
         for (Map.Entry<BlockPos, BlockState> entry : placed.entrySet()) {

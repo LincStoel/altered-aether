@@ -1,0 +1,149 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            2.0,
+            14.0,
+            14.0
+          ]
+        },
+        "east": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            15.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            15.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            15.0,
+            14.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            2.0,
+            14.0,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            15.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "to": [
+        14.0,
+        1.0,
+        14.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#base",
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ]
+        },
+        "north": {
+          "texture": "#base",
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ]
+        },
+        "south": {
+          "texture": "#base",
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ]
+        },
+        "up": {
+          "texture": "#base",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#base",
+          "uv": [
+            6.0,
+            14.0,
+            10.0,
+            15.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        1.0,
+        6.0
+      ],
+      "to": [
+        10.0,
+        2.0,
+        10.0
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "base": "altered_aether:block/zanite_lens_base",
+    "frame": "altered_aether:block/zanite_lens_frame",
+    "lens": "altered_aether:block/zanite_crystal_glass",
+    "particle": "altered_aether:block/zanite_lens_base",
+    "pivot": "aether:block/construction/enchanted_gravitite"
+  }
+}

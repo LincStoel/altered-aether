@@ -35,10 +35,17 @@ public final class AAServerConfig {
     public static final ModConfigSpec SPEC;
 
     public static final IntValue GOLEM_MAX_NETWORK;
-    public static final DoubleValue STATIC_BOOTS_FALL;
-    public static final DoubleValue STATIC_BOOTS_JUMP;
-    public static final DoubleValue STATIC_BOOTS_KNOCKBACK;
     public static final IntValue DOWSING_RANGE;
+    public static final IntValue SOLAR_LENSES_PER_HEAT;
+    public static final IntValue SOLAR_HEAT_PER_BLOCK;
+    public static final IntValue SOLAR_MAX_HEAT;
+    public static final IntValue SOLAR_STEAM_PER_HEAT;
+    public static final IntValue SOLAR_MAX_RADIUS;
+    public static final DoubleValue SOLAR_RADIUS_PER_HEIGHT;
+    public static final DoubleValue SOLAR_FULL_SUN_ANGLE;
+    public static final DoubleValue SOLAR_RAIN_FACTOR;
+    public static final DoubleValue SOLAR_THUNDER_FACTOR;
+    public static final IntValue SOLAR_RAYCASTS_PER_TICK;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -48,18 +55,38 @@ public final class AAServerConfig {
                 .defineInRange("max_network_golems", 6, 1, 16);
         b.pop();
 
-        b.comment("The Static Boots.").push("electricity");
-        STATIC_BOOTS_FALL = b.comment("How much faster a wearer of Static Boots sinks through the air, gliders included.")
-                .defineInRange("static_boots_fall", 1.25, 1.0, 10.0);
-        STATIC_BOOTS_JUMP = b.comment("Share of a boosted jump's height Static Boots allow; never below a plain jump.")
-                .defineInRange("static_boots_jump", 0.5, 0.0, 1.0);
-        STATIC_BOOTS_KNOCKBACK = b.comment("Knockback resistance Static Boots give.")
-                .defineInRange("static_boots_knockback", 0.5, 0.0, 1.0);
-        b.pop();
-
         b.comment("Essence sources.").push("essence");
         DOWSING_RANGE = b.comment("Blocks a Dowsing Rod reaches for an Essence Channel or Wellspring.")
                 .defineInRange("dowsing_range", 256, 16, 4_096);
+        b.pop();
+
+        b.comment("The solar thermal plant (with Create): zanite lenses aim sunlight at a solar receiver, which boils",
+                        "water into steam; a Create boiler piped the steam takes it as heat and water. t is a game tick.")
+                .push("solar");
+        SOLAR_LENSES_PER_HEAT = b.comment("Zanite lenses a solar receiver needs for one heat level (a full boiler is 18).")
+                .defineInRange("lenses_per_heat", 16, 1, 10_000);
+        SOLAR_HEAT_PER_BLOCK = b.comment("Most heat each block of a solar receiver can carry.")
+                .defineInRange("heat_per_block", 6, 1, 1_000);
+        SOLAR_MAX_HEAT = b.comment("Most heat one solar receiver can make, however many lenses and blocks it has",
+                        "(18 is a full Create boiler).")
+                .defineInRange("max_heat", 18, 1, 10_000);
+        SOLAR_STEAM_PER_HEAT = b.comment("Steam (mB per tick) one heat level makes at the receiver and takes in a boiler;",
+                        "the receiver boils the same amount of water, and the boiler counts the steam as water.")
+                .defineInRange("steam_per_heat", 10, 1, 1_000);
+        SOLAR_MAX_RADIUS = b.comment("Farthest a counting lens may stand from the receiver, in blocks across.")
+                .defineInRange("max_radius", 48, 1, 256);
+        SOLAR_RADIUS_PER_HEIGHT = b.comment("A lens may stand this many times the receiver's height above the lens",
+                        "field away from it (up to max_radius).")
+                .defineInRange("radius_per_height", 2.0, 0.1, 100.0);
+        SOLAR_FULL_SUN_ANGLE = b.comment("Sun height, in degrees above the horizon, at which the plant reaches full",
+                        "output; it rises evenly from nothing at sunrise. The Aether's eternal day is always full sun.")
+                .defineInRange("full_sun_angle", 30.0, 0.0, 90.0);
+        SOLAR_RAIN_FACTOR = b.comment("Share of output left in rain. Weather never dims the plant in the Aether.")
+                .defineInRange("rain_factor", 0.5, 0.0, 1.0);
+        SOLAR_THUNDER_FACTOR = b.comment("Share of output left in a thunderstorm, outside the Aether.")
+                .defineInRange("thunder_factor", 0.25, 0.0, 1.0);
+        SOLAR_RAYCASTS_PER_TICK = b.comment("Lenses each receiver checks for sky and sight line per tick.")
+                .defineInRange("raycasts_per_tick", 16, 1, 10_000);
         b.pop();
         SPEC = b.build();
     }
@@ -86,9 +113,6 @@ public final class AAServerConfig {
             return;
         }
         boolean moved = carry(AACommonConfig.LEGACY_GOLEM_MAX_NETWORK, GOLEM_MAX_NETWORK)
-                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_FALL, STATIC_BOOTS_FALL)
-                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_JUMP, STATIC_BOOTS_JUMP)
-                | carry(AACommonConfig.LEGACY_STATIC_BOOTS_KNOCKBACK, STATIC_BOOTS_KNOCKBACK)
                 | carry(AACommonConfig.LEGACY_DOWSING_RANGE, DOWSING_RANGE);
         if (moved) {
             SPEC.save();

@@ -22,10 +22,6 @@ import com.linc.alteredaether.electric.AetherJarBlockEntity;
 import com.linc.alteredaether.electric.ElectricRegistries;
 import com.linc.alteredaether.electric.SquallGeneratorCore;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
-import com.simibubi.create.content.kinetics.motor.KineticScrollValueBehaviour;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,17 +43,15 @@ import java.util.List;
  * Franklin's electric wheel. Two lightning rods stand level with it, two blocks out to either side in the plane of its
  * disc (either way for an upright wheel, across its axle for one on its side), each on top of an Aether Jar: the jar
  * may be on any side of its rod and turned any way, so long as the rod's foot sits on the jar's top. The blocks between
- * the rods and the wheel are air; nothing else round it matters. Set up so, the jars' charge spins it, as a Create Crafts & Additions electric motor would be spun: its speed
- * is set like a motor's, 1 to 256 RPM either way; it gives {@code wheel_stress_per_rpm} stress units per RPM; and it
- * draws {@code wheel_fe_at_max_rpm} FE a tick at 256 RPM, less in step with its speed but never under
- * {@code wheel_min_consumption}, half from each jar. Out of charge in either jar, or given a redstone signal, it stops.
+ * the rods and the wheel are air; nothing else round it matters. Set up so, the jars' charge spins it at a fixed
+ * {@value #RPM} RPM, giving {@code wheel_stress} stress units in all and drawing {@code wheel_fe_per_tick} FE a tick,
+ * half from each jar. Out of charge in either jar, or given a redstone signal, it stops.
  */
 public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
     private static final int RECHECK = 20;
-    private static final int DEFAULT_RPM = 8;
-    public static final int MAX_RPM = 256;
+    /** The one speed it turns at. */
+    public static final int RPM = 12;
 
-    private ScrollValueBehaviour speed;
     private boolean running;
     /** Why it isn't turning, for goggles and Jade: none, no frame, or a dry jar. */
     private Stop stop = Stop.FRAME;
@@ -74,17 +68,6 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        super.addBehaviours(behaviours);
-        speed = new KineticScrollValueBehaviour(Component.translatable("block." + AlteredAether.MOD_ID + ".aerogel_wheel"),
-                this, new SideValueBox());
-        speed.between(-MAX_RPM, MAX_RPM);
-        speed.value = DEFAULT_RPM;
-        speed.withCallback(rpm -> updateGeneratedRotation());
-        behaviours.add(speed);
-    }
-
-    @Override
     public void initialize() {
         super.initialize();
         if (!hasSource() || getGeneratedSpeed() > getTheoreticalSpeed()) {
@@ -94,7 +77,7 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override
     public float getGeneratedSpeed() {
-        return running && speed != null ? speed.getValue() : 0;
+        return running ? RPM : 0;
     }
 
     public boolean running() {
@@ -105,14 +88,14 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
         return stop;
     }
 
-    /** FE a tick the wheel draws at {@code rpm}, both jars together; 0 when it isn't set to turn. */
-    public static int drain(int rpm) {
-        int speed = Math.abs(rpm);
-        if (speed == 0) {
-            return 0;
-        }
-        int cost = Mth.ceil(AACommonConfig.WHEEL_FE_AT_MAX_RPM.get() * speed / (double) MAX_RPM);
-        return Math.max(cost, AACommonConfig.WHEEL_MIN_CONSUMPTION.get());
+    /** FE a tick a turning wheel draws, both jars together. */
+    public static int drain() {
+        return AACommonConfig.WHEEL_FE_PER_TICK.get();
+    }
+
+    /** Stress capacity per RPM, as Create counts it: the configured total spread over {@value #RPM} RPM. */
+    public static float capacityPerRpm() {
+        return AACommonConfig.WHEEL_STRESS.get() / (float) RPM;
     }
 
     @Override
@@ -152,10 +135,7 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
 
     /** Draws a tick's charge, half from each jar, if both have it. */
     private boolean pay(Direction.Axis axis) {
-        int cost = drain(speed.getValue());
-        if (cost == 0) {
-            return false;
-        }
+        int cost = drain();
         AetherJarBlockEntity first = jar(axis, 1), second = jar(axis, -1);
         if (first == null || second == null) {
             return false;
@@ -201,7 +181,7 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         boolean added = super.addToGoggleTooltip(tooltip, sneaking);
         String key = switch (stop) {
-            case FRAME -> "wheel.incomplete";
+            case FRAME -> "wheel.unpowered";
             case DRAINED -> "wheel.drained";
             default -> null;
         };
@@ -225,23 +205,5 @@ public class AerogelWheelBlockEntity extends GeneratingKineticBlockEntity {
         running = tag.getBoolean("Running");
         stop = Stop.values()[Mth.clamp(tag.getInt("Stop"), 0, Stop.values().length - 1)];
         super.read(tag, registries, clientPacket);
-    }
-
-    /**
-     * The speed panel: on an upright wheel, on any side above the disc; on a wheel on its side, on either face of the
-     * disc, above the hub.
-     */
-    private static final class SideValueBox extends ValueBoxTransform.Sided {
-        @Override
-        protected Vec3 getSouthLocation() {
-            return new Vec3(0.5, 13 / 16.0, 15.5 / 16);
-        }
-
-        @Override
-        protected boolean isSideActive(BlockState state, Direction direction) {
-            Direction.Axis axle = state.hasProperty(AerogelWheelBlock.AXIS) ? state.getValue(AerogelWheelBlock.AXIS)
-                    : Direction.Axis.Y;
-            return axle == Direction.Axis.Y ? direction.getAxis().isHorizontal() : direction.getAxis() == axle;
-        }
     }
 }

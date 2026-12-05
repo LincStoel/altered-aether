@@ -1,0 +1,353 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            6.0,
+            15.0,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#frame",
+          "uv": [
+            6.0,
+            13.0,
+            10.0,
+            14.0
+          ]
+        },
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            13.0,
+            15.0,
+            14.0
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            13.0,
+            15.0,
+            14.0
+          ]
+        },
+        "up": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            6.0,
+            15.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#frame",
+          "uv": [
+            6.0,
+            13.0,
+            10.0,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        1.0,
+        2.0,
+        6.0
+      ],
+      "to": [
+        15.0,
+        3.0,
+        10.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            6.0,
+            3.0,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#frame",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            6.0,
+            3.0,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            6.0,
+            3.0,
+            13.0
+          ]
+        },
+        "up": {
+          "texture": "#frame",
+          "uv": [
+            1.0,
+            6.0,
+            3.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#frame",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "to": [
+        3.0,
+        10.0,
+        10.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#frame",
+          "uv": [
+            13.0,
+            6.0,
+            15.0,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#frame",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            13.0,
+            6.0,
+            15.0,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            13.0,
+            6.0,
+            15.0,
+            13.0
+          ]
+        },
+        "up": {
+          "texture": "#frame",
+          "uv": [
+            13.0,
+            6.0,
+            15.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#frame",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        13.0,
+        3.0,
+        6.0
+      ],
+      "to": [
+        15.0,
+        10.0,
+        10.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#pivot",
+          "uv": [
+            0.5,
+            7.0,
+            1.0,
+            9.0
+          ]
+        },
+        "east": {
+          "texture": "#pivot",
+          "uv": [
+            7.0,
+            7.0,
+            9.0,
+            9.0
+          ]
+        },
+        "north": {
+          "texture": "#pivot",
+          "uv": [
+            0.5,
+            7.0,
+            1.0,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#pivot",
+          "uv": [
+            0.5,
+            7.0,
+            1.0,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#pivot",
+          "uv": [
+            0.5,
+            7.0,
+            1.0,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#pivot",
+          "uv": [
+            7.0,
+            7.0,
+            9.0,
+            9.0
+          ]
+        }
+      },
+      "from": [
+        0.5,
+        7.0,
+        7.0
+      ],
+      "to": [
+        1.0,
+        9.0,
+        9.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#pivot",
+          "uv": [
+            15.0,
+            7.0,
+            15.5,
+            9.0
+          ]
+        },
+        "east": {
+          "texture": "#pivot",
+          "uv": [
+            7.0,
+            7.0,
+            9.0,
+            9.0
+          ]
+        },
+        "north": {
+          "texture": "#pivot",
+          "uv": [
+            15.0,
+            7.0,
+            15.5,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#pivot",
+          "uv": [
+            15.0,
+            7.0,
+            15.5,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#pivot",
+          "uv": [
+            15.0,
+            7.0,
+            15.5,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#pivot",
+          "uv": [
+            7.0,
+            7.0,
+            9.0,
+            9.0
+          ]
+        }
+      },
+      "from": [
+        15.0,
+        7.0,
+        7.0
+      ],
+      "to": [
+        15.5,
+        9.0,
+        9.0
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "base": "altered_aether:block/zanite_lens_base",
+    "frame": "altered_aether:block/zanite_lens_frame",
+    "lens": "altered_aether:block/zanite_crystal_glass",
+    "particle": "altered_aether:block/zanite_lens_base",
+    "pivot": "aether:block/construction/enchanted_gravitite"
+  }
+}
