@@ -151,10 +151,11 @@ public final class JarPonder implements PonderPlugin {
         scene.idle(110);
 
         // a zombie walks up from the south onto the copper, and is thrown back off it
-        Vec3 start = new Vec3(3.5, 1, 6.3), onto = new Vec3(3.5, 1, 3.55), back = new Vec3(3.5, 1, 4.9);
+        Vec3 start = new Vec3(3.5, 1, 5.8), onto = new Vec3(3.5, 1, 2.5), back = new Vec3(3.5, 1, 4.6);
         ElementLink<EntityElement> zombie = zombie(scene, start, NORTH, false);
         scene.idle(10);
-        walk(scene, zombie, onto, 40);
+        walk(scene, zombie, onto, 50);
+        scene.idle(6);
         shock(scene, zombie, onto, back);
         line(scene, text, 2, onto.add(0, 1.4, 0), 80);
         scene.idle(90);
