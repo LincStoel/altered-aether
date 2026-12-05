@@ -166,9 +166,9 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
     private static final int SURVEY_REST = 100;
 
     /**
-     * Starts a survey: the field's height is the lens nearest the receiver's height, its radius the receiver's height
-     * above it times {@code radius_per_height} (at most {@code max_radius}), and the lenses to check are those this
-     * receiver is nearest of all, at that height, inside that radius.
+     * Starts a survey: the field's height is that of the lens nearest the receiver among those under open sky and below
+     * its top, its radius the receiver's height above it times {@code radius_per_height} (at most {@code max_radius}),
+     * and the lenses to check are those this receiver is nearest of all, at that height, inside that radius.
      */
     private void startSurvey(ServerLevel server) {
         SolarIndex index = SolarIndex.of(server);
@@ -184,19 +184,23 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         counting.clear();
         long nearest = 0;
         double nearestDistance = Double.MAX_VALUE;
+        int top = topY();
         for (long packed : mine) {
+            if (BlockPos.getY(packed) >= top || !openLens(server, packed)) {
+                continue;
+            }
             double distance = SolarIndex.horizontal(packed, centre[0], centre[1]);
             if (distance < nearestDistance || distance == nearestDistance && BlockPos.getY(packed) > BlockPos.getY(nearest)) {
                 nearest = packed;
                 nearestDistance = distance;
             }
         }
-        if (mine.isEmpty()) {
+        if (nearestDistance == Double.MAX_VALUE) {
             fieldY = NO_FIELD;
             radius = 0;
         } else {
             fieldY = BlockPos.getY(nearest);
-            int height = topY() - fieldY;
+            int height = top - fieldY;
             radius = height <= 0 ? 0 : Math.min(cap,
                     (int) Math.floor(height * AAServerConfig.get(AAServerConfig.SOLAR_RADIUS_PER_HEIGHT)));
             double reach = (double) radius * radius;
@@ -264,19 +268,26 @@ public class SolarReceiverBlockEntity extends BlockEntity implements IHaveGoggle
         return server.isLoaded(pos) ? server.getBlockEntity(pos) : null;
     }
 
+    /** Whether the lens at {@code packed} is loaded, still there, and has open sky over it. */
+    private static boolean openLens(ServerLevel server, long packed) {
+        BlockPos pos = BlockPos.of(packed);
+        return server.isLoaded(pos) && ZaniteLensBlock.isLens(server.getBlockState(pos))
+                && ZaniteLensBlock.underOpenSky(server, pos);
+    }
+
     /** Whether the lens at {@code packed} is still there, with open sky over it and a clear line to the receiver. */
     private boolean sees(ServerLevel server, long packed) {
         BlockPos pos = BlockPos.of(packed);
-        if (!server.isLoaded(pos) || !ZaniteLensBlock.isLens(server.getBlockState(pos))) {
-            return false;
-        }
-        if (!ZaniteLensBlock.underOpenSky(server, pos)) {
+        if (!openLens(server, packed)) {
             return false;
         }
         Vec3 from = Vec3.atCenterOf(pos);
         Boolean blocked = BlockGetter.traverseBlocks(from, target(), server, (world, at) -> {
             if (at.equals(pos)) {
                 return null;
+            }
+            if (!server.isLoaded(at)) {
+                return Boolean.TRUE; // an unloaded chunk between them counts as blocked, rather than loading it
             }
             BlockState state = world.getBlockState(at);
             if (state.isAir() || ZaniteLensBlock.isLens(state) || SolarReceiverBlock.isReceiver(state)

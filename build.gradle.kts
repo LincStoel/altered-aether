@@ -94,7 +94,7 @@ neoForge {
                     || ponderTour != null || sceneTour != null) {
                 programArguments.addAll("--quickPlaySingleplayer", "tour")
             }
-            // -PaaJoinCheck=fall,jump,knockback,range (with -PaaJoin) waits for those server config values to reach the
+            // -PaaJoinCheck=<dowsing range> (with -PaaJoin) waits for that server config value to reach the
             // client without rejoining, logs PASS or FAIL and quits (debug/JoinCheck; tools/server-config-check.sh).
             systemProperty("altered_aether.join_check", (findProperty("aaJoinCheck") as String?) ?: "")
             // -PaaJoin=host:port joins that server on start, to check a dedicated server end to end.

@@ -339,7 +339,10 @@ final class CreateSolarCheck {
         helper.succeedWhen(() -> helper.assertValueEqual(receiver(helper, tower).lenses(), 2, "lenses counted"));
     }
 
-    /** The lens nearest the receiver sets the field's height; lenses at another height don't count. */
+    /**
+     * The lens nearest the receiver sets the field's height; lenses at another height don't count. Nearer lenses that
+     * could never count, one under a roof and one level with the receiver's top, don't set it.
+     */
     static void fieldHeight(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
@@ -349,6 +352,11 @@ final class CreateSolarCheck {
         lens(helper, tower.offset(5, 1, 0));
         helper.setBlock(tower.offset(5, 0, 0), Blocks.STONE);
         lens(helper, tower.offset(4, 0, 4));
+        helper.setBlock(tower.offset(1, 2, 1), Blocks.STONE);
+        lens(helper, tower.offset(1, 3, 1));
+        helper.setBlock(tower.offset(1, 5, 1), Blocks.STONE);
+        helper.setBlock(tower.offset(-1, 10, 0), Blocks.STONE);
+        lens(helper, tower.offset(-1, 11, 0));
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, tower);
             helper.assertValueEqual(master.fieldY(), helper.absolutePos(tower).getY() + 1, "the field's height");
@@ -357,13 +365,14 @@ final class CreateSolarCheck {
         });
     }
 
-    /** Eight lenses (1 heat) and water piped in: the receiver fills with steam. */
+    /** Sixteen lenses (1 heat at the default lenses_per_heat) and water piped in: the receiver fills with steam. */
     static void boils(GameTestHelper helper) {
         noon(helper);
         BlockPos tower = new BlockPos(24, 2, 24);
         column(helper, tower, 1, 7);
         for (int i = 0; i < 8; i++) {
             lens(helper, tower.offset(2 + i, 0, 3));
+            lens(helper, tower.offset(2 + i, 0, -3));
         }
         // piped in at 25 mB a tick, more than it boils: it makes steam as fast as the sun allows
         int[] piped = new int[1];
@@ -373,7 +382,7 @@ final class CreateSolarCheck {
         }
         helper.succeedWhen(() -> {
             SolarReceiverBlockEntity master = receiver(helper, tower);
-            helper.assertValueEqual(master.lenses(), 8, "lenses counted");
+            helper.assertValueEqual(master.lenses(), 16, "lenses counted");
             helper.assertTrue(Math.abs(master.maxHeat() - 1.0F) < 0.001F, "heat at full sun");
             helper.assertTrue(master.steamTank().getFluidAmount() >= 200, "steam made");
             helper.assertTrue(master.steamTank().getFluid().is(SteamFluidType.STEAM), "it is steam");

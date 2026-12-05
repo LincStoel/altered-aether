@@ -131,11 +131,27 @@ public final class SolarReceiverMultiblock {
             }
         }
 
-        // share the pooled fluid out by size
+        // share the pooled fluid out by size; the first takes what rounding leaves over
         int blocks = masters.stream().mapToInt(SolarReceiverBlockEntity::blocks).sum();
-        for (SolarReceiverBlockEntity master : masters) {
-            int waterShare = blocks == 0 ? 0 : (int) ((long) water * master.blocks() / blocks);
-            int steamShare = blocks == 0 ? 0 : (int) ((long) steam * master.blocks() / blocks);
+        int waterLeft = water;
+        int steamLeft = steam;
+        int[] waterShares = new int[masters.size()];
+        int[] steamShares = new int[masters.size()];
+        for (int i = 0; i < masters.size(); i++) {
+            int size = masters.get(i).blocks();
+            waterShares[i] = blocks == 0 ? 0 : (int) ((long) water * size / blocks);
+            steamShares[i] = blocks == 0 ? 0 : (int) ((long) steam * size / blocks);
+            waterLeft -= waterShares[i];
+            steamLeft -= steamShares[i];
+        }
+        if (blocks > 0) {
+            waterShares[0] += waterLeft;
+            steamShares[0] += steamLeft;
+        }
+        for (int i = 0; i < masters.size(); i++) {
+            SolarReceiverBlockEntity master = masters.get(i);
+            int waterShare = waterShares[i];
+            int steamShare = steamShares[i];
             master.waterTank().setFluid(FluidStack.EMPTY);
             master.steamTank().setFluid(FluidStack.EMPTY);
             if (waterShare > 0) {

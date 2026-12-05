@@ -18,6 +18,7 @@ import com.linc.alteredaether.compat.create.solar.SteamBoiler;
 import com.linc.alteredaether.compat.create.solar.SteamFluidType;
 import com.simibubi.create.content.fluids.tank.BoilerData;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.objectweb.asm.Opcodes;
@@ -92,6 +93,29 @@ public final class CreateBoilerSteamMixins {
                 passiveHeat = false;
             }
         }
+
+        /** The steam rate is saved with the boiler, so a reloaded boiler doesn't start from nine empty samples. */
+        @Inject(method = "write", at = @At("RETURN"))
+        private void altered_aether$writeSteam(CallbackInfoReturnable<CompoundTag> cir) {
+            float sum = 0;
+            for (float sample : altered_aether$steamOverTime) {
+                sum += sample;
+            }
+            if (sum > 0) {
+                cir.getReturnValue().putFloat(STEAM_KEY, sum / altered_aether$steamOverTime.length);
+            }
+        }
+
+        /** As Create refills its water samples on load, every steam sample takes the saved rate. */
+        @Inject(method = "read", at = @At("TAIL"))
+        private void altered_aether$readSteam(CompoundTag tag, int boilerSize, CallbackInfo ci) {
+            float rate = tag.getFloat(STEAM_KEY);
+            java.util.Arrays.fill(altered_aether$steamOverTime, rate);
+            altered_aether$steamHeat = SteamBoiler.heatFor(rate);
+        }
+
+        @Unique
+        private static final String STEAM_KEY = "AlteredAetherSteam";
 
         /** A boiler taken apart forgets its steam with its water. */
         @Inject(method = "clear", at = @At("TAIL"))

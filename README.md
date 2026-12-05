@@ -167,12 +167,12 @@ Energy under another name: other mods' cables and machines connect to these bloc
   blocks across and as tall as you like. Pipe water into its top or bottom and take steam out of its top or bottom;
   its sides take no pipes. It glows brighter the more heat it gets.
 - **Zanite Lenses** stand around it and turn to reflect the sun onto it. Every lens in a field stands at the same
-  height, set by the lens nearest the receiver, and counts out to twice the height of the receiver's top above the
+  height, set by the lens nearest the receiver that has open sky and stands below its top, and counts out to twice the height of the receiver's top above the
   field, up to 48 blocks. Each needs open sky and a clear line to the receiver (glass is fine), and belongs to the
-  receiver nearest it. Lenses in unloaded chunks don't count.
+  receiver nearest it. Lenses in unloaded chunks, or with an unloaded chunk between them and the receiver, don't count.
 - Every 16 lenses make one heat level (288 for heat 18, a full boiler), as 10 mB of steam a tick per heat level. There's no limit on lenses, but
   each receiver block carries only 6 heat, and a receiver makes 18 at most. Output rises from dawn to full sun at 30 degrees up and stops at night. Rain
-  halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full.
+  halves it and thunder quarters it, except in the Aether, where the eternal day keeps it at full. There's no sun to focus in the End or the Nether.
 - **Steam runs boilers.** Pipe steam straight into a Create boiler: each 10 mB a tick gives one heat level and the
   water for it, so it needs no burner and no water line. While steam heats it, the heaters under it don't count. It
   takes any mod's steam.

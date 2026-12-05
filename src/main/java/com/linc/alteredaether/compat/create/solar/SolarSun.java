@@ -32,15 +32,19 @@ public final class SolarSun {
     /**
      * The share of full output, 0 to 1. Nothing with the sun below the horizon, rising evenly to full at
      * {@code full_sun_angle} degrees up, as at dawn and dusk. The Aether's eternal day (until the Sun Spirit falls) is
-     * always full sun, and weather never dims it there; elsewhere rain and thunder cut it.
+     * always full sun, and weather never dims it there; elsewhere rain and thunder cut it. A dimension with no sky (the
+     * End, the Nether) has no sun to focus: nothing at all.
      */
     public static float factor(Level level) {
+        if (!level.dimensionType().hasSkyLight()) {
+            return 0.0F;
+        }
         boolean aether = level.dimension().equals(AetherDimensions.AETHER_LEVEL);
         if (aether && eternalDay(level)) {
             return 1.0F;
         }
         float sun = ramp(elevation(level.getSunAngle(1.0F)), (float) AAServerConfig.get(AAServerConfig.SOLAR_FULL_SUN_ANGLE));
-        if (!aether && level.dimensionType().hasSkyLight()) {
+        if (!aether) {
             if (level.isThundering()) {
                 sun *= (float) AAServerConfig.get(AAServerConfig.SOLAR_THUNDER_FACTOR);
             } else if (level.isRaining()) {
