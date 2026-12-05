@@ -77,12 +77,21 @@ neoForge {
             systemProperty("altered_aether.ponder_tour", ponderTour ?: "")
             systemProperty("altered_aether.ponder_items", findProperty("aaPonderItems") as String? ?: "essence_capstone,essence_plinth")
             systemProperty("altered_aether.ponder_shots", findProperty("aaPonderShots") as String? ?: "24")
+            // -PaaSceneTour=<label> quick-plays it too and shoots chosen Ponder scenes of one item closely (debug/SceneTour,
+            // Create): -PaaSceneTourItem=<id> (default aether_jar), -PaaSceneTourScenes=<0,1,..>, -PaaSceneTourEvery=<ticks>
+            // between shots (default 20), -PaaSceneTourTicks=<ticks> a scene (default 1000).
+            val sceneTour = findProperty("aaSceneTour") as String?
+            systemProperty("altered_aether.scene_tour", sceneTour ?: "")
+            systemProperty("altered_aether.scene_tour_item", findProperty("aaSceneTourItem") as String? ?: "aether_jar")
+            systemProperty("altered_aether.scene_tour_scenes", findProperty("aaSceneTourScenes") as String? ?: "0")
+            systemProperty("altered_aether.scene_tour_every", findProperty("aaSceneTourEvery") as String? ?: "20")
+            systemProperty("altered_aether.scene_tour_ticks", findProperty("aaSceneTourTicks") as String? ?: "1000")
             // -PaaTabCheck=<label> quick-plays it too and logs and shoots where gleamberries sit in the vanilla tabs (debug/TabCheck).
             val tabCheck = findProperty("aaTabCheck") as String?
             systemProperty("altered_aether.tab_check", tabCheck ?: "")
             if (tour != null || jeiShot != null || golemTour != null || gravititeTour != null || cloudTour != null
                     || electricTour != null || essenceTour != null || tabCheck != null || solarTour != null
-                    || ponderTour != null) {
+                    || ponderTour != null || sceneTour != null) {
                 programArguments.addAll("--quickPlaySingleplayer", "tour")
             }
             // -PaaJoinCheck=fall,jump,knockback,range (with -PaaJoin) waits for those server config values to reach the

@@ -42,6 +42,7 @@ public final class CreateElectricClient {
     private static void setup(FMLClientSetupEvent event) {
         PonderIndex.addPlugin(new WheelPonder());
         PonderIndex.addPlugin(new EssencePonder());
+        PonderIndex.addPlugin(new JarPonder());
     }
 
     /**

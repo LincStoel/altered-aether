@@ -103,6 +103,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         lang.put("jei." + AlteredAether.MOD_ID + ".flash_blasting", "Flash Blasting");
         lang.put("message." + AlteredAether.MOD_ID + ".squall_caught", "The squall is caught in the bowl");
         WheelPonderText.language(lang);
+        com.linc.alteredaether.electric.JarPonderText.language(lang);
     }
 
     /**
