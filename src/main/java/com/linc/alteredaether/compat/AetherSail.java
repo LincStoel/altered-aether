@@ -19,7 +19,7 @@ import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.sail.AetherSailBlock;
 import com.linc.alteredaether.compat.sail.AetherSailBlockEntity;
 import com.linc.alteredaether.compat.sail.AetherSailClient;
-import com.linc.alteredaether.essence.EssenceRegistries;
+import com.linc.alteredaether.compat.sail.SailItem;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
@@ -44,7 +44,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The Aether sail, for Create Aeronautics' ships: a cold aercloud film on a skyroot frame that rides the currents of
- * Aether essence. Sheets of 8 or more push a Sable ship the way their cloudy fronts face (see compat/sail).
+ * Aether essence. Big enough sheets (8 sails by default) push a Sable ship the way their cloudy fronts face (see compat/sail).
  *
  * <p>Registered only when Create and Sable are both loaded (checked by the callers: this class can't load without
  * Create): nothing outside this class and compat/sail names a Sable type.
@@ -66,7 +66,7 @@ public final class AetherSail {
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.NORMAL));
     public static final DeferredItem<BlockItem> SAIL_ITEM = ITEMS.register("aether_sail",
-            () -> new EssenceRegistries.TooltipBlockItem(SAIL.get(), new Item.Properties()));
+            () -> new SailItem(SAIL.get(), new Item.Properties()));
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AetherSailBlockEntity>> SAIL_BLOCK_ENTITY =
             BLOCK_ENTITY_TYPES.register("aether_sail",

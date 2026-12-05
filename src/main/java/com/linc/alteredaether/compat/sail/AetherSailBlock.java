@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * An Aether sail: a thin panel of cold aercloud film in a skyroot frame, its cloudy front facing {@link #FACING} and
  * its mirrored back the other way. In the Aether it rides the currents of essence: on a Sable ship, every sail of a
- * sheet of at least {@link SailSheet#MIN_SHEET} pushes the ship the way its front faces (see
+ * sheet of at least {@link SailSheet#minSheet()} pushes the ship the way its front faces (see
  * {@link AetherSailBlockEntity}). A redstone signal to any sail of a sheet stills the whole sheet.
  *
  * <p>{@link #LIT} is whether the sail is catching the currents: in the Aether, in a big enough sheet and unpowered.

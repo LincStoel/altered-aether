@@ -550,7 +550,7 @@
   "subtitles.altered_aether.item.whale_whistle.blow": "Whale Whistle calls",
   "subtitles.altered_aether.storm.incoming_lightning": "Lightning gathers",
   "tooltip.altered_aether.aerogel_wheel": "Spun by two charged Aether Jars through lightning rods on their tops, two blocks either side",
-  "tooltip.altered_aether.aether_sail": "Rides the currents of Aether essence. On a ship, sheets of 8 or more push the way the cloudy front faces; redstone stills a sheet",
+  "tooltip.altered_aether.aether_sail": "Rides the currents of Aether essence. On a ship, sheets of %s or more push the way the cloudy front faces; redstone stills a sheet",
   "tooltip.altered_aether.creative_aether_jar": "Endless Æ out of its top",
   "tooltip.altered_aether.dowsing_rod": "Glows icy blue when pointed at the nearest essence source",
   "tooltip.altered_aether.energy": "%s / %s Æ",

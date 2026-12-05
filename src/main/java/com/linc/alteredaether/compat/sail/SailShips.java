@@ -36,7 +36,7 @@ import java.util.WeakHashMap;
  *   <li>how strong the currents are where the ship is ({@link SailMath#height} times {@link SailMath#channel}),
  *   every {@link #INTERVAL} ticks;</li>
  *   <li>how fast its sails can drive it ({@link SailMath#topSpeed}): its lit sails' full pushes over the last tick,
- *   summed, over its mass;</li>
+ *   summed, over its mass, and never over the config's {@code max_speed};</li>
  *   <li>how much of the push is left in its direction of travel before it outruns the loaded world
  *   ({@link SailMath#speedCap}), every {@link #LOOK_INTERVAL} ticks.</li>
  * </ul>
@@ -95,9 +95,9 @@ public final class SailShips {
         ship.ticked = time;
         ship.pushed = ship.pushing;
         ship.pushing = 0;
-        ship.top = ship.pushed > 0 ? SailMath.topSpeed(ship.pushed, subLevel.getMassTracker().getMass(),
-                AAServerConfig.get(AAServerConfig.SAIL_GLIDE))
-                : Double.MAX_VALUE;
+        double max = AAServerConfig.get(AAServerConfig.SAIL_MAX_SPEED);
+        ship.top = ship.pushed > 0 ? Math.min(max, SailMath.topSpeed(ship.pushed,
+                subLevel.getMassTracker().getMass(), AAServerConfig.get(AAServerConfig.SAIL_GLIDE))) : max;
         Vector3dc at = subLevel.logicalPose().position();
         if (time - ship.looked >= LOOK_INTERVAL) {
             ship.looked = time;

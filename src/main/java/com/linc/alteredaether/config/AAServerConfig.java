@@ -48,6 +48,8 @@ public final class AAServerConfig {
     public static final IntValue SOLAR_RAYCASTS_PER_TICK;
     public static final DoubleValue SAIL_THRUST;
     public static final DoubleValue SAIL_GLIDE;
+    public static final DoubleValue SAIL_MAX_SPEED;
+    public static final IntValue SAIL_MIN_SHEET;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -91,7 +93,7 @@ public final class AAServerConfig {
                 .defineInRange("raycasts_per_tick", 16, 1, 10_000);
         b.pop();
 
-        b.comment("Aether sails (with Create and Sable): sheets of 8 or more push a ship on the currents of essence.")
+        b.comment("Aether sails (with Create and Sable): big enough sheets push a ship on the currents of essence.")
                 .push("aether_sail");
         SAIL_THRUST = b.comment("Push of one sail at the currents' base strength (low down, away from essence channels),",
                         "in Sable's force units. Up to 2.5x higher up and 2x near a channel.")
@@ -100,6 +102,12 @@ public final class AAServerConfig {
                         "together, and no faster: its top speed. More sails or stronger currents go faster, heavier ships",
                         "slower. Ships also stop short of outrunning the loaded world, whatever this is.")
                 .defineInRange("glide_seconds", 0.9, 0.05, 100.0);
+        SAIL_MAX_SPEED = b.comment("The fastest sails ever drive a ship, in blocks a second, however many sails or strong the",
+                        "currents. Past it the sails hold the ship back. Ships also stop short of outrunning the loaded",
+                        "world, whatever this is. (Walking is about 4.3, sprinting 5.6.)")
+                .defineInRange("max_speed", 20.0, 0.1, 1_000.0);
+        SAIL_MIN_SHEET = b.comment("The fewest sails, touching and facing the same way, that make a sheet catch the currents.")
+                .defineInRange("min_sheet", 8, 1, 1024);
         b.pop();
         SPEC = b.build();
     }

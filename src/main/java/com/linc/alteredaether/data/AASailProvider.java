@@ -57,7 +57,7 @@ public final class AASailProvider extends JsonDataProvider {
     static void language(Map<String, String> lang) {
         lang.put("block." + AlteredAether.MOD_ID + "." + SAIL, "Aether Sail");
         lang.put("tooltip." + AlteredAether.MOD_ID + "." + SAIL, "Rides the currents of Aether essence. On a ship, "
-                + "sheets of 8 or more push the way the cloudy front faces; redstone stills a sheet");
+                + "sheets of %s or more push the way the cloudy front faces; redstone stills a sheet");
         lang.put("subtitles." + AlteredAether.MOD_ID + ".block.aether_sail.shimmer", "Aether sail shimmers");
     }
 

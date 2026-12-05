@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.compat.sail;
 
+import com.linc.alteredaether.config.AAServerConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -27,12 +28,10 @@ import java.util.Set;
 
 /**
  * A sheet: Aether sails joined edge to edge in one plane, all facing the same way, as a windmill's sails join. A sheet
- * catches the currents only with at least {@link #MIN_SHEET} sails, and none of it while any of its sails has a
+ * catches the currents only with at least {@link #minSheet()} sails, and none of it while any of its sails has a
  * redstone signal.
  */
 public record SailSheet(List<BlockPos> sails, boolean powered) {
-    /** The fewest sails a sheet needs to catch anything, as a Create windmill needs 8 sails. */
-    public static final int MIN_SHEET = 8;
     /** The most sails one count follows; a bigger sheet is simply counted as this big. */
     public static final int MAX_SHEET = 1024;
 
@@ -83,8 +82,16 @@ public record SailSheet(List<BlockPos> sails, boolean powered) {
         return new SailSheet(sails, powered);
     }
 
+    /**
+     * The fewest sails a sheet needs to catch anything (8 by default, as a Create windmill needs 8): the server
+     * config's {@code min_sheet}, never more than {@link #MAX_SHEET}.
+     */
+    public static int minSheet() {
+        return Math.min(MAX_SHEET, AAServerConfig.get(AAServerConfig.SAIL_MIN_SHEET));
+    }
+
     public boolean big() {
-        return sails.size() >= MIN_SHEET;
+        return sails.size() >= minSheet();
     }
 
     /** The sheet's first sail by position, which alone sounds for the sheet. */
