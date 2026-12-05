@@ -82,22 +82,4 @@ class SailMathTest {
         // nothing loaded ahead at all
         assertEquals(-1, SailMath.speedCap(2, 0), 1e-9);
     }
-
-    @Test
-    void topSpeedFollowsThePushOverTheMass() {
-        assertEquals(0.9 * 64 / 18.4, SailMath.topSpeed(64, 18.4, 0.9), 1e-9);
-        assertEquals(2 * SailMath.topSpeed(64, 18.4, 0.9), SailMath.topSpeed(128, 18.4, 0.9), 1e-9);
-        assertEquals(Double.MAX_VALUE, SailMath.topSpeed(64, 0, 0.9));
-    }
-
-    @Test
-    void falloffFadesTowardTheTopSpeedAndHoldsBackPastIt() {
-        assertEquals(1, SailMath.falloff(0, 4), 1e-9);
-        assertEquals(1, SailMath.falloff(-3, 4), 1e-9);
-        assertEquals(0.5, SailMath.falloff(2, 4), 1e-9);
-        assertEquals(0, SailMath.falloff(4, 4), 1e-9);
-        assertEquals(-0.5, SailMath.falloff(6, 4), 1e-9);
-        assertEquals(-1, SailMath.falloff(100, 4), 1e-9);
-        assertEquals(1, SailMath.falloff(5, Double.MAX_VALUE), 1e-9);
-    }
 }

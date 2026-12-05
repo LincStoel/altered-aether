@@ -35,8 +35,6 @@ import java.util.WeakHashMap;
  * <ul>
  *   <li>how strong the currents are where the ship is ({@link SailMath#height} times {@link SailMath#channel}),
  *   every {@link #INTERVAL} ticks;</li>
- *   <li>how fast its sails can drive it ({@link SailMath#topSpeed}): its lit sails' full pushes over the last tick,
- *   summed, over its mass;</li>
  *   <li>how much of the push is left in its direction of travel before it outruns the loaded world
  *   ({@link SailMath#speedCap}), every {@link #LOOK_INTERVAL} ticks, unless the config's {@code slow_near_unloaded}
  *   is off.</li>
@@ -66,26 +64,14 @@ public final class SailShips {
         volatile double cap = 1;
         volatile double headingX, headingZ;
         volatile int ready = LOOK;
-        /** The fastest the sails can drive the ship, blocks a second. */
-        volatile double top = Double.MAX_VALUE;
-        /** The sails' pushes, summed over the tick so far and over the last whole tick. */
-        private double pushing, pushed;
 
         /** The share of a push (x, z) in the world that is left: only a push with the ship's travel is held back. */
         double capFor(double x, double z) {
             return x * headingX + z * headingZ > 0 ? cap : 1;
         }
-
-        /** Counts a sail's full push toward this tick's sum. Server thread only. */
-        void pushes(double push) {
-            pushing += push;
-        }
     }
 
-    /**
-     * Brings the ship's currents up to date, once a tick (the first of its sails to tick calls it; each sail then counts
-     * its push with {@link Ship#pushes}).
-     */
+    /** Brings the ship's currents up to date, once a tick (the first of its sails to tick calls it). */
     static Ship update(ServerSubLevel subLevel) {
         Ship ship = SHIPS.computeIfAbsent(subLevel, s -> new Ship());
         ServerLevel level = subLevel.getLevel();
@@ -94,10 +80,6 @@ public final class SailShips {
             return ship;
         }
         ship.ticked = time;
-        ship.pushed = ship.pushing;
-        ship.pushing = 0;
-        ship.top = ship.pushed > 0 ? SailMath.topSpeed(ship.pushed, subLevel.getMassTracker().getMass(),
-                AAServerConfig.get(AAServerConfig.SAIL_GLIDE)) : Double.MAX_VALUE;
         Vector3dc at = subLevel.logicalPose().position();
         if (time - ship.looked >= LOOK_INTERVAL) {
             ship.looked = time;
@@ -155,8 +137,8 @@ public final class SailShips {
     /** The ship's currents in words, for checks and debugging. */
     public static String describe(ServerSubLevel subLevel) {
         Ship ship = get(subLevel);
-        return ship == null ? "no currents yet" : String.format("strength %.2f, top speed %.2f, cap %.2f along %.2f, %.2f (%d blocks ready)",
-                ship.strength, ship.top, ship.cap, ship.headingX, ship.headingZ, ship.ready);
+        return ship == null ? "no currents yet" : String.format("strength %.2f, cap %.2f along %.2f, %.2f (%d blocks ready)",
+                ship.strength, ship.cap, ship.headingX, ship.headingZ, ship.ready);
     }
 
     /** The ship's currents as last worked out, or null before the first time. */

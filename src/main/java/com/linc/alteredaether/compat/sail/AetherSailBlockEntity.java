@@ -40,8 +40,8 @@ import org.joml.Vector3dc;
  *
  * <p>On a Sable ship, each lit sail pushes the ship in its physics tick: along the level part of its front's facing
  * in the world (so a tilted sail tacks, pushing cos(tilt) as hard), {@code thrust_per_sail} times the ship's currents
- * ({@link SailShips}), less as the ship nears its top speed ({@link SailMath#falloff}) or the edge of the loaded world
- * ({@link SailMath#speedCap}), and pushing back past either.
+ * ({@link SailShips}), less as the ship nears the edge of the loaded world ({@link SailMath#speedCap}), and pushing
+ * back past it (unless {@code slow_near_unloaded} is off).
  *
  * <p>On the client a lit sail lets the odd mote of white or violet light drift off its mirrored back.
  */
@@ -60,8 +60,6 @@ public class AetherSailBlockEntity extends BlockEntity implements BlockEntitySub
     private int scanIn = 1;
     private long counted = Long.MIN_VALUE;
     private boolean leader;
-    /** The game tick this sail's push was last counted toward its ship's sum. */
-    private long pushCounted = Long.MIN_VALUE;
     private int shimmerIn = SHIMMER_MIN;
 
     public AetherSailBlockEntity(BlockPos pos, BlockState state) {
@@ -147,17 +145,13 @@ public class AetherSailBlockEntity extends BlockEntity implements BlockEntitySub
     @Override
     public void sable$tick(ServerSubLevel subLevel) {
         BlockState state = getBlockState();
-        long time = subLevel.getLevel().getGameTime();
-        // Sable may tick a sail more than once a game tick: its push counts once
-        if (state.getValue(AetherSailBlock.LIT) && time != pushCounted) {
-            pushCounted = time;
-            SailShips.Ship ship = SailShips.update(subLevel);
-            ship.pushes(fullPush(state, subLevel.logicalPose(), ship, new Vector3d()));
+        if (state.getValue(AetherSailBlock.LIT)) {
+            SailShips.update(subLevel);
         }
     }
 
     /**
-     * The sail's full push, before any falloff, and its level direction in the world into {@code direction}: along the
+     * The sail's push, before the look-ahead's share, and its level direction in the world into {@code direction}: along the
      * level part of its front's facing, cos(tilt) as hard as a level sail's. Zero for a sail facing straight up or down.
      */
     private static double fullPush(BlockState state, Pose3dc pose, SailShips.Ship ship, Vector3d direction) {
@@ -188,10 +182,7 @@ public class AetherSailBlockEntity extends BlockEntity implements BlockEntitySub
         if (full <= 0) {
             return;
         }
-        Vector3dc velocity = subLevel.latestLinearVelocity;
-        double along = velocity.x() * push.x + velocity.z() * push.z;
-        double share = Math.min(SailMath.falloff(along, ship.top), ship.capFor(push.x, push.z));
-        push.mul(full * share * timeStep);
+        push.mul(full * ship.capFor(push.x, push.z) * timeStep);
         pose.transformNormalInverse(push);
         // pushed at the ship's centre-of-mass height: sails set off to one side still turn the ship, but sails standing
         // high over a small hull can't roll it over

@@ -16,8 +16,8 @@ package com.linc.alteredaether.compat.sail;
 
 /**
  * The Aether sail's numbers, free of Minecraft so they can be unit tested: how much the essence currents push at a
- * height and near a channel, how a ship's top speed follows from its sails and mass, and how the push fades as a ship
- * nears the edge of the loaded world.
+ * height and near a channel, and how the push fades as a ship nears the edge of the loaded
+ * world.
  */
 public final class SailMath {
     /** Below this the currents give their base push. */
@@ -84,30 +84,6 @@ public final class SailMath {
             return -1;
         }
         return Math.max(-1, (limit - speed) / (limit * (1 - FADE_FROM)));
-    }
-
-    /**
-     * The fastest the ship's sails can drive it: {@code glide} seconds of the acceleration all its sails give it
-     * together ({@code push}, the sum of their pushes, over its {@code mass}). More sails, or stronger currents, drive a
-     * ship faster; a heavier ship goes slower.
-     */
-    public static double topSpeed(double push, double mass, double glide) {
-        return mass <= 0 ? Double.MAX_VALUE : glide * push / mass;
-    }
-
-    /**
-     * The share of its push a sail gives while the ship moves {@code along} blocks a second its way: all of it from
-     * rest, less the nearer the ship is to {@code top}, as a propeller pushes less the faster it goes; past it the sail
-     * holds the ship back, up to a full push back. Against the ship's travel it pushes fully.
-     */
-    public static double falloff(double along, double top) {
-        if (along <= 0 || top >= Double.MAX_VALUE) {
-            return 1;
-        }
-        if (top <= 0) {
-            return -1;
-        }
-        return Math.max(-1, 1 - along / top);
     }
 
     private SailMath() {

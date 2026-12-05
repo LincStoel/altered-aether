@@ -48,7 +48,6 @@ public final class AAServerConfig {
     public static final DoubleValue SOLAR_THUNDER_FACTOR;
     public static final IntValue SOLAR_RAYCASTS_PER_TICK;
     public static final DoubleValue SAIL_THRUST;
-    public static final DoubleValue SAIL_GLIDE;
     public static final BooleanValue SAIL_SLOW_NEAR_UNLOADED;
     public static final IntValue SAIL_MIN_SHEET;
 
@@ -99,10 +98,6 @@ public final class AAServerConfig {
         SAIL_THRUST = b.comment("Push of one sail at the currents' base strength (low down, away from essence channels),",
                         "in Sable's force units. Up to 2.5x higher up and 2x near a channel.")
                 .defineInRange("thrust_per_sail", 8.0, 0.0, 10_000.0);
-        SAIL_GLIDE = b.comment("A ship's sails drive it up to this many seconds' worth of the acceleration they give it",
-                        "together, and no faster: its top speed. More sails or stronger currents go faster, heavier ships",
-                        "slower.")
-                .defineInRange("glide_seconds", 0.9, 0.05, 100.0);
         SAIL_SLOW_NEAR_UNLOADED = b.comment("Whether sails ease off, and then hold the ship back, as it nears the edge of",
                         "the loaded world, so it can't outrun chunk loading. Turned off, sails push on regardless.")
                 .define("slow_near_unloaded", true);

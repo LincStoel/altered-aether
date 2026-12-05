@@ -333,9 +333,9 @@ two skyroot sticks and a zanite gemstone (`CS` over `SZ`).
   the way you look. They weigh next to nothing.
 - **Currents.** Stronger with height: half as strong again at the Highlands, two and a half times at the top of the
   world. Twice as strong near an Essence Channel or Wellspring, fading out by 48 blocks. Both together give five times.
-- **Speed.** Sails drive a ship faster the more they push against its weight, but never faster than the world ahead of
-  it is loaded: near the edge of the loaded world they slow it down (this can be turned off). Eight sails take a small
-  levitite ship along a little under walking pace.
+- **Speed.** Sails have no top speed: they keep pushing, and a ship goes as fast as its push against its weight and
+  drag allow, but never faster than the world ahead of it is loaded: near the edge of the loaded world they slow it
+  down (this can be turned off).
 
 ## A taller Aether
 
@@ -418,8 +418,7 @@ until then, so what is already generated and what comes next always agree.
 server on, which the server sends to everyone who joins. Golems per network and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
 over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
-and how many lenses a receiver checks a tick. Under `[aether_sail]`: each sail's push, the seconds of acceleration
-that set a ship's top speed, whether ships slow near the edge of the loaded world, and the fewest sails in a working sheet.
+and how many lenses a receiver checks a tick. Under `[aether_sail]`: each sail's push, whether ships slow near the edge of the loaded world, and the fewest sails in a working sheet.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long
