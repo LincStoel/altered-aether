@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-03T11:09:42.0181233	Altered Aether solar
+// 1.21.1	2026-12-04T20:17:30.2018709	Altered Aether solar
 f3cd18bfb5837c490fc08aec896fde45186b7a60 assets/altered_aether/blockstates/solar_receiver.json
 9a3064fd67dccf1572ae7c040f7406138ceda831 assets/altered_aether/blockstates/zanite_crystal_glass.json
 82f922fb6d5d4cbfe833bdd9b708f3900a6d7d5f assets/altered_aether/blockstates/zanite_crystal_glass_pane.json
@@ -149,7 +149,7 @@ e95af43247b8d4870c9eedd0723899dd4f21e665 assets/altered_aether/models/item/zanit
 d7178ef74d0e7b0b9fe81f25fa7a67a12e83c1d5 data/altered_aether/loot_table/blocks/zanite_crystal_glass.json
 046cd3ce0c1e6739696038b8b049a5254cbae223 data/altered_aether/loot_table/blocks/zanite_crystal_glass_pane.json
 12dcd1e9c6fc2a94220ec0bb857ceaa8fcb48faa data/altered_aether/loot_table/blocks/zanite_lens.json
-4d40a7bf16e8e398ee2637d2adcf7119d614d70e data/altered_aether/recipe/solar_receiver.json
+2e2752022d2010ecbfcc0c012b1b0a1ba497265c data/altered_aether/recipe/solar_receiver.json
 9c65a76f4835d5732229a229305adac7f090c652 data/altered_aether/recipe/zanite_crystal_glass.json
 aed32bec3487ed8f585375095cd2b9ef344fa1e8 data/altered_aether/recipe/zanite_crystal_glass_pane.json
 e8b5a43a46c67fc5aed786e237e6897489aedf4b data/altered_aether/recipe/zanite_lens.json

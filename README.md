@@ -166,7 +166,7 @@ Energy under another name: other mods' cables and machines connect to these bloc
 
 **Solar plant (with Create).** A fire-free way to run Create's boilers, built like a solar power tower.
 - **Zanite Crystal Glass** (four zanite gemstones) and its panes are glass in Aether purple.
-- **Solar Receiver** (a fluid pipe either side of zanite crystal glass). Receivers merge as fluid tanks do, up to three
+- **Solar Receiver** (holystone, zanite crystal glass panes and two fluid pipes). Receivers merge as fluid tanks do, up to three
   blocks across and as tall as you like. Pipe water into its top or bottom and take steam out of its top or bottom;
   its sides take no pipes. It glows brighter the more heat it gets.
 - **Zanite Lenses** stand around it and turn to reflect the sun onto it. Every lens in a field stands at the same

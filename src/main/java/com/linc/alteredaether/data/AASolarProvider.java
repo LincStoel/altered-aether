@@ -175,9 +175,11 @@ public final class AASolarProvider extends JsonDataProvider {
         data("loot_table/blocks", AlteredAether.id("solar_receiver"), blockLoot("solar_receiver"), "create");
 
         JsonObject key = new JsonObject();
+        key.add("H", item("aether:holystone"));
+        key.add("P", item(M + PANE));
         key.add("F", item("create:fluid_pipe"));
-        key.add("G", item(M + GLASS));
-        data("recipe", AlteredAether.id("solar_receiver"), shaped("solar_receiver", "misc", key, 1, "FGF"), "create");
+        data("recipe", AlteredAether.id("solar_receiver"),
+                shaped("solar_receiver", "misc", key, 1, "HHH", "PPP", "FHF"), "create");
     }
 
     /** Linc's tubes, x0, z0, x1, z1, and the sides they stand on (a corner post on two). */
