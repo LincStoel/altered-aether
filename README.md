@@ -329,8 +329,8 @@ two skyroot sticks and a zanite gemstone (`CS` over `SZ`).
   of 8 or more (configurable) catches the currents in the Aether, letting off the odd mote of light from its mirrored back;
   a smaller one, or one anywhere else, fades almost clear. A redstone signal to any of its sails stills the whole sheet.
 - **Thrust.** On a ship, each sail pushes the way its cloudy front faces, always forward and only along the level:
-  tilt a sheet up or down to tack, and it pushes less. Sails placed against a sail join its sheet; otherwise they face
-  the way you look. They weigh next to nothing.
+  tilt a sheet up or down to tack, and it pushes less. A sail used on a sail goes beside it in the sheet, as Create's
+  sails do (sneak to place it the ordinary way); otherwise its front faces you. They weigh next to nothing.
 - **Currents.** Stronger with height: half as strong again at the Highlands, two and a half times at the top of the
   world. Twice as strong near an Essence Channel or Wellspring, fading out by 48 blocks. Both together give five times.
 - **Speed.** Sails have no top speed: they keep pushing, and a ship goes as fast as its push against its weight and
