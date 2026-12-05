@@ -69,8 +69,9 @@ public final class AATagProvider extends JsonDataProvider {
         tag("fluid", AlteredAether.id("fan_processing_catalysts/poisoning"), "deep_aether:poison_fluid",
                 "deep_aether:poison_flowing");
         tag("block", AlteredAether.id("fan_processing_catalysts/poisoning"));
-        tag("block", ResourceLocation.withDefaultNamespace("mineable/axe"), "altered_aether:ambrosium_campfire",
-                "altered_aether:gleam_vines", "altered_aether:gleam_vines_plant");
+        tag("block", ResourceLocation.withDefaultNamespace("mineable/axe"), concat(new String[]{
+                "altered_aether:ambrosium_campfire", "altered_aether:gleam_vines", "altered_aether:gleam_vines_plant"},
+                AASailProvider.AXE));
         // the raw gravitite block mines like the ore it comes from
         tag("block", ResourceLocation.withDefaultNamespace("mineable/pickaxe"),
                 concat(concat(new String[]{"altered_aether:raw_gravitite_block", "altered_aether:golem_tablet"}, AAStoneProvider.ids(null)),

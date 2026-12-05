@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#back"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#edge",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#edge",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#edge",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#front"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#edge",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        7.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        9.0,
+        16.0
+      ]
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "back": "altered_aether:block/aether_sail_back_off",
+    "edge": "altered_aether:block/aether_sail_edge",
+    "front": "altered_aether:block/aether_sail_front_off",
+    "particle": "altered_aether:block/aether_sail_front"
+  }
+}

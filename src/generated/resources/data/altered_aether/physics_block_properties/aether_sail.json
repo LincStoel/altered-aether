@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    },
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "sable"
+    }
+  ],
+  "properties": {
+    "sable:mass": 0.05
+  },
+  "selector": "altered_aether:aether_sail"
+}

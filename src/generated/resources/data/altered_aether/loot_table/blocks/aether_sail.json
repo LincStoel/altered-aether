@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    },
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "sable"
+    }
+  ],
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "altered_aether:aether_sail"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "altered_aether:blocks/aether_sail"
+}

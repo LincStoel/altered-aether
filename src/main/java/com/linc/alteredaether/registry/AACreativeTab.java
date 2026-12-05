@@ -48,6 +48,10 @@ final class AACreativeTab {
         if (net.neoforged.fml.ModList.get().isLoaded(com.linc.alteredaether.compat.CreateCompat.MOD)) {
             com.linc.alteredaether.compat.CreateSolar.creativeTab(output);
         }
+        if (net.neoforged.fml.ModList.get().isLoaded(com.linc.alteredaether.compat.CreateCompat.MOD)
+                && net.neoforged.fml.ModList.get().isLoaded(com.linc.alteredaether.compat.SableLift.MOD)) {
+            com.linc.alteredaether.compat.AetherSail.creativeTab(output);
+        }
 
         if (GravititeRework.active()) {
             output.accept(AARegistries.RAW_GRAVITITE_BLOCK_ITEM.get());

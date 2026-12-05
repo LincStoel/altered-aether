@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=down,lit=false": {
+      "model": "altered_aether:block/aether_sail_off",
+      "x": 180
+    },
+    "facing=down,lit=true": {
+      "model": "altered_aether:block/aether_sail",
+      "x": 180
+    },
+    "facing=east,lit=false": {
+      "model": "altered_aether:block/aether_sail_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "altered_aether:block/aether_sail",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,lit=false": {
+      "model": "altered_aether:block/aether_sail_off",
+      "x": 90
+    },
+    "facing=north,lit=true": {
+      "model": "altered_aether:block/aether_sail",
+      "x": 90
+    },
+    "facing=south,lit=false": {
+      "model": "altered_aether:block/aether_sail_off",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "altered_aether:block/aether_sail",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,lit=false": {
+      "model": "altered_aether:block/aether_sail_off"
+    },
+    "facing=up,lit=true": {
+      "model": "altered_aether:block/aether_sail"
+    },
+    "facing=west,lit=false": {
+      "model": "altered_aether:block/aether_sail_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "altered_aether:block/aether_sail",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -217,10 +217,11 @@ dependencies {
         zipTree(jar).matching { include("META-INF/jarjar/ponder-*.jar", "META-INF/jarjar/flywheel-*.jar") }
     }))
     // Sable, for the mixin that makes enchanted gravitite lift only while powered; its sub-levels' classes extend
-    // Sable Companion's, a jar-in-jar, which is taken out for compiling too. Only the Sable-only classes name it.
+    // Sable Companion's, a jar-in-jar, which is taken out for compiling too, as is Veil, whose registry objects hold
+    // Sable's force groups (the Aether sail's push). Only the Sable-only classes name them.
     sableMod(modrinth("sable", "sable_version")) { isTransitive = false }
     compileOnly(files(sableMod.files.map { jar ->
-        zipTree(jar).matching { include("META-INF/jarjar/sable-companion-*.jar") }
+        zipTree(jar).matching { include("META-INF/jarjar/sable-companion-*.jar", "META-INF/jarjar/veil-*.jar") }
     }))
     // JEI, for that page (see compat/jei); it runs only in client runs, from libs/client.
     compileOnly(modrinth("jei", "jei_version")) { isTransitive = false }

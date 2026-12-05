@@ -46,6 +46,8 @@ public final class AAServerConfig {
     public static final DoubleValue SOLAR_RAIN_FACTOR;
     public static final DoubleValue SOLAR_THUNDER_FACTOR;
     public static final IntValue SOLAR_RAYCASTS_PER_TICK;
+    public static final DoubleValue SAIL_THRUST;
+    public static final DoubleValue SAIL_GLIDE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -87,6 +89,17 @@ public final class AAServerConfig {
                 .defineInRange("thunder_factor", 0.25, 0.0, 1.0);
         SOLAR_RAYCASTS_PER_TICK = b.comment("Lenses each receiver checks for sky and sight line per tick.")
                 .defineInRange("raycasts_per_tick", 16, 1, 10_000);
+        b.pop();
+
+        b.comment("Aether sails (with Create and Sable): sheets of 8 or more push a ship on the currents of essence.")
+                .push("aether_sail");
+        SAIL_THRUST = b.comment("Push of one sail at the currents' base strength (low down, away from essence channels),",
+                        "in Sable's force units. Up to 2.5x higher up and 2x near a channel.")
+                .defineInRange("thrust_per_sail", 8.0, 0.0, 10_000.0);
+        SAIL_GLIDE = b.comment("A ship's sails drive it up to this many seconds' worth of the acceleration they give it",
+                        "together, and no faster: its top speed. More sails or stronger currents go faster, heavier ships",
+                        "slower. Ships also stop short of outrunning the loaded world, whatever this is.")
+                .defineInRange("glide_seconds", 0.9, 0.05, 100.0);
         b.pop();
         SPEC = b.build();
     }

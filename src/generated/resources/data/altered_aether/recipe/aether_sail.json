@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "create"
+    },
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "sable"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "aether:cold_aercloud"
+    },
+    "S": {
+      "item": "aether:skyroot_stick"
+    },
+    "Z": {
+      "item": "aether:zanite_gemstone"
+    }
+  },
+  "pattern": [
+    "CS",
+    "SZ"
+  ],
+  "result": {
+    "count": 4,
+    "id": "altered_aether:aether_sail"
+  }
+}

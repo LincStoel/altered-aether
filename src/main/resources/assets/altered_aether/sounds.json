@@ -1,4 +1,10 @@
 {
+  "block.aether_sail.shimmer": {
+    "subtitle": "subtitles.altered_aether.block.aether_sail.shimmer",
+    "sounds": [
+      {"name": "minecraft:block/amethyst/shimmer", "volume": 0.6, "pitch": 1.3}
+    ]
+  },
   "storm.incoming_lightning": {
     "subtitle": "subtitles.altered_aether.storm.incoming_lightning",
     "sounds": [
