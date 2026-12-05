@@ -58,6 +58,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         String item = "item." + AlteredAether.MOD_ID + ".";
         String tip = "tooltip." + AlteredAether.MOD_ID + ".";
         String jade = "jade." + AlteredAether.MOD_ID + ".";
+        com.linc.alteredaether.essence.EssencePonderText.language(lang);
         lang.put(block + "essence_channel", "Essence Channel");
         lang.put(block + "essence_wellspring", "Essence Wellspring");
         lang.put(block + "essence_capstone", "Essence Capstone");

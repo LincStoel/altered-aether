@@ -1,0 +1,71 @@
+/*
+ * Altered Aether
+ * Copyright (C) 2026 Linc Stoel
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If not, see
+ * <https://www.gnu.org/licenses/>.
+ */
+package com.linc.alteredaether.essence;
+
+import com.linc.alteredaether.AlteredAether;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The words of the essence circle's two Ponder scenes (compat/create/EssencePonder), kept apart from them so the
+ * language file can be generated without Create: Ponder looks each line up by its number in its scene.
+ */
+public final class EssencePonderText {
+    public record Scene(String id, String header, List<String> lines) {
+        public String line(int index) {
+            return lines.get(index);
+        }
+    }
+
+    public static final Scene CIRCLE = new Scene("essence_circle", "Building an Essence Circle", List.of(
+            "Essence Channels are endless springs of Æ, small orbs of light hanging over Highlands islets. They can't be broken or moved",
+            "To draw on one, build a circle of Essence Capstones level with it",
+            "One stands at each of the eight compass points: 2 to 6 blocks out to the north, south, east and west, 2 to 4 each way on the diagonals",
+            "Each needs a clear line of sight to the orb; what holds it up doesn't matter",
+            "A capstone works only with a gem set in it: a zanite gemstone, skyjade, an enchanted gravitite ingot or an ambrosium shard",
+            "On its own, though, its gem stays dim: capstones work in opposite pairs",
+            "A pair holding the same gem at the same distance from the orb catches a quarter of its flow, and lights a ring round it",
+            "Different gems in a pair, or different distances, catch nothing",
+            "Each pair may have its own gem and its own distance: this one stands 5 blocks out, the first 4",
+            "A full circle catches the whole flow. Players inside it heal, and what they hold is slowly mended",
+            "Over each landmark but the Great Fracture hangs an Essence Wellspring. Its rings shine gold",
+            "A full circle draws 24 to 80 Æ a tick from a Channel, but 80 to 128 from a Wellspring. Either swells and ebbs a quarter over about 20 minutes",
+            "A Wellspring also heals twice as fast, and Quintessence Phials made at one are twice as strong",
+            "Take a gem back with an empty hand; a broken capstone drops its gem"));
+    public static final Scene CHARGING = new Scene("essence_charging", "Charging Jars at an Essence Source", List.of(
+            "Æ leaves an essence source only in Aether Jars",
+            "Set an Essence Plinth right below the orb, up to six blocks down, with nothing solid between",
+            "It holds items as a Create depot does: jars on it are filled one at a time, and set aside once full",
+            "An Aether Jar with a lightning rod on top charges too, within six blocks of the orb and up to six below it",
+            "A jar further out gets nothing",
+            "The flow is shared evenly among the plinth and the rods; a large jar takes a share for each rod on its top",
+            "Hoppers, funnels and Mechanical Arms can fill the plinth and empty it"));
+    public static final List<Scene> ALL = List.of(CIRCLE, CHARGING);
+
+    /** The scenes' lines in the language file, as Ponder names them. */
+    public static void language(Map<String, String> lang) {
+        for (Scene scene : ALL) {
+            String prefix = AlteredAether.MOD_ID + ".ponder." + scene.id() + ".";
+            lang.put(prefix + "header", scene.header());
+            for (int i = 0; i < scene.lines().size(); i++) {
+                lang.put(prefix + "text_" + (i + 1), scene.lines().get(i));
+            }
+        }
+    }
+
+    private EssencePonderText() {
+    }
+}

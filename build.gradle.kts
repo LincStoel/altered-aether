@@ -71,11 +71,18 @@ neoForge {
             systemProperty("altered_aether.essence_tour", essenceTour ?: "")
             // -PaaEssenceTourOffset=<blocks> moves its stage west of spawn (default 1200), onto ground not yet generated.
             systemProperty("altered_aether.essence_tour_offset", findProperty("aaEssenceTourOffset") as String? ?: "1200")
+            // -PaaPonderTour=<label> quick-plays it too and shoots Ponder scenes as they play (debug/PonderTour, Create);
+            // -PaaPonderItems=<ids> picks whose (default essence_capstone,essence_plinth), -PaaPonderShots=<n> how many.
+            val ponderTour = findProperty("aaPonderTour") as String?
+            systemProperty("altered_aether.ponder_tour", ponderTour ?: "")
+            systemProperty("altered_aether.ponder_items", findProperty("aaPonderItems") as String? ?: "essence_capstone,essence_plinth")
+            systemProperty("altered_aether.ponder_shots", findProperty("aaPonderShots") as String? ?: "24")
             // -PaaTabCheck=<label> quick-plays it too and logs and shoots where gleamberries sit in the vanilla tabs (debug/TabCheck).
             val tabCheck = findProperty("aaTabCheck") as String?
             systemProperty("altered_aether.tab_check", tabCheck ?: "")
             if (tour != null || jeiShot != null || golemTour != null || gravititeTour != null || cloudTour != null
-                    || electricTour != null || essenceTour != null || tabCheck != null || solarTour != null) {
+                    || electricTour != null || essenceTour != null || tabCheck != null || solarTour != null
+                    || ponderTour != null) {
                 programArguments.addAll("--quickPlaySingleplayer", "tour")
             }
             // -PaaJoinCheck=fall,jump,knockback,range (with -PaaJoin) waits for those server config values to reach the

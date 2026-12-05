@@ -28,7 +28,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** The Aerogel Wheel's renderer and Ponder scene, on the client, with Create. */
+/** The Aerogel Wheel's renderer and Ponder scene, on the client, with Create; and the essence circle's Ponder scenes. */
 public final class CreateElectricClient {
     public static void register(IEventBus modBus) {
         modBus.addListener(CreateElectricClient::renderers);
@@ -41,6 +41,7 @@ public final class CreateElectricClient {
 
     private static void setup(FMLClientSetupEvent event) {
         PonderIndex.addPlugin(new WheelPonder());
+        PonderIndex.addPlugin(new EssencePonder());
     }
 
     /**
