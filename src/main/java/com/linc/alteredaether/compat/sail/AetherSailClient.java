@@ -66,7 +66,13 @@ public final class AetherSailClient {
     /** Joins a sail's front and back to the sails of its sheet: the same block, facing the same way. */
     private static final class Sheet extends ConnectedTextureBehaviour.Base {
         @Override
-        public @Nullable CTSpriteShiftEntry getShift(BlockState state, Direction direction, TextureAtlasSprite sprite) {
+        public @Nullable CTSpriteShiftEntry getShift(BlockState state, Direction direction,
+                                                     @Nullable TextureAtlasSprite sprite) {
+            if (sprite == null) {
+                // CTModel asks with no sprite when it builds a face's joins (getDataType): only the CT type is used,
+                // and every film entry shares it, so any one does for the front and back
+                return direction.getAxis() == state.getValue(AetherSailBlock.FACING).getAxis() ? FRONT : null;
+            }
             for (CTSpriteShiftEntry entry : new CTSpriteShiftEntry[]{FRONT, BACK, FRONT_OFF, BACK_OFF}) {
                 if (entry.getOriginal() == sprite) {
                     return entry;
