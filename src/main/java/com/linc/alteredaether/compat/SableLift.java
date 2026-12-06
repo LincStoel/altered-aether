@@ -61,6 +61,12 @@ public final class SableLift {
         LongSet altered_aether$lifting();
 
         ServerLevel altered_aether$level();
+
+        /**
+         * Wakes the sub-level's physics body. Sable lets a settled body sleep and wakes it only on a block change, so a
+         * change of lift made here, with no block changing, would otherwise wait for the next block update.
+         */
+        void altered_aether$wake();
     }
 
     public static boolean active() {
@@ -121,6 +127,7 @@ public final class SableLift {
         }
         BlockState gravitite = AetherBlocks.ENCHANTED_GRAVITITE.get().defaultBlockState();
         FloatingBlockController sable = (FloatingBlockController) controller;
+        boolean changed = false;
         for (long packed : known) {
             BlockPos pos = BlockPos.of(packed);
             if (!level.isLoaded(pos)) {
@@ -134,6 +141,7 @@ public final class SableLift {
             if (powered == lifting) {
                 continue;
             }
+            changed = true;
             DIRECT.set(true);
             try {
                 if (powered) {
@@ -151,6 +159,9 @@ public final class SableLift {
                     controller.altered_aether$lifting().remove(packed);
                 }
             }
+        }
+        if (changed) {
+            controller.altered_aether$wake();
         }
     }
 

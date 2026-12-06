@@ -17,6 +17,7 @@ package com.linc.alteredaether.mixin;
 import com.linc.alteredaether.compat.SableLift;
 import dev.ryanhcode.sable.physics.floating_block.FloatingBlockController;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -79,5 +80,16 @@ public abstract class SableGravititeLiftMixin implements SableLift.Tracked {
     @Override
     public ServerLevel altered_aether$level() {
         return subLevel.getLevel();
+    }
+
+    @Override
+    public void altered_aether$wake() {
+        if (subLevel.isRemoved()) {
+            return;
+        }
+        SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(subLevel.getLevel());
+        if (system != null) {
+            system.getPipeline().wakeUp(subLevel);
+        }
     }
 }
