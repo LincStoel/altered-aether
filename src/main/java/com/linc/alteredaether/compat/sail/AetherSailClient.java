@@ -81,6 +81,61 @@ public final class AetherSailClient {
             return null;
         }
 
+        /*
+         * Create assumes a fixed texture orientation on each face (up = UP on walls); the sail model's film is its
+         * up/down faces turned by the blockstate (AASailProvider), which on a wall leaves the front upside down to
+         * that. So hand Create the film's true texture directions, pre-undoing the flips buildContext applies
+         * (right reversed on positive faces, both reversed on DOWN).
+         */
+        @Override
+        protected Direction getUpDirection(BlockAndTintGetter reader, BlockPos pos, BlockState state, Direction face) {
+            Direction up = textureDirection(state, face, false);
+            return face == Direction.DOWN ? up.getOpposite() : up;
+        }
+
+        @Override
+        protected Direction getRightDirection(BlockAndTintGetter reader, BlockPos pos, BlockState state,
+                                              Direction face) {
+            Direction right = textureDirection(state, face, true);
+            boolean flip = (face.getAxisDirection() == Direction.AxisDirection.POSITIVE) != (face == Direction.DOWN);
+            return flip ? right.getOpposite() : right;
+        }
+
+        /**
+         * The world direction of the film texture's right (u growing) or up (v shrinking) on {@code face}. Unturned,
+         * the front is the model's up face (u = x, v = z: right EAST, up NORTH) and the back its down face (u = x,
+         * v = 16 - z: right EAST, up SOUTH); the blockstate then turns it x, then y, as in AASailProvider.
+         */
+        private static Direction textureDirection(BlockState state, Direction face, boolean right) {
+            Direction facing = state.getValue(AetherSailBlock.FACING);
+            Direction d = right ? Direction.EAST : face == facing ? Direction.NORTH : Direction.SOUTH;
+            int xTurns = switch (facing) {
+                case UP -> 0;
+                case DOWN -> 2;
+                default -> 1;
+            };
+            int yTurns = switch (facing) {
+                case SOUTH -> 2;
+                case WEST -> 3;
+                case EAST -> 1;
+                default -> 0;
+            };
+            int x = d.getStepX();
+            int y = d.getStepY();
+            int z = d.getStepZ();
+            for (int i = 0; i < xTurns; i++) { // x=90 takes UP to NORTH
+                int turned = z;
+                z = -y;
+                y = turned;
+            }
+            for (int i = 0; i < yTurns; i++) { // y=90 takes NORTH to EAST
+                int turned = -z;
+                z = x;
+                x = turned;
+            }
+            return Direction.fromDelta(x, y, z);
+        }
+
         @Override
         public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter reader, BlockPos pos,
                                   BlockPos otherPos, Direction face) {
