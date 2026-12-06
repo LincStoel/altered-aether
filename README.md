@@ -205,12 +205,14 @@ pointed toward the nearest one within 256 blocks.
 - **Liquid Quintessence.** The first fill needs a pure receptacle: a plinth fills a Skyroot bucket (400,000 Æ), as it
   fills glass bottles. After that any container will do: four phials pour into any empty bucket or bucket-sized tank
   (the bottles come back), and buckets pick the fluid up as they do water. The silvery fluid flows and is swum in like
-  water but makes no new sources, and anything in it is blessed for 15 s after leaving. Against water it sets into
-  holystone, or celezite over a block of enchanted gravitite, sylicite over ambrosium, icestone over ice; water
-  reaching a source makes nadirite. Outside the Aether it boils away. With Create, spouts fill containers and bottles
+  water but makes no new sources, and anything in it is blessed for 15 s after leaving. Flowing against water it sets
+  into holystone, or celezite over a block of enchanted gravitite, sylicite over an ambrosium block, icestone over ice,
+  and sets again when mined, so each makes a generator. Poured down onto water it sets the water, by the block under
+  the water. A source that meets water becomes nadirite, which nothing replaces. Outside the Aether it boils away. With Create, spouts fill containers and bottles
   (250 mB a phial) and item drains empty them; an open pipe end boils it away outside the Aether too.
 - Hoppers, funnels and Create's mechanical arms work the plinth. JEI has an infusion page; Jade shows the flow; with
-  Create, Ponder on a capstone or the plinth shows the circle, charging and infusion. All the numbers are in the `[essence]`
+  Create, Ponder on a capstone or the plinth shows the circle, charging and infusion, and on the Skyroot Quintessence
+  Bucket how quintessence sets into stone. All the numbers are in the `[essence]`
   config section.
 
 **Ambrosium campfire**: a campfire of skyroot and ambrosium that burns in the Aether. Use a lit one in the Aether to
@@ -319,7 +321,7 @@ Airships, contraptions and falling boulders pass straight through aerclouds, the
 slowing or breaking them. The clouds they touch, and those a block around, turn faint and fade back in over 15 seconds
 (configurable), then are the same clouds as before. A cloud only gives way to Sable bodies and to whoever is riding
 one: anyone else still stands, bounces and drifts on it as usual, so the crew on an open deck isn't pushed off as the
-ship sails through, while a player on the cloud beside it doesn't fall. Clouds built into a ship collide as any block does.
+ship sails through, while a player on the cloud beside it doesn't fall. Clouds built into a ship collide as any block does, and weigh nothing.
 
 ### Aether Sails (with Create and Sable)
 
