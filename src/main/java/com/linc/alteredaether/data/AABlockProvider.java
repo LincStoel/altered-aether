@@ -517,8 +517,8 @@ public final class AABlockProvider extends JsonDataProvider {
         lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".essence_orb", "Æ orb");
         lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".essence_plinth", "Essence plinth");
         lang.put("config.jade.plugin_" + AlteredAether.MOD_ID + ".essence_capstone", "Essence capstone");
-        lang.put("jade." + AlteredAether.MOD_ID + ".gravitite.lifting", "Unpowered: lifts");
-        lang.put("jade." + AlteredAether.MOD_ID + ".gravitite.inert", "Powered: redstone stops its lift");
+        lang.put("jade." + AlteredAether.MOD_ID + ".gravitite.lifting", "Powered: lifts");
+        lang.put("jade." + AlteredAether.MOD_ID + ".gravitite.inert", "Unpowered: needs redstone to lift");
         AAAdvancementProvider.language(lang);
         AABoulderProvider.language(lang);
         AAStoneProvider.language(lang);

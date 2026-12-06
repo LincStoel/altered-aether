@@ -78,7 +78,7 @@ public final class AAJadePlugin implements IWailaPlugin {
     }
 
     /**
-     * With Sable, whether an enchanted gravitite block lifts: it does unless it has a redstone signal (see
+     * With Sable, whether an enchanted gravitite block lifts: it does only while it has a redstone signal (see
      * compat/SableLift). Signals are block states, so the client can tell on its own.
      */
     enum GravititeLift implements IBlockComponentProvider {
@@ -93,7 +93,7 @@ public final class AAJadePlugin implements IWailaPlugin {
                 return;
             }
             boolean powered = accessor.getLevel().hasNeighborSignal(accessor.getPosition());
-            tooltip.add(Component.translatable("jade." + AlteredAether.MOD_ID + ".gravitite." + (powered ? "inert" : "lifting")));
+            tooltip.add(Component.translatable("jade." + AlteredAether.MOD_ID + ".gravitite." + (powered ? "lifting" : "inert")));
         }
 
         @Override

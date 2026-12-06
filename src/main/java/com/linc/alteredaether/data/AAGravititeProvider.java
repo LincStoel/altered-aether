@@ -102,7 +102,7 @@ public final class AAGravititeProvider extends JsonDataProvider {
         tag("item", "c:dusts/gravitite", List.of(DUST), List.of());
         tag("item", "c:dusts", List.of("#c:dusts/gravitite"), List.of());
         tag("item", "create:crushed_raw_materials", List.of(CRUSHED), List.of());
-        // what lifts under Sable, always (the enchanted block unless powered: see compat/SableLift)
+        // what lifts under Sable, always (the enchanted block only while powered: see compat/SableLift)
         tag("block", ID + "lifts_lightly", List.of(ORE, RAW_BLOCK), List.of());
     }
 
@@ -359,7 +359,7 @@ public final class AAGravititeProvider extends JsonDataProvider {
 
     /**
      * Lift under Sable, as levitite and end stone have it: gravitite ore and raw gravitite lightly (end stone's
-     * strength), enchanted gravitite moderately, unless a redstone signal switches it off (see SableLift). Their
+     * strength), enchanted gravitite moderately, and that only while it has a redstone signal (see SableLift). Their
      * mass comes from Sable's own tiers: the two storage blocks are super heavy, as every storage block is.
      */
     private void sable() {

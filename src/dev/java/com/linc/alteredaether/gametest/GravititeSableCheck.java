@@ -45,16 +45,16 @@ import java.util.UUID;
  * coordinates, millions of blocks out) and assembled into sub-levels:
  *
  * <ul>
- *   <li>"lifting": enchanted gravitite capped with stone, a lever on it left off, so it lifts.</li>
- *   <li>"switched off": the same with the lever switched on before assembly, which stops the lift. This is the path a
- *   ship loaded from disk takes: Sable is told of the block while its signal is already there.</li>
- *   <li>"toggled": assembled with the lever on, then switched off, then on again.</li>
+ *   <li>"powered": enchanted gravitite capped with stone, a lever on it switched on before assembly. This is the
+ *   path a ship loaded from disk takes: Sable is told of the block while its signal is already there.</li>
+ *   <li>"unpowered": the same with the lever off.</li>
+ *   <li>"toggled": assembled with the lever off, then switched on, then off again.</li>
  *   <li>"ore": gravitite ore with open air above it, which the Aether would make fall upward: it must stay and lift.</li>
- *   <li>"open": unpowered enchanted gravitite with open air above it, which must also stay and lift.</li>
+ *   <li>"open": powered enchanted gravitite with open air above it, which must also stay and lift.</li>
  * </ul>
  *
  * <p>Each ship's lift is read from Sable itself, the blocks in its floating clusters, as well as from our gate; the
- * lifting and switched-off ships' heights are compared once physics has run. Everything seen is logged under
+ * powered and unpowered ships' heights are compared once physics has run. Everything seen is logged under
  * "Gravitite Sable check". Loaded only with Sable.
  */
 final class GravititeSableCheck {
@@ -78,18 +78,18 @@ final class GravititeSableCheck {
     static void run(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<String> failures = new ArrayList<>();
-        Ship lifting = build(level, 0, AetherBlocks.ENCHANTED_GRAVITITE.get(), true, false, "lifting");
-        Ship off = build(level, 1, AetherBlocks.ENCHANTED_GRAVITITE.get(), true, true, "switched off");
-        Ship toggled = build(level, 2, AetherBlocks.ENCHANTED_GRAVITITE.get(), true, true, "toggled");
+        Ship powered = build(level, 0, AetherBlocks.ENCHANTED_GRAVITITE.get(), true, true, "powered");
+        Ship unpowered = build(level, 1, AetherBlocks.ENCHANTED_GRAVITITE.get(), true, false, "unpowered");
+        Ship toggled = build(level, 2, AetherBlocks.ENCHANTED_GRAVITITE.get(), true, false, "toggled");
         Ship ore = build(level, 3, AetherBlocks.GRAVITITE_ORE.get(), false, false, "ore");
-        Ship open = build(level, 4, AetherBlocks.ENCHANTED_GRAVITITE.get(), false, false, "open");
-        double startLifting = lifting.y(), startOff = off.y();
+        Ship open = build(level, 4, AetherBlocks.ENCHANTED_GRAVITITE.get(), false, true, "open");
+        double startPowered = powered.y(), startUnpowered = unpowered.y();
 
-        helper.runAfterDelay(2, () -> log("lifting ship after 2 ticks: " + describe(level, lifting)));
+        helper.runAfterDelay(2, () -> log("powered ship after 2 ticks: " + describe(level, powered)));
         helper.runAfterDelay(20, () -> {
-            log("lifting ship after 20 ticks: " + describe(level, lifting));
-            expect(failures, lifting, true, 1);
-            expect(failures, off, false, 0);
+            log("powered ship after 20 ticks: " + describe(level, powered));
+            expect(failures, powered, true, 1);
+            expect(failures, unpowered, false, 0);
             expect(failures, toggled, false, 0);
             pull(level, toggled);
             log("ore ship after 20 ticks: " + describe(level, ore));
@@ -110,12 +110,12 @@ final class GravititeSableCheck {
             }
             reached[0] = true;
             expect(failures, toggled, false, 0);
-            double fellLifting = startLifting - lifting.y(), fellOff = startOff - off.y();
-            log(String.format("after 60 ticks the lifting ship fell %.3f, the switched-off one %.3f", fellLifting,
-                    fellOff));
-            if (fellLifting >= fellOff - 0.05) {
-                failures.add(String.format("the lifting ship should fall slower than the switched-off one (%.3f vs %.3f)",
-                        fellLifting, fellOff));
+            double fellPowered = startPowered - powered.y(), fellUnpowered = startUnpowered - unpowered.y();
+            log(String.format("after 60 ticks the powered ship fell %.3f, the unpowered one %.3f", fellPowered,
+                    fellUnpowered));
+            if (fellPowered >= fellUnpowered - 0.05) {
+                failures.add(String.format("the powered ship should fall slower than the unpowered one (%.3f vs %.3f)",
+                        fellPowered, fellUnpowered));
             }
             String oreState = describe(level, ore);
             log("ore ship after 60 ticks: " + oreState);
@@ -125,14 +125,14 @@ final class GravititeSableCheck {
             for (int slot = 0; slot < 5; slot++) {
                 level.setChunkForced(chunkX(slot), 0, false);
             }
-            reload(helper, level, lifting, failures);
+            reload(helper, level, powered, failures);
         });
     }
 
     /**
-     * A relog, as near as a server with no players gets: the lifting ship's chunk is let go, so Sable puts the ship
+     * A relog, as near as a server with no players gets: the powered ship's chunk is let go, so Sable puts the ship
      * away; then it is loaded again, and Sable rebuilds the ship from storage, telling its new controller of the
-     * gravitite. It must lift again.
+     * gravitite already powered. It must lift again.
      */
     private static void reload(GameTestHelper helper, ServerLevel level, Ship ship, List<String> failures) {
         UUID id = ship.subLevel().getUniqueId();
@@ -146,24 +146,24 @@ final class GravititeSableCheck {
             }
             ticks[0]++;
             if (phase[0] == 0 && ship.subLevel().isRemoved()) {
-                log("lifting ship put away by Sable after " + ticks[0] + " ticks; loading it again");
+                log("powered ship put away by Sable after " + ticks[0] + " ticks; loading it again");
                 level.setChunkForced(chunkX, 0, true);
                 phase[0] = 1;
                 ticks[0] = 0;
             } else if (phase[0] == 1 && SubLevelContainer.getContainer(level).getSubLevel(id) instanceof ServerSubLevel loaded
                     && !loaded.isRemoved()) {
-                log("lifting ship loaded again after " + ticks[0] + " ticks");
+                log("powered ship loaded again after " + ticks[0] + " ticks");
                 back[0] = loaded;
                 phase[0] = 2;
                 ticks[0] = 0;
             } else if (phase[0] == 2 && ticks[0] >= 20) {
-                Ship reloaded = new Ship("lifting (reloaded)", back[0],
+                Ship reloaded = new Ship("powered (reloaded)", back[0],
                         find(level, back[0], AetherBlocks.ENCHANTED_GRAVITITE.get()), null);
                 expect(failures, reloaded, true, 1);
                 finish(helper, level, failures);
                 phase[0] = 3;
             } else if (ticks[0] > 400) {
-                failures.add(phase[0] == 0 ? "Sable never put the lifting ship away" : "the lifting ship never loaded again");
+                failures.add(phase[0] == 0 ? "Sable never put the powered ship away" : "the powered ship never loaded again");
                 finish(helper, level, failures);
                 phase[0] = 3;
             }

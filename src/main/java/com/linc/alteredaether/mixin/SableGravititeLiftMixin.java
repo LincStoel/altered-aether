@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Every block Sable lifts on a sub-level passes through its controller's queue; enchanted gravitite is held back here
- * and registered by {@link SableLift} only while it is unpowered. Applied only when Sable is loaded (see AAMixinPlugin).
+ * and registered by {@link SableLift} only while it is powered. Applied only when Sable is loaded (see AAMixinPlugin).
  */
 @Mixin(value = FloatingBlockController.class, remap = false)
 public abstract class SableGravititeLiftMixin implements SableLift.Tracked {

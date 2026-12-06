@@ -35,11 +35,11 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Under Sable, enchanted gravitite lifts unless it has a redstone signal: a signal switches it off, so a ship can be
- * set down. Sable decides lift by block state alone, and power isn't part of the Aether block's state, so
+ * Under Sable, enchanted gravitite lifts only while it has a redstone signal, as in the Aether it only floats when
+ * powered. Sable decides lift by block state alone, and power isn't part of the Aether block's state, so
  * mixin/SableGravititeLiftMixin holds back Sable's own registration of every enchanted gravitite block on a sub-level
- * and hands it here; this registers it with Sable while it is unpowered and takes it away again while it is powered,
- * checking every few ticks. Its floating material and strength are data (see data/AAGravititeProvider).
+ * and hands it here; this registers it with Sable while it is powered and takes it away again when it isn't, checking
+ * every few ticks. Its floating material and strength are data (see data/AAGravititeProvider).
  *
  * <p>Loaded only when Sable is: nothing outside this class and its mixin names a Sable type.
  */
@@ -112,7 +112,7 @@ public final class SableLift {
         }
     }
 
-    /** Registers each unpowered enchanted gravitite block with Sable, and unregisters each that gains power. */
+    /** Registers each powered enchanted gravitite block with Sable, and unregisters each that has lost power. */
     private static void update(Tracked controller) {
         ServerLevel level = controller.altered_aether$level();
         long[] known;
@@ -130,13 +130,13 @@ public final class SableLift {
             synchronized (controller) {
                 lifting = controller.altered_aether$lifting().contains(packed);
             }
-            boolean lifts = level.getBlockState(pos).is(gravitite.getBlock()) && !level.hasNeighborSignal(pos);
-            if (lifts == lifting) {
+            boolean powered = level.getBlockState(pos).is(gravitite.getBlock()) && level.hasNeighborSignal(pos);
+            if (powered == lifting) {
                 continue;
             }
             DIRECT.set(true);
             try {
-                if (lifts) {
+                if (powered) {
                     sable.queueAddFloatingBlock(gravitite, pos);
                 } else {
                     sable.queueRemoveFloatingBlock(gravitite, pos);
@@ -145,7 +145,7 @@ public final class SableLift {
                 DIRECT.set(false);
             }
             synchronized (controller) {
-                if (lifts) {
+                if (powered) {
                     controller.altered_aether$lifting().add(packed);
                 } else {
                     controller.altered_aether$lifting().remove(packed);

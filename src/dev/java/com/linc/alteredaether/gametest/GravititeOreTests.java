@@ -241,7 +241,7 @@ public final class GravititeOreTests {
 
     /** Sable ships carrying gravitite (see GravititeSableCheck); passes without Sable. */
     @GameTest(template = "arena", timeoutTicks = 1000)
-    public static void sableShipsLiftUnlessPowered(GameTestHelper helper) {
+    public static void sableShipsLiftOnlyWhenPowered(GameTestHelper helper) {
         if (!net.neoforged.fml.ModList.get().isLoaded("sable") || !GravititeRework.active()) {
             helper.succeed();
             return;
