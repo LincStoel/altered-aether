@@ -1,0 +1,70 @@
+# Changelog
+
+## 1.5.0
+
+Everything since 1.4.0.
+
+### New
+
+**Storm electricity.** Lightning from the Aether's storms can be caught and stored as Aether Essence (Æ). Æ works as Forge Energy, so other mods' cables and machines connect to it.
+- **Aether Jar:** a lightning strike fills it, it keeps its charge when broken, and a lightning rod on a charged jar shocks whatever touches it. Jars facing the same way merge into large jars, like Create's fluid tanks. A jar stood on a charged jar charges the one below. There's also a Creative Aether Jar.
+- **Live copper:** a charged jar standing on copper electrifies up to 64 joined copper blocks.
+- **Squall Insulator and Generator:** catch a squall in the bowl to make a Squall Generator. It burns aerclouds or takes Æ, and arcs every second. The arcs shock mobs, strip a stage of oxidation from copper, send redstone pulses, flash-smelt dropped items, and charge a jar through a lightning rod.
+- **With Create:** a running generator heats a basin, and superheats it with Deep Aether's aerclouds. A generator above a belt or depot flash-blasts the items on it. The **Aerogel Wheel** turns Æ into rotation: 12 RPM and 1024 stress units.
+
+**Solar plant (with Create).** Runs Create's boilers without fire.
+- **Zanite Crystal Glass** and panes.
+- **Solar Receiver:** merges like a fluid tank, glows with the heat it gets, and makes steam from water.
+- **Zanite Lenses:** they turn to reflect the sun onto the receiver.
+- **Steam:** piped into a Create boiler, it gives the boiler heat and water, so no burner or water line is needed.
+- Goggles readout and Ponder scenes. The settings are in the server config.
+
+**Essence Channels and Wellsprings.** Orbs of light that give a steady flow of Æ. Channels hang over Highlands islets, and stronger Wellsprings hang over the landmarks.
+- **Dowsing Rod:** glows blue when pointed toward the nearest orb.
+- **Essence Capstones:** a circle of them around an orb, set with matched gems in opposite pairs, draws its flow.
+- **Essence Plinth:** charges Aether Jars and infuses items, such as holystone into celezite and a glass bottle into a **Quintessence Phial**. Datapacks can add their own infusion recipes.
+- **Blessing:** inside a working circle you heal and your held items are slowly mended. A Quintessence Phial carries the blessing with you.
+- **Liquid Quintessence:** a Skyroot bucket filled on the plinth gives the **Skyroot Quintessence Bucket**. The fluid sets into Aether stones against water, so you can build holystone, celezite, sylicite and icestone generators. Create spouts, item drains and pipes handle it.
+- JEI pages, Jade info, and Ponder scenes for the circle, charging, infusion and quintessence generators.
+
+**Aether Sails (with Create and Sable).** Sails made of cold aercloud that push a ship along the Aether's essence currents.
+- A sheet needs 8 or more sails.
+- Thrust grows with each whole 8 sails, like Create's windmills.
+- The currents are stronger higher up and near Channels and Wellsprings.
+- A redstone signal stops a sheet. There's no top speed, but ships slow down near the edge of the loaded world.
+
+**Rivers.** Rivers rise from springs in the Aether Plateau, Flower Bowls and Skyroot Meadows and wind both ways, stepping down in falls. They end by spilling off island edges, running into lakes, or widening into pools. They have mud beds, banks, seagrass, kelp, lily pads, tropical fish, and ice where it's cold.
+
+**Creeks.** Some Highlands islets have a pond with a winding stream running off the islet's edge. Some ponds have a hovering water-spout fountain.
+
+**Golem tablet.** A block that sets your golem network's priority: drag the linked chests into the order you want them filled, and golems sort to it. A comparator reads how full the network is.
+
+**Golem Chest Network screen.** Use a golem with an empty hand to see everything its network stores, with search, sorting and JEI search sync. Picking an item makes the chests holding it glow. JEI's "+" button picks a recipe's ingredients, and Ctrl+Z restores cleared picks.
+
+**Ambrosium campfire respawn.** A lit ambrosium campfire sets your respawn point in the Aether.
+
+**Create fan poisoning.** With Deep Aether, Create fans poison items through Deep Aether's poison, and inebriate anyone who walks through that air.
+
+### Changed
+- **Atolls:** they now float high in the Highlands on islets of their own and merge with the islets they touch. They're rarer and have no moat. The snowline is gone.
+- **Gravitite golems:**
+  - They move at half speed.
+  - A storage pebble now costs an Aether stone or glowstone dust.
+  - Every pin is strict: a pinned chest holds only its item.
+  - Supplementaries item shelves pin like item frames.
+  - When two chests are pinned to the same item, the narrower pin gets it.
+  - A Create item vault counts as one store.
+  - Curios and totems are grouped with equipment.
+  - Big networks plan their sorting off the server thread.
+- **Falling boulders:** only one lands in any chunk. A player's timer pauses while they're near an earlier landing. Boulders sink in water before settling.
+- **Aerclouds weigh nothing** on Sable ships.
+- **Enchanted gravitite** on a Sable ship wakes the ship when its lift is switched on or off.
+- **Server config:** settings players must share with the server (golems per network, dowsing range, solar, sails) now live in a per-world server config. It reaches players live when the file is reloaded.
+- **World generation settings** stay fixed for the session; edits take effect after a restart.
+- **The tall Aether** (-64..319) is the only supported height.
+
+### Fixed
+- Chunks that stopped loading after a long teleport or a change of dimension, until you relogged.
+- A crash when opening the creative menu.
+- A "Resource reload failed" error on launch.
+- Saving client settings no longer makes the world blink.
