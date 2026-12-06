@@ -12,7 +12,7 @@
 # You should have received a copy of the GNU General Public License along with this program. If not, see
 # <https://www.gnu.org/licenses/>.
 """
-Writes the essence circle's three Ponder schematics (see compat/create/EssencePonder) into
+Writes the essence circle's three Ponder schematics, and Liquid Quintessence's one, (see compat/create/EssencePonder) into
 src/main/resources/assets/altered_aether/ponder/:
 
 - essence_circle.nbt (13x4x13): an Essence Channel at (6,2,6) and eight empty capstones level with it, each on a
@@ -23,6 +23,8 @@ src/main/resources/assets/altered_aether/ponder/:
   (9,1,8) and (1,1,2) inside the reach, and one at (10,1,10) beyond it.
 - essence_infusion.nbt (11x7x11): a Channel at (5,5,5) in a full circle of capstones holding enchanted gravitite, on
   four-block pillars (cardinals 4 out, diagonals 3), and an essence plinth four blocks below it at (5,1,5).
+- quintessence_generators.nbt (7x4x7): a two-layer skyroot floor with a one-wide channel cut along z=2 from x=1 to
+  x=5, a notch through the floor in front of its middle (x=2..4, z=0..1) and a pillar at (3,2..3,3) to pour from.
 """
 import gzip
 import pathlib
@@ -154,3 +156,19 @@ for x, z in [(5, 1), (8, 2), (9, 5), (8, 8), (5, 9), (2, 8), (1, 5), (2, 2)]:
 blocks[(5, 1, 5)] = state("altered_aether:essence_plinth")
 nbt[(5, 1, 5)] = entity("altered_aether:essence_plinth")
 write("essence_infusion.nbt", (11, 7, 11), blocks, nbt)
+
+# quintessence: a skyroot floor with a one-wide channel cut along z=2 from x=1 to x=5, a notch through both layers in
+# front of its middle (x=2..4, z=0..1) so the block under (3,1,2), where the stone sets, shows from the side, and a
+# two-block pillar at (3,2..3,3) behind it to pour from; the scene pours the fluids in and swaps that block
+FLOOR = state("aether:skyroot_planks")
+blocks = {}
+for x in range(7):
+    for z in range(7):
+        notch = 2 <= x <= 4 and z <= 1
+        if not notch:
+            blocks[(x, 0, z)] = FLOOR
+            if not (z == 2 and 1 <= x <= 5):
+                blocks[(x, 1, z)] = FLOOR
+blocks[(3, 2, 3)] = PLATE
+blocks[(3, 3, 3)] = PLATE
+write("quintessence_generators.nbt", (7, 4, 7), blocks)

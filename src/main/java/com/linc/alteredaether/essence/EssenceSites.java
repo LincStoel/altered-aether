@@ -115,6 +115,17 @@ public final class EssenceSites {
                 || player.getOffhandItem().is(EssenceRegistries.DOWSING_ROD.get());
     }
 
+    /**
+     * Has the channel cells within {@code range} of (x, z) worked out ahead on SiteWarmer's thread, so {@link #nearest}
+     * will know them (an Aether sail's ship asks this as it crosses into a new cell).
+     */
+    public static void warmAround(ServerLevel level, int x, int z, int range) {
+        EssenceField field = EssenceField.get(level.dimension());
+        if (field != null) {
+            warm(field, x, z, range);
+        }
+    }
+
     /** Queues a search of every channel cell within {@code range} of (x, z) not yet known, on SiteWarmer's thread. */
     private static void warm(EssenceField field, int x, int z, int range) {
         int cell = EssenceField.CELL;

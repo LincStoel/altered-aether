@@ -19,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec.BooleanValue;
 import net.neoforged.neoforge.common.ModConfigSpec.DoubleValue;
 import net.neoforged.neoforge.common.ModConfigSpec.IntValue;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -46,6 +47,9 @@ public final class AAServerConfig {
     public static final DoubleValue SOLAR_RAIN_FACTOR;
     public static final DoubleValue SOLAR_THUNDER_FACTOR;
     public static final IntValue SOLAR_RAYCASTS_PER_TICK;
+    public static final DoubleValue SAIL_THRUST;
+    public static final BooleanValue SAIL_SLOW_NEAR_UNLOADED;
+    public static final IntValue SAIL_MIN_SHEET;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -88,6 +92,20 @@ public final class AAServerConfig {
         SOLAR_RAYCASTS_PER_TICK = b.comment("Lenses each receiver checks for sky and sight line per tick.")
                 .defineInRange("raycasts_per_tick", 16, 1, 10_000);
         b.pop();
+
+        b.comment("Aether sails (with Create and Sable): big enough sheets push a ship on the currents of essence.")
+                .push("aether_sail");
+        SAIL_THRUST = b.comment("Push of one sail at the currents' base strength (low down, away from essence channels),",
+                        "in Sable's force units. Up to 2.5x higher up and 2x near a channel.")
+                .defineInRange("thrust_per_sail", 3.0, 0.0, 10_000.0);
+        SAIL_SLOW_NEAR_UNLOADED = b.comment("Whether sails ease off, and then hold the ship back, as it nears the edge of",
+                        "the loaded world, so it can't outrun chunk loading. Turned off, sails push on regardless.")
+                .define("slow_near_unloaded", true);
+        SAIL_MIN_SHEET = b.comment("Sails per step of thrust, as with Create's windmills: a sheet (sails touching and facing the",
+                        "same way) needs at least this many to catch the currents, and its thrust only climbs with each",
+                        "whole step more (by default 8 to 15 sails push as 8, 16 to 23 as 16).")
+                .defineInRange("min_sheet", 8, 1, 1024);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -98,6 +116,11 @@ public final class AAServerConfig {
 
     /** The value in force, or its default while no world's config is loaded (a client in the menus). */
     public static double get(DoubleValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    /** The value in force, or its default while no world's config is loaded (a client in the menus). */
+    public static boolean get(BooleanValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 

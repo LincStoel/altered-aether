@@ -45,6 +45,7 @@ public final class AADataGen {
         generator.addProvider(event.includeServer(), new AAElectricProvider(output));
         generator.addProvider(event.includeServer(), new AAEssenceProvider(output));
         generator.addProvider(event.includeServer(), new AASolarProvider(output));
+        generator.addProvider(event.includeServer(), new AASailProvider(output));
         generator.addProvider(event.includeServer(), new AABoulderProvider(output));
         generator.addProvider(event.includeServer(), new AASurfaceRuleProvider(output));
         generator.addProvider(event.includeServer(), new AAGravititeProvider(

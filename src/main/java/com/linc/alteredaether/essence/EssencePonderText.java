@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The words of the essence circle's Ponder scenes (compat/create/EssencePonder), kept apart from them so the
+ * The words of the essence circle's and Liquid Quintessence's Ponder scenes (compat/create/EssencePonder), kept apart from them so the
  * language file can be generated without Create: Ponder looks each line up by its number in its scene.
  */
 public final class EssencePonderText {
@@ -71,7 +71,20 @@ public final class EssencePonderText {
             "A phial remembers its source: one made at a Wellspring is twice as strong",
             "Take things back with an empty hand, finished ones first. Hoppers, funnels and Mechanical Arms can work it too",
             "Infusions are a recipe type of their own, altered_aether:essence_infusion, so datapacks can add more. JEI lists each with its cost"));
-    public static final List<Scene> ALL = List.of(CIRCLE, CHARGING, INFUSION);
+    public static final Scene GENERATORS = new Scene("quintessence_generators", "Setting Liquid Quintessence into Stone",
+            List.of(
+            "A Skyroot Quintessence Bucket pours out a source of Liquid Quintessence",
+            "Where flowing quintessence meets water, it sets into stone, as lava does",
+            "Over most blocks it sets into Holystone",
+            "Mine it and the quintessence flows back and sets again: a Holystone generator",
+            "The block under the spot where it sets decides the stone",
+            "Over a block of enchanted gravitite it sets into Celezite",
+            "Over an ambrosium block, Sylicite",
+            "Over ice, Icestone",
+            "A source block that meets water sets into Nadirite, whatever lies under it. Nothing flows back, so this can't be repeated",
+            "A Skyroot Bucket scoops a source back up",
+            "Quintessence falling onto water sets the water itself, so the block under the water decides the stone"));
+    public static final List<Scene> ALL = List.of(CIRCLE, CHARGING, INFUSION, GENERATORS);
 
     private static String number(int value) {
         return String.format(java.util.Locale.ROOT, "%,d", value);

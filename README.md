@@ -321,6 +321,23 @@ slowing or breaking them. The clouds they touch, and those a block around, turn 
 one: anyone else still stands, bounces and drifts on it as usual, so the crew on an open deck isn't pushed off as the
 ship sails through, while a player on the cloud beside it doesn't fall. Clouds built into a ship collide as any block does.
 
+### Aether Sails (with Create and Sable)
+
+A film of cold aercloud on a skyroot frame that rides the currents of Aether essence. Four come from a cold aercloud,
+two skyroot sticks and a zanite gemstone (`CS` over `SZ`).
+- **Sheets.** Sails placed edge to edge, facing the same way, make a sheet, framed only round its outer edge. A sheet
+  of 8 or more (configurable) catches the currents in the Aether, letting off the odd mote of light from its mirrored back;
+  a smaller one, or one anywhere else, fades clear, leaving only the frame. A redstone signal to any of its sails stills the whole sheet.
+- **Thrust.** On a ship, each sail pushes the way its cloudy front faces, always forward and only along the level:
+  tilt a sheet up or down to tack, and it pushes less. As with Create's windmills, a sheet's thrust climbs only with
+  each whole 8 sails (configurable): 8 to 15 push as 8, 16 to 23 as 16. A sail used on a sail goes beside it in the sheet, as Create's
+  sails do (sneak to place it the ordinary way); otherwise its front faces you. They weigh next to nothing.
+- **Currents.** Stronger with height: half as strong again at the Highlands, two and a half times at the top of the
+  world. Twice as strong near an Essence Channel or Wellspring, fading out by 48 blocks. Both together give five times.
+- **Speed.** Sails have no top speed: they keep pushing, and a ship goes as fast as its push against its weight and
+  drag allow, but never faster than the world ahead of it is loaded: near the edge of the loaded world they slow it
+  down (this can be turned off).
+
 ## A taller Aether
 
 Altered Aether makes the Aether -64..319 like the Overworld, with deeper islands and room for the tallest landmarks.
@@ -355,7 +372,7 @@ Highlands' islets wears a **cloud skirt**, a collar of the same cloud round its 
 | Mowzie's Mobs | nagas in Deep Aether's Yagroot Swamp; lanterns in the Skyroot Cathedral and Deep Aether's Luminescent Forest                                                                                                                                                           |
 | Integrated Villages | its airship village in the Aether, and no longer in the overworld (configurable)                                                                                                                                                                      |
 | Aether: Beyond Parity | its ambrosium campfire is replaced                                                                                                                                                                                                                    |
-| Sable | falling boulders; ships pass through aerclouds; gravitite lifts (enchanted gravitite only while powered)                                                                                                                                                  |
+| Sable | falling boulders; ships pass through aerclouds; gravitite lifts (enchanted gravitite only while powered); with Create, Aether Sails                                                                                                                       |
 | Create Simulated (Create Aeronautics) | falling boulders pass through its void-holding "end sea" while ships don't; the Aether's end sea is lowered to the world's floor                                                                                                              |
 | FTB Chunks | falling boulders keep out of claims protected from griefing                                                                                                                                                                                          |
 
@@ -402,7 +419,7 @@ until then, so what is already generated and what comes next always agree.
 server on, which the server sends to everyone who joins. Golems per network and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
 over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
-and how many lenses a receiver checks a tick.
+and how many lenses a receiver checks a tick. Under `[aether_sail]`: each sail's push, whether ships slow near the edge of the loaded world, and the fewest sails in a working sheet.
 
 `config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long

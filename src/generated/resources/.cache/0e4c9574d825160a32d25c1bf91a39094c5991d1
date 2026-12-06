@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-19T19:12:03.7639881	Altered Aether compat
+// 1.21.1	2026-12-05T10:39:49.6236291	Altered Aether compat
 9e4b41058a02f90cae811323d3f629e78379b63e data/altered_aether/cold_sweat/world/biome_temp/aether_plateau.json
 fe191e43b884c4b0221308ed890b6ae0184c136a data/altered_aether/cold_sweat/world/biome_temp/blazing_archwood_grove.json
 8eea6bec9d16a1907613bb9357a614e8cea276bc data/altered_aether/cold_sweat/world/biome_temp/cascading_archwood_grove.json
@@ -53,6 +53,8 @@ e31e75c54f246d4dd8cd35bf90cde89791fc388d data/altered_aether/neoforge/biome_modi
 a1ae89d3bf607b3e80e4d2b4653cd2e0721fd139 data/altered_aether/neoforge/biome_modifier/decoration/scatter_flourishing_deep.json
 c143cc9a63cdcee02aa202d7adc3badd35497615 data/altered_aether/neoforge/biome_modifier/decoration/scatter_vexing.json
 80b3aaa77d4b3af2a1eba1e66511da40c533e106 data/altered_aether/neoforge/biome_modifier/decoration/spawn_snuffle.json
+095219ecf671d18a0904ecf34c355fd3a4d1cd1a data/altered_aether/physics_block_properties/aerclouds.json
+656907ac4c7092d864bf605ff99377d0a8330a91 data/altered_aether/tags/block/sable/aerclouds.json
 c7fe518378dd74d10566ec6dd61b357c4e24bd6f data/altered_aether/worldgen/configured_feature/compat/aoo_copper.json
 d4e17d260e5629772f7a9c6ce99eafc6da89734b data/altered_aether/worldgen/configured_feature/compat/aoo_emerald.json
 62928895b8f2721b02bea4d5565fe63bb155bc60 data/altered_aether/worldgen/configured_feature/compat/aoo_gold.json

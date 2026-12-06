@@ -3,6 +3,10 @@
   "values": [
     "altered_aether:ambrosium_campfire",
     "altered_aether:gleam_vines",
-    "altered_aether:gleam_vines_plant"
+    "altered_aether:gleam_vines_plant",
+    {
+      "id": "altered_aether:aether_sail",
+      "required": false
+    }
   ]
 }

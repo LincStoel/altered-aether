@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.data;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.linc.alteredaether.AlteredAether;
 import net.minecraft.data.PackOutput;
@@ -52,6 +53,31 @@ public final class AACompatProvider extends FeatureData {
         snuffles();
         airshipVillage();
         coldSweat();
+        sableClouds();
+    }
+
+    // -------------------------------------------------------------------------------------- sable
+
+    /**
+     * Aerclouds weigh nothing on a Sable body, as Sable's own rope does: every Aether and Deep Aether cloud, by the
+     * Aether's tag, and the phased aercloud they turn into. Without this they take Sable's default mass, 1.
+     */
+    private void sableClouds() {
+        JsonObject tag = new JsonObject();
+        tag.addProperty("replace", false);
+        JsonArray values = new JsonArray();
+        values.add("#aether:aerclouds");
+        values.add(AlteredAether.MOD_ID + ":phased_aercloud");
+        tag.add("values", values);
+        data("tags/block", AlteredAether.id("sable/aerclouds"), tag);
+
+        JsonObject properties = new JsonObject();
+        properties.addProperty("sable:mass", 0.0);
+        JsonObject json = new JsonObject();
+        json.addProperty("priority", 1001);
+        json.addProperty("selector", "#" + AlteredAether.MOD_ID + ":sable/aerclouds");
+        json.add("properties", properties);
+        data("physics_block_properties", AlteredAether.id("aerclouds"), json, "sable");
     }
 
     // -------------------------------------------------------------------------------------- cold sweat
