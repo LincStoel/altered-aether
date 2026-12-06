@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.compat.create;
 
+import com.aetherteam.aether.block.AetherBlocks;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.electric.AetherJarBlock;
 import com.linc.alteredaether.essence.CapstoneGem;
@@ -22,6 +23,7 @@ import com.linc.alteredaether.essence.EssenceOrbBlockEntity;
 import com.linc.alteredaether.essence.EssencePlinthBlockEntity;
 import com.linc.alteredaether.essence.EssencePonderText;
 import com.linc.alteredaether.essence.EssenceRegistries;
+import com.linc.alteredaether.registry.AARegistries;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.registration.PonderPlugin;
@@ -35,6 +37,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -43,8 +48,10 @@ import java.util.List;
 
 /**
  * The essence circle's Ponder scenes, opened on a capstone (and the plinth): Channels and Wellsprings, where capstones
- * stand, the gems that pair them, charging jars on the plinth and under rods, and infusion on the plinth. The schematics are
- * tools/ponder/make_essence_scenes.py's; the words are {@link EssencePonderText}'s.
+ * stand, the gems that pair them, charging jars on the plinth and under rods, and infusion on the plinth. With them,
+ * opened on the Skyroot Quintessence Bucket, how Liquid Quintessence sets into stone against water
+ * ({@link com.linc.alteredaether.essence.QuintessenceFluid}). The schematics are tools/ponder/make_essence_scenes.py's;
+ * the words are {@link EssencePonderText}'s.
  *
  * <p>Ponder runs no server, so the orb never scans its circle there: the scenes hand it the circle the server would
  * have sent ({@link #circle}), from which it draws its rings and motes, and set the capstones' glow by hand.
@@ -52,6 +59,7 @@ import java.util.List;
 public final class EssencePonder implements PonderPlugin {
     private static final ResourceLocation CAPSTONE = AlteredAether.id("essence_capstone");
     private static final ResourceLocation PLINTH = AlteredAether.id("essence_plinth");
+    private static final ResourceLocation SKYROOT_QUINTESSENCE_BUCKET = AlteredAether.id("skyroot_quintessence_bucket");
     /** The compass points' bits, as {@link EssenceOrbBlockEntity#DX} numbers them. */
     private static final int N = 1, NE = 1 << 1, E = 1 << 2, SE = 1 << 3, S = 1 << 4, SW = 1 << 5, W = 1 << 6,
             NW = 1 << 7;
@@ -69,6 +77,8 @@ public final class EssencePonder implements PonderPlugin {
         helper.forComponents(PLINTH)
                 .addStoryBoard(EssencePonderText.CHARGING.id(), EssencePonder::charging)
                 .addStoryBoard(EssencePonderText.INFUSION.id(), EssencePonder::infusion);
+        helper.forComponents(SKYROOT_QUINTESSENCE_BUCKET)
+                .addStoryBoard(EssencePonderText.GENERATORS.id(), EssencePonder::generators);
     }
 
     /**
@@ -360,6 +370,157 @@ public final class EssencePonder implements PonderPlugin {
         line(scene, text, 9, util.vector().centerOf(orb), 110);
         scene.idle(120);
         scene.markAsFinished();
+    }
+
+    /**
+     * Layout: a two-layer skyroot floor with a one-wide channel along z=2 from x=1 to x=5. Quintessence is poured in at
+     * (1,1,2) and water at (5,1,2); the stone sets at (3,1,2), over the block at (3,0,2), which the scene swaps and a
+     * notch in front shows from the side. A pillar at (3,2..3,3), shown last, is poured from. Every flow and every set
+     * block is placed by hand, as the game would make them.
+     */
+    private static void generators(SceneBuilder scene, SceneBuildingUtil util) {
+        EssencePonderText.Scene text = EssencePonderText.GENERATORS;
+        scene.title(text.id(), text.header());
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 1, 6), Direction.DOWN);
+        // the air the poured column falls through, shown now so the fluid set there later draws
+        scene.world().showSection(util.select().fromTo(3, 2, 2, 3, 3, 2), Direction.DOWN);
+        scene.idle(15);
+
+        BlockPos source = util.grid().at(1, 1, 2), middle = util.grid().at(2, 1, 2), set = util.grid().at(3, 1, 2),
+                under = util.grid().at(3, 0, 2), waterEnd = util.grid().at(4, 1, 2), spring = util.grid().at(5, 1, 2);
+        ItemStack bucket = item("altered_aether:skyroot_quintessence_bucket");
+        ItemStack waterBucket = item("aether:skyroot_water_bucket");
+        ItemStack emptyBucket = item("aether:skyroot_bucket");
+
+        // the bucket poured: a source, and its flow down the channel
+        scene.overlay().showControls(util.vector().topOf(source), Pointing.DOWN, 30).rightClick().withItem(bucket);
+        scene.idle(10);
+        scene.world().setBlock(source, quintessence(0), false);
+        scene.idle(5);
+        scene.world().setBlock(middle, quintessence(1), false);
+        scene.idle(5);
+        scene.world().setBlock(set, quintessence(2), false);
+        line(scene, text, 0, util.vector().centerOf(source), 80);
+        scene.idle(90);
+
+        // water from the other end: where they meet, the flowing quintessence sets
+        scene.overlay().showControls(util.vector().topOf(spring), Pointing.DOWN, 30).rightClick().withItem(waterBucket);
+        scene.idle(10);
+        scene.world().setBlock(spring, water(0), false);
+        scene.idle(5);
+        scene.world().setBlock(waterEnd, water(1), false);
+        scene.idle(5);
+        scene.world().setBlock(set, AetherBlocks.HOLYSTONE.get().defaultBlockState(), true);
+        line(scene, text, 1, util.vector().centerOf(set), 80);
+        scene.idle(90);
+        line(scene, text, 2, util.vector().topOf(set), 70);
+        scene.idle(80);
+
+        // mined, it comes back
+        scene.overlay().showControls(util.vector().topOf(set), Pointing.DOWN, 20).leftClick();
+        scene.idle(10);
+        reset(scene, set, AetherBlocks.HOLYSTONE.get().defaultBlockState());
+        line(scene, text, 3, util.vector().topOf(set), 90);
+        scene.idle(100);
+
+        // the block below chooses the stone
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "under", new AABB(under), 80);
+        line(scene, text, 4, util.vector().centerOf(under), 80);
+        scene.idle(90);
+        swap(scene, util, set, under, AetherBlocks.ENCHANTED_GRAVITITE.get().defaultBlockState(),
+                AARegistries.CELEZITE.natural.block().get().defaultBlockState());
+        line(scene, text, 5, util.vector().topOf(set), 80);
+        scene.idle(90);
+        swap(scene, util, set, under, AetherBlocks.AMBROSIUM_BLOCK.get().defaultBlockState(),
+                AARegistries.SYLICITE.natural.block().get().defaultBlockState());
+        line(scene, text, 6, util.vector().topOf(set), 70);
+        scene.idle(80);
+        swap(scene, util, set, under, Blocks.ICE.defaultBlockState(), AetherBlocks.ICESTONE.get().defaultBlockState());
+        line(scene, text, 7, util.vector().topOf(set), 70);
+        scene.idle(80);
+
+        // a source poured straight against the water sets itself
+        scene.overlay().showControls(util.vector().topOf(waterEnd), Pointing.DOWN, 30).rightClick().withItem(bucket);
+        scene.idle(10);
+        scene.world().setBlock(waterEnd, quintessence(0), false);
+        scene.idle(5);
+        scene.world().setBlock(waterEnd, AARegistries.NADIRITE.natural.block().get().defaultBlockState(), true);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "nadirite", new AABB(waterEnd), 110);
+        line(scene, text, 8, util.vector().topOf(waterEnd), 110);
+        scene.idle(120);
+
+        // the source scooped up, the icestone mined and water poured in its place, over the ice
+        scene.overlay().showControls(util.vector().topOf(source), Pointing.DOWN, 30).rightClick()
+                .withItem(emptyBucket);
+        scene.idle(10);
+        scene.world().setBlock(source, Blocks.AIR.defaultBlockState(), false);
+        scene.world().setBlock(middle, Blocks.AIR.defaultBlockState(), false);
+        line(scene, text, 9, util.vector().centerOf(source), 70);
+        scene.idle(80);
+        scene.overlay().showControls(util.vector().topOf(set), Pointing.DOWN, 20).leftClick();
+        scene.idle(10);
+        scene.world().destroyBlock(set);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(set), Pointing.DOWN, 30).rightClick().withItem(waterBucket);
+        scene.idle(10);
+        scene.world().setBlock(set, water(0), false);
+        scene.world().setBlock(middle, water(1), false);
+        scene.world().setBlock(source, water(2), false);
+        scene.idle(20);
+
+        // poured from above, it sets the water below
+        scene.world().showSection(util.select().fromTo(3, 2, 3, 3, 3, 3), Direction.DOWN);
+        scene.idle(15);
+        BlockPos high = set.above(2);
+        scene.overlay().showControls(util.vector().topOf(high), Pointing.DOWN, 30).rightClick().withItem(bucket);
+        scene.idle(10);
+        scene.world().setBlock(high, quintessence(0), false);
+        scene.idle(5);
+        scene.world().setBlock(set.above(), quintessence(8), false);
+        scene.idle(5);
+        scene.world().setBlock(set, AetherBlocks.ICESTONE.get().defaultBlockState(), true);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "under", new AABB(under), 110);
+        line(scene, text, 10, util.vector().centerOf(set), 110);
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
+    /** The stone at {@code set} mined, the quintessence flowing back in, and setting into {@code stone} again. */
+    private static void reset(SceneBuilder scene, BlockPos set, BlockState stone) {
+        scene.world().destroyBlock(set);
+        scene.idle(10);
+        scene.world().setBlock(set, quintessence(2), false);
+        scene.idle(10);
+        scene.world().setBlock(set, stone, true);
+        scene.idle(10);
+    }
+
+    /** The block under the setting spot changed to {@code below}, and the stone there mined and set again. */
+    private static void swap(SceneBuilder scene, SceneBuildingUtil util, BlockPos set, BlockPos under, BlockState below,
+                             BlockState stone) {
+        scene.overlay().showControls(util.vector().topOf(set), Pointing.DOWN, 20).leftClick();
+        scene.idle(10);
+        scene.world().destroyBlock(set);
+        scene.idle(10);
+        scene.world().setBlock(under, below, true);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "under", new AABB(under), 40);
+        scene.idle(15);
+        scene.world().setBlock(set, quintessence(2), false);
+        scene.idle(10);
+        scene.world().setBlock(set, stone, true);
+        scene.idle(10);
+    }
+
+    /** Liquid Quintessence at {@code level}, as {@link LiquidBlock#LEVEL} counts it (0 a source, 8 falling). */
+    private static BlockState quintessence(int level) {
+        return EssenceRegistries.LIQUID_QUINTESSENCE.get().defaultBlockState().setValue(LiquidBlock.LEVEL, level);
+    }
+
+    private static BlockState water(int level) {
+        return Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, level);
     }
 
     /** Sets what lies on the plinth: its waiting stack, the item worked and what is done (null for none). */
