@@ -7,7 +7,7 @@
     },
     "aether:skyroot_grove": {
       "downfall": 0.8,
-      "temperature": -0.25
+      "temperature": 0.5
     },
     "aether:skyroot_meadow": {
       "downfall": 0.8,
@@ -19,7 +19,7 @@
     },
     "deep_aether:aerglow_forest": {
       "downfall": 0.8,
-      "temperature": 0.2
+      "temperature": 0.5
     },
     "deep_aether:aerlavender_fields": {
       "downfall": 0.8,
@@ -27,7 +27,7 @@
     },
     "deep_aether:blue_aerglow_forest": {
       "downfall": 0.8,
-      "temperature": 0.2
+      "temperature": 0.5
     },
     "deep_aether:cloud": {
       "downfall": 0.5,
@@ -47,7 +47,7 @@
     },
     "deep_aether:mystic_aerglow_forest": {
       "downfall": 0.8,
-      "temperature": 0.2
+      "temperature": 0.5
     },
     "deep_aether:overgrown_cloud": {
       "downfall": 0.3,

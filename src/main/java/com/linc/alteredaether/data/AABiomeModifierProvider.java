@@ -335,21 +335,23 @@ public final class AABiomeModifierProvider extends JsonDataProvider {
     /**
      * Temperatures and downfall matched to comparable overworld biomes, replacing the 0.8 / 0.0 placeholder every
      * stock Aether and Deep Aether biome shares. Keyed by id, so Deep Aether's entries are inert without it.
+     * Below 0.15, less 0.00125 per block above Y 80, exposed water freezes even in a biome with no rain or snow, and
+     * islands reach well past Y 200: nothing here should be under about 0.45.
      */
     private static JsonObject climate() {
         Map<String, float[]> values = new LinkedHashMap<>();
         values.put("aether:skyroot_forest", new float[]{0.65f, 0.8f});
-        values.put("aether:skyroot_grove", new float[]{-0.25f, 0.8f});
+        values.put("aether:skyroot_grove", new float[]{0.5f, 0.8f});
         values.put("aether:skyroot_meadow", new float[]{0.45f, 0.8f});
         values.put("aether:skyroot_woodland", new float[]{0.65f, 0.8f});
-        values.put("deep_aether:aerglow_forest", new float[]{0.2f, 0.8f});
+        values.put("deep_aether:aerglow_forest", new float[]{0.5f, 0.8f});
         values.put("deep_aether:aerlavender_fields", new float[]{0.45f, 0.8f});
-        values.put("deep_aether:blue_aerglow_forest", new float[]{0.2f, 0.8f});
+        values.put("deep_aether:blue_aerglow_forest", new float[]{0.5f, 0.8f});
         values.put("deep_aether:cloud", new float[]{0.45f, 0.5f});
         values.put("deep_aether:golden_grove", new float[]{0.5f, 0.65f});
         values.put("deep_aether:golden_heights", new float[]{0.95f, 0.3f});
         values.put("deep_aether:luminescent_forest", new float[]{0.9f, 0.9f});
-        values.put("deep_aether:mystic_aerglow_forest", new float[]{0.2f, 0.8f});
+        values.put("deep_aether:mystic_aerglow_forest", new float[]{0.5f, 0.8f});
         values.put("deep_aether:overgrown_cloud", new float[]{0.95f, 0.3f});
         values.put("deep_aether:yagroot_swamp", new float[]{0.75f, 0.9f});
 
