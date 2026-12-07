@@ -456,7 +456,7 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
     /** The blocks a river is dressed in, looked up once per chunk. */
     private static final class Palette {
         final BlockState mud, dirt, grass, sylicite, rock;
-        final BlockState holystone, mossy, icestone;
+        final BlockState holystone, mossy;
 
         Palette() {
             Block deepMud = WorldgenConfig.get(AACommonConfig.COMPAT_ENABLED.get("deep_aether"))
@@ -467,14 +467,12 @@ public final class RiverFillFeature extends Feature<NoneFeatureConfiguration> {
             sylicite = AARegistries.SYLICITE.natural.block().get().defaultBlockState();
             holystone = doubleDrops(block("aether:holystone", Blocks.STONE).defaultBlockState());
             mossy = doubleDrops(block("aether:mossy_holystone", Blocks.MOSSY_COBBLESTONE).defaultBlockState());
-            icestone = block("aether:icestone", Blocks.PACKED_ICE).defaultBlockState();
             rock = holystone;
         }
 
-        /** The Plateau's boulder mix, block by block: holystone 4, mossy holystone 3, icestone 1. */
+        /** The Plateau's boulder mix, block by block: holystone 4, mossy holystone 3. */
         BlockState boulder(RandomSource random) {
-            int roll = random.nextInt(8);
-            return roll < 4 ? holystone : roll < 7 ? mossy : icestone;
+            return random.nextInt(7) < 4 ? holystone : mossy;
         }
 
         private static BlockState doubleDrops(BlockState state) {

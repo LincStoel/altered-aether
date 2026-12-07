@@ -99,9 +99,9 @@ public final class AADecorationProvider extends FeatureData {
     // ------------------------------------------------------------------------------------------ boulders
 
     private void boulders() {
-        // The plateau's own palette: mostly holystone, mossed where it is damp, the odd block of icestone.
+        // The plateau's own palette: holystone, mossed where it is damp.
         boulder("plateau", weighted("aether:holystone[double_drops=true]", 4,
-                        "aether:mossy_holystone[double_drops=true]", 3, "aether:icestone", 1),
+                        "aether:mossy_holystone[double_drops=true]", 3),
                 2, 4, 0.7, 0.3, null, false);
         boulder("crag", weighted("aether:icestone", 6, "minecraft:packed_ice", 1, "minecraft:blue_ice", 1),
                 2, 5, 0.8, 0.25, simple("minecraft:snow_block"), false);
@@ -115,9 +115,10 @@ public final class AADecorationProvider extends FeatureData {
         placed("boulder/ambrosium", "boulder/ambrosium", surface(1 / 16.0, "boulders"));
         placed("boulder/dune", "boulder/dune", surface(1 / 12.0, "boulders"));
 
-        // Deep Aether's rocks for the groves that had them; plain holystone and icestone stand in without it
+        // Deep Aether's rocks for the groves that had them; plain holystone stands in without it
         boulder("aseterite", Substitutes.provider("deep_aether:aseterite"), 2, 4, 0.7, 0.3, null, false);
-        boulder("clorite", Substitutes.provider("deep_aether:clorite"), 2, 4, 0.7, 0.3, null, false);
+        boulder("clorite", Substitutes.provider("deep_aether:clorite", List.of("aether:holystone[double_drops=true]")),
+                2, 4, 0.7, 0.3, null, false);
         placed("boulder/aseterite", "boulder/aseterite", surface(1 / 26.0, "boulders"));
         // Long-fallen boulders, in every Aether biome, with or without Sable (see worldgen/boulder/BoulderOres).
         configured("boulder/ancient", "ancient_boulder", new JsonObject());

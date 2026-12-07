@@ -16,7 +16,10 @@
           "Name": "deep_aether:clorite"
         },
         {
-          "Name": "aether:icestone"
+          "Name": "aether:holystone",
+          "Properties": {
+            "double_drops": "true"
+          }
         }
       ]
     }

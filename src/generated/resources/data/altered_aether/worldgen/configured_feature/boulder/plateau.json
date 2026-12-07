@@ -29,12 +29,6 @@
             }
           },
           "weight": 3
-        },
-        {
-          "data": {
-            "Name": "aether:icestone"
-          },
-          "weight": 1
         }
       ]
     }

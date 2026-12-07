@@ -46,9 +46,14 @@ public final class Substitutes {
      */
     public static JsonObject provider(String primary) {
         String id = primary.contains("[") ? primary.substring(0, primary.indexOf('[')) : primary;
+        return provider(primary, CHAINS.getOrDefault(id, List.of()));
+    }
+
+    /** The same with its own fallbacks, where the usual chain doesn't suit. */
+    public static JsonObject provider(String primary, List<String> fallbacks) {
         JsonArray candidates = new JsonArray();
         candidates.add(state(primary));
-        for (String fallback : CHAINS.getOrDefault(id, List.of())) {
+        for (String fallback : fallbacks) {
             candidates.add(state(fallback));
         }
         JsonObject json = new JsonObject();
