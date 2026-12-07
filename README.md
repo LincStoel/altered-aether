@@ -217,7 +217,8 @@ pointed toward the nearest one within 256 blocks.
 
 **Ambrosium campfire**: a campfire of skyroot and ambrosium that burns in the Aether. Use a lit one in the Aether to
 set your respawn point there; you wake beside it. Put it out or break it and the respawn point is lost, like a broken
-bed. Aether: Beyond Parity's campfire is replaced by it when that mod is installed.
+bed. Aether: Beyond Parity's campfire is replaced by it when that mod is installed. With the server config's
+`any_campfire_sets_respawn` on (off by default), any lit campfire in the Aether does the same.
 
 **Gleam vines**: cave vines in Aether colours that hang from the giants' bows and canopies, lit by gleamberries. Hung from leaves, they take on those leaves' colour (client config `gleam_vine_leaf_tint`).
 The berries are eaten like glow berries, foxes pick them and bees grow the vines.
@@ -418,7 +419,8 @@ until then, so what is already generated and what comes next always agree.
   dimension until you relog.
 
 `serverconfig/altered_aether-server.toml`, in each world's folder: the settings players need to agree with the
-server on, which the server sends to everyone who joins. Golems per network and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
+server on, which the server sends to everyone who joins. Under `[campfires]`: whether every campfire sets your respawn
+point in the Aether (`any_campfire_sets_respawn`, off by default). Golems per network and the Dowsing Rod's reach; a value set for these in the common config before they moved there carries
 over into a new world's file. Under `[solar]`: lenses per heat level, heat per receiver block, most heat per receiver, steam per heat level,
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
 and how many lenses a receiver checks a tick. Under `[aether_sail]`: each sail's push, whether ships slow near the edge of the loaded world, and the fewest sails in a working sheet.

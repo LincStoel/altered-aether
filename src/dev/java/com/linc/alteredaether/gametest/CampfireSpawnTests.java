@@ -15,7 +15,8 @@
 package com.linc.alteredaether.gametest;
 
 import com.linc.alteredaether.AlteredAether;
-import com.linc.alteredaether.block.AmbrosiumCampfireBlock;
+import com.linc.alteredaether.block.CampfireSpawn;
+import com.linc.alteredaether.config.AAServerConfig;
 import com.linc.alteredaether.registry.AARegistries;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -26,8 +27,10 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -76,7 +79,7 @@ public final class CampfireSpawnTests {
     @GameTest(template = "arena")
     public static void campfireOutsideAetherSetsNoSpawn(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        if (AmbrosiumCampfireBlock.canSetSpawnIn(level)) {
+        if (CampfireSpawn.canSetSpawnIn(level)) {
             helper.fail("the GameTest level counts as the Aether");
             return;
         }
@@ -91,5 +94,46 @@ public final class CampfireSpawnTests {
             return;
         }
         helper.succeed();
+    }
+
+    /** A vanilla campfire is a respawn point only with any_campfire_sets_respawn on, and only while lit. */
+    @GameTest(template = "arena")
+    public static void anyCampfireRespawnsWithTheSetting(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(4, 1, 4));
+        BlockState lit = Blocks.SOUL_CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true);
+        level.setBlockAndUpdate(pos, lit);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "soul-sleeper"), ClientInformation.createDefault());
+        player.setRespawnPosition(level.dimension(), pos, 0, false, false);
+        if (AAServerConfig.ANY_CAMPFIRE_SETS_RESPAWN.get()) {
+            helper.fail("any_campfire_sets_respawn is on by default");
+            return;
+        }
+        if (wakesAt(player, pos)) {
+            helper.fail("a soul campfire was a respawn point with the setting off");
+            return;
+        }
+        AAServerConfig.ANY_CAMPFIRE_SETS_RESPAWN.set(true);
+        try {
+            if (!wakesAt(player, pos)) {
+                helper.fail("a lit soul campfire was no respawn point with the setting on");
+                return;
+            }
+            level.setBlockAndUpdate(pos, lit.setValue(CampfireBlock.LIT, false));
+            if (wakesAt(player, pos)) {
+                helper.fail("a put-out soul campfire was still a respawn point");
+                return;
+            }
+        } finally {
+            AAServerConfig.ANY_CAMPFIRE_SETS_RESPAWN.set(false);
+        }
+        helper.succeed();
+    }
+
+    /** Whether the player, respawning now, would wake beside the block here. */
+    private static boolean wakesAt(ServerPlayer player, BlockPos pos) {
+        DimensionTransition to = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
+        return !to.missingRespawnBlock() && to.pos().distanceToSqr(Vec3.atBottomCenterOf(pos)) <= 4;
     }
 }

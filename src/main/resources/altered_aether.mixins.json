@@ -13,6 +13,8 @@
     "AerwhaleDeckFloatingMixin",
     "AirshipVillageSetMixin",
     "AirshipVillageSpawnExclusionMixin",
+    "CampfireSpawnMixins$Respawn",
+    "CampfireSpawnMixins$Use",
     "ChunkUnloadRetryMixin",
     "ComparatorInputMixin",
     "CreateBoilerSteamMixins$Data",

@@ -35,6 +35,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class AAServerConfig {
     public static final ModConfigSpec SPEC;
 
+    public static final BooleanValue ANY_CAMPFIRE_SETS_RESPAWN;
     public static final IntValue GOLEM_MAX_NETWORK;
     public static final IntValue DOWSING_RANGE;
     public static final IntValue SOLAR_LENSES_PER_HEAT;
@@ -53,6 +54,13 @@ public final class AAServerConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.comment("Campfires.").push("campfires");
+        ANY_CAMPFIRE_SETS_RESPAWN = b.comment("Whether every lit campfire (any block in #minecraft:campfires) sets your respawn",
+                        "point in the Aether, rather than only the ambrosium campfire. The Aether still puts out",
+                        "ordinary campfires placed there.")
+                .define("any_campfire_sets_respawn", false);
+        b.pop();
+
         b.comment("Gravitite golems.").push("gravitite_golem");
         GOLEM_MAX_NETWORK = b.comment("Most golems one network can hold. A golem that would take a network past this",
                         "rests until there is room.")
