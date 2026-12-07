@@ -30,7 +30,7 @@ from PIL import Image
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 ROOT = REPO / "src/main/resources/assets/altered_aether/textures/block"
-VANILLA = REPO / "build/moddev/artifacts/neoforge-21.1.264-client-extra-aka-minecraft-resources.jar"
+VANILLA = REPO / "build/moddev/artifacts/neoforge-21.1.268-client-extra-aka-minecraft-resources.jar"
 AETHER = REPO / "libs/aether-1.21.1-1.5.10-neoforge.jar"
 ITEM = REPO / "src/main/resources/assets/altered_aether/textures/item"
 

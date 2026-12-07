@@ -31,7 +31,7 @@ from PIL import Image
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 ROOT = REPO / "src/main/resources/assets/altered_aether/textures"
-VANILLA = REPO / "build/moddev/artifacts/neoforge-21.1.264-client-extra-aka-minecraft-resources.jar"
+VANILLA = REPO / "build/moddev/artifacts/neoforge-21.1.268-client-extra-aka-minecraft-resources.jar"
 
 SPARK = (255, 244, 170)
 HAZE = (150, 215, 255)
