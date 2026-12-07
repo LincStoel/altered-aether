@@ -117,7 +117,8 @@ builds a ruin (`cottage`, `keep`, `circle` or `head`) where you stand. All three
 
 **Tempest storms**: storm cells drift over Tempest Peaks and strike the high ground near players, with a warning
 of sparks and thunder first. Lightning rods take strikes as in vanilla. Explosions and scorch marks respect
-`mobGriefing`. Clients see flashes in the distance, rain, sparks and storm fog. With Sable, the storms never single
+`mobGriefing`. Clients see flashes in the distance, rain, sparks and storm fog. They are the Aether's only weather:
+the Overworld's rain and thunder don't show there, under shaderpacks either (configurable). With Sable, the storms never single
 out anyone riding a ship: no strike is drawn by their copper or metal or aimed at the ground under them.
 
 **Storm electricity.** The storms' lightning can be caught and put to work as Aether Essence (Æ), which is Forge
@@ -377,6 +378,7 @@ Highlands' islets wears a **cloud skirt**, a collar of the same cloud round its 
 | Aether: Beyond Parity | its ambrosium campfire is replaced                                                                                                                                                                                                                    |
 | Sable | falling boulders; ships pass through aerclouds; gravitite lifts (enchanted gravitite only while powered); with Create, Aether Sails                                                                                                                       |
 | Create Simulated (Create Aeronautics) | falling boulders pass through its void-holding "end sea" while ships don't; the Aether's end sea is lowered to the world's floor                                                                                                              |
+| Cold Sweat | temperatures for our biomes, and for the Skyroot Grove and Deep Aether's Aerglow Forests |
 | FTB Chunks | falling boulders keep out of claims protected from griefing                                                                                                                                                                                          |
 
 Mobs added to the Aether from other mods spawn only in the Aether by default (each has an `aether_exclusive`
