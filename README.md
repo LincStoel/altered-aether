@@ -308,7 +308,7 @@ Stone breaks off the islands above and falls. Some of it did long ago, and some 
   another Sable body. They don't pile up around a base: a player's half hour only counts down while they are more
   than 128 blocks from everywhere a boulder has come to rest, and no chunk gets a second one. Watching one land earns
   the *Rockfall* advancement.
-- **What is in them.** Mostly holystone, sometimes icestone and, with Deep Aether, aseterite and clorite. Each carries
+- **What is in them.** Holystone or, with Deep Aether, sometimes aseterite or clorite. Each carries
   one ore: one of the Aether's own, or more often one that another Aether biome generates and the one it lands in
   doesn't. Gravitite ore is never one of them. The tag
   `#altered_aether:boulder_ore_blacklist` keeps ores out.

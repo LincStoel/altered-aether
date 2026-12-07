@@ -58,7 +58,6 @@ public final class BoulderOres {
     /** The chance that a boulder carries an ore from another biome, when there is one. */
     private static final double FOREIGN_CHANCE = 0.7;
     /** Boulders are mostly holystone; the rest, with Deep Aether, split its stones. */
-    private static final double ICESTONE_SHARE = 0.15;
     private static final double DEEP_AETHER_SHARE = 0.15;
     private static final List<String> DEEP_AETHER_STONES =
             List.of("deep_aether:aseterite", "deep_aether:clorite", "deep_aether:raw_clorite");
@@ -178,13 +177,9 @@ public final class BoulderOres {
         return 3;
     }
 
-    /** The stone for a boulder: mostly holystone, some icestone, and with Deep Aether some of its own stones. */
+    /** The stone for a boulder: holystone, and with Deep Aether some of its own stones. */
     public static Block pickStone(RandomSource random) {
-        double roll = random.nextDouble();
-        if (roll < ICESTONE_SHARE) {
-            return AetherBlocks.ICESTONE.get();
-        }
-        if (roll < ICESTONE_SHARE + DEEP_AETHER_SHARE && deepAether()) {
+        if (random.nextDouble() < DEEP_AETHER_SHARE && deepAether()) {
             ResourceLocation id = ResourceLocation.parse(DEEP_AETHER_STONES.get(random.nextInt(DEEP_AETHER_STONES.size())));
             return BuiltInRegistries.BLOCK.getOptional(id).orElse(AetherBlocks.HOLYSTONE.get());
         }

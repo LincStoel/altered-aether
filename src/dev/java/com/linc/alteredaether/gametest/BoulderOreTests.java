@@ -83,11 +83,10 @@ public final class BoulderOreTests {
             seen.merge(BoulderOres.pickStone(random), 1, Integer::sum);
         }
         int holystone = seen.getOrDefault(AetherBlocks.HOLYSTONE.get(), 0);
-        int icestone = seen.getOrDefault(AetherBlocks.ICESTONE.get(), 0);
         if (holystone < SAMPLES * 0.6) {
             helper.fail("most boulders should be holystone: " + seen);
-        } else if (icestone == 0 || icestone > holystone) {
-            helper.fail("icestone should be possible but rarer: " + seen);
+        } else if (seen.containsKey(AetherBlocks.ICESTONE.get())) {
+            helper.fail("no boulder should be icestone: " + seen);
         } else {
             helper.succeed();
         }
