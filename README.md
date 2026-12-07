@@ -423,7 +423,7 @@ over into a new world's file. Under `[solar]`: lenses per heat level, heat per r
 the field's radius (per block of height and its cap), the sun's angle for full output, the rain and thunder factors,
 and how many lenses a receiver checks a tick. Under `[aether_sail]`: each sail's push, whether ships slow near the edge of the loaded world, and the fewest sails in a working sheet.
 
-`config/altered_aether-client.toml`: storm fog, sky flashes, local rain, particle density, how the effects adapt
+`config/altered_aether-client.toml`: storm fog, sky flashes, local rain, Overworld weather, particle density, how the effects adapt
 to shaderpacks, and for gravitite golems the glow colour, whether it shows through walls (off by default), how long
 it lasts, flying items on or off, and fewer particles.
 

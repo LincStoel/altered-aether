@@ -28,6 +28,7 @@ public final class AAClientConfig {
     public static final DoubleValue STORM_FOG_STRENGTH;
     public static final BooleanValue SKY_FLASHES;
     public static final BooleanValue LOCAL_RAIN;
+    public static final BooleanValue OVERWORLD_WEATHER;
     public static final DoubleValue PARTICLE_DENSITY;
     public static final EnumValue<ShaderMode> SHADER_MODE;
     public static final BooleanValue GLEAM_VINE_LEAF_TINT;
@@ -78,6 +79,9 @@ public final class AAClientConfig {
         STORM_FOG_STRENGTH = b.defineInRange("storm_fog_strength", 1.0, 0.0, 2.0);
         SKY_FLASHES = b.comment("Distant lightning flashes over storm biomes.").define("sky_flashes", true);
         LOCAL_RAIN = b.comment("Show rain inside storm biomes.").define("local_rain", true);
+        OVERWORLD_WEATHER = b.comment("Let rain and thunder in the Overworld change the Aether's sky too. Off, the Aether stays clear",
+                        "outside its own storms; on, some shaderpacks fill it with fog whenever the Overworld has rain.")
+                .define("overworld_weather", false);
         PARTICLE_DENSITY = b.comment("Multiplier for ambient biome particles added by this mod.")
                 .defineInRange("particle_density", 1.0, 0.0, 4.0);
         SHADER_MODE = b.comment("How atmospheric effects adapt to shaderpacks. AUTO detects Iris.")

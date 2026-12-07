@@ -32,6 +32,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
@@ -87,7 +88,6 @@ public final class StormAtmosphere {
         if (storm < 0.002f) {
             storm = 0;
         }
-        weather(level);
         if (storm <= 0) {
             return;
         }
@@ -99,9 +99,22 @@ public final class StormAtmosphere {
         sparks(level, player, random, boost);
     }
 
+    /** Every frame rather than every tick, so a level the server sends between ticks is never drawn. */
+    @SubscribeEvent
+    public static void onFrame(RenderFrameEvent.Pre event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.dimension().location().equals(THE_AETHER)) {
+            weather(level);
+        }
+    }
+
     /**
-     * The rain and thunder levels: the server's, or the storm's where that is heavier. The server only writes these
-     * when its own weather changes, so whatever differs from what was last written here came from it.
+     * The rain and thunder levels: the storm's alone, or with {@code overworld_weather} on, the server's where that is
+     * heavier. The server's are the Overworld's, which every dimension shares. No rain falls from them in the Aether,
+     * whose biomes have no precipitation, but they grey its sky, and a shaderpack that takes a dry biome in the rain
+     * for a desert (Complementary) fills it with a sandstorm.
+     * <p>The server only writes these when its own weather changes, so whatever differs from what was last written here
+     * came from it.
      */
     private static void weather(ClientLevel level) {
         float rain = level.getRainLevel(1), thunder = level.getThunderLevel(1);
@@ -112,8 +125,9 @@ public final class StormAtmosphere {
             serverThunder = thunder;
         }
         boolean local = AAClientConfig.LOCAL_RAIN.get();
-        writtenRain = Math.max(serverRain, local ? storm * 0.9f : 0);
-        writtenThunder = Math.max(serverThunder, local ? storm * 0.6f : 0);
+        boolean overworld = AAClientConfig.OVERWORLD_WEATHER.get();
+        writtenRain = Math.max(overworld ? serverRain : 0, local ? storm * 0.9f : 0);
+        writtenThunder = Math.max(overworld ? serverThunder : 0, local ? storm * 0.6f : 0);
         level.setRainLevel(writtenRain);
         level.setThunderLevel(writtenThunder);
     }
