@@ -1,0 +1,8 @@
+{
+  "biomes": [
+    "aether:skyroot_grove"
+  ],
+  "max_temp": -16,
+  "min_temp": 21,
+  "units": "F"
+}

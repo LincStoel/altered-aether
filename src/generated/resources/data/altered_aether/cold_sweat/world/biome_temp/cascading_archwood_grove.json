@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "ars_nouveau"
+    }
+  ],
   "biomes": [
     "altered_aether:cascading_archwood_grove"
   ],

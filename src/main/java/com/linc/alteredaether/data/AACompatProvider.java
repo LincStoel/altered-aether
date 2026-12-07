@@ -18,6 +18,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.linc.alteredaether.AlteredAether;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,21 +88,26 @@ public final class AACompatProvider extends FeatureData {
      * the vanilla temperature, which puts the dunes and the rift at 130-175°F.
      */
     private static final Map<String, int[]> COLD_SWEAT_TEMPS = Map.ofEntries(
-            Map.entry("sky_tundra", new int[]{10, 48}),
-            Map.entry("frozen_crags", new int[]{10, 40}),
-            Map.entry("cascading_archwood_grove", new int[]{45, 65}),
-            Map.entry("nurselog_hollow", new int[]{55, 75}),
-            Map.entry("blazing_archwood_grove", new int[]{73, 100}),
-            Map.entry("shrouded_forest", new int[]{50, 70}),
-            Map.entry("skyroot_cathedral", new int[]{50, 70}),
-            Map.entry("flourishing_archwood_grove", new int[]{60, 75}),
-            Map.entry("flower_bowl", new int[]{60, 75}),
-            Map.entry("aether_plateau", new int[]{65, 85}),
-            Map.entry("vexing_archwood_grove", new int[]{75, 95}),
-            Map.entry("flashing_archwood_grove", new int[]{85, 95}),
-            Map.entry("shattered_rift", new int[]{35, 45}),
-            Map.entry("tempest_peaks", new int[]{75, 100}),
-            Map.entry("windswept_dunes", new int[]{35, 120}));
+            Map.entry(NS + "sky_tundra", new int[]{10, 48}),
+            Map.entry(NS + "frozen_crags", new int[]{10, 40}),
+            Map.entry(NS + "cascading_archwood_grove", new int[]{45, 65}),
+            Map.entry(NS + "nurselog_hollow", new int[]{55, 75}),
+            Map.entry(NS + "blazing_archwood_grove", new int[]{73, 100}),
+            Map.entry(NS + "shrouded_forest", new int[]{50, 70}),
+            Map.entry(NS + "skyroot_cathedral", new int[]{50, 70}),
+            Map.entry(NS + "flourishing_archwood_grove", new int[]{60, 75}),
+            Map.entry(NS + "flower_bowl", new int[]{60, 75}),
+            Map.entry(NS + "aether_plateau", new int[]{65, 85}),
+            Map.entry(NS + "vexing_archwood_grove", new int[]{75, 95}),
+            Map.entry(NS + "flashing_archwood_grove", new int[]{85, 95}),
+            Map.entry(NS + "shattered_rift", new int[]{35, 45}),
+            Map.entry(NS + "tempest_peaks", new int[]{75, 100}),
+            Map.entry(NS + "windswept_dunes", new int[]{35, 120}),
+            // Not ours, but AABiomeModifierProvider.climate() warms them to keep their water from freezing.
+            Map.entry("aether:skyroot_grove", new int[]{16, 53}),
+            Map.entry("deep_aether:aerglow_forest", new int[]{44, 62}),
+            Map.entry("deep_aether:blue_aerglow_forest", new int[]{44, 62}),
+            Map.entry("deep_aether:mystic_aerglow_forest", new int[]{44, 62}));
 
     /** Cold Sweat's default config adds this to the whole Aether, on top of the biome. */
     private static final int COLD_SWEAT_AETHER_OFFSET = 32;
@@ -111,19 +117,31 @@ public final class AACompatProvider extends FeatureData {
      * the Aether's eternal day holds dayTime at 18000 (a quarter of its 72000-tick day), which Cold Sweat reads as
      * midnight: min_temp is what players feel. So the high goes in min_temp, the low in max_temp. With the daylight
      * cycle off the Aether's clock sits at -1, and players feel the midpoint. Only Cold Sweat reads this folder, so the
-     * files need no mod condition.
+     * files need no condition for it, but a file naming a biome that doesn't exist crashes the server on loading.
      */
     private void coldSweat() {
         COLD_SWEAT_TEMPS.forEach((biome, temps) -> {
             JsonObject json = new JsonObject();
             com.google.gson.JsonArray biomes = new com.google.gson.JsonArray();
-            biomes.add(NS + biome);
+            biomes.add(biome);
             json.add("biomes", biomes);
             json.addProperty("min_temp", temps[1] - COLD_SWEAT_AETHER_OFFSET);
             json.addProperty("max_temp", temps[0] - COLD_SWEAT_AETHER_OFFSET);
             json.addProperty("units", "F");
-            data("cold_sweat/world/biome_temp", AlteredAether.id(biome), json);
+            ResourceLocation id = ResourceLocation.parse(biome);
+            data("cold_sweat/world/biome_temp", AlteredAether.id(id.getPath()), json, biomeMods(id));
         });
+    }
+
+    /** The mods a biome needs to exist. */
+    private static String[] biomeMods(ResourceLocation biome) {
+        if (biome.getNamespace().equals(DEEP)) {
+            return new String[]{DEEP};
+        }
+        if (biome.getPath().equals("flashing_archwood_grove")) {
+            return new String[]{ARS, ELEMENTAL};
+        }
+        return biome.getPath().endsWith("_archwood_grove") ? new String[]{ARS} : new String[0];
     }
 
     // ------------------------------------------------------------------------------ overworld ores
