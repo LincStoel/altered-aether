@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.1
+
+### New
+- **Campfire respawn setting:** `any_campfire_sets_respawn` in the server config makes any lit campfire set your respawn point in the Aether, as the ambrosium campfire does. Off by default.
+- **Cold Sweat:** temperatures for the Skyroot Grove and Deep Aether's Aerglow Forests.
+
+### Changed
+- **Less icestone:** falling and ancient boulders, the Aether Plateau's boulders and river rocks no longer contain icestone. They're holystone, mossy holystone or, with Deep Aether, its stones. Surface rocks of icestone are now found only in the Frozen Crags and Sky Tundra.
+
+### Fixed
+- A server crash on loading with Cold Sweat but without Ars Nouveau or Ars Elemental.
+- The Overworld's rain and thunder showing in the Aether under shaderpacks, such as Complementary's sandstorms. `overworld_weather` in the client config brings them back.
+- Water freezing in the Skyroot Grove and, high up, in Deep Aether's Aerglow Forests.
+
 ## 1.5.0
 
 Everything since 1.4.0.
