@@ -68,6 +68,11 @@ public final class AAMixinPlugin implements IMixinConfigPlugin {
             // Sable bodies pass through aerclouds, only with Sable there to have them
             return LoadingModList.get().getModFileById("sable") != null;
         }
+        if (mixinClassName.endsWith(".DeepAetherCloudLayerMixin")) {
+            // Deep Aether's cloud sheet meets Integrated Aether's brass dungeon, only with both there
+            return LoadingModList.get().getModFileById("deep_aether") != null
+                    && LoadingModList.get().getModFileById("integrated_aether") != null;
+        }
         if (mixinClassName.contains(".DeepAetherCloudRiderMixins")) {
             // Sable riders pass through Deep Aether's own clouds, only with both there
             return LoadingModList.get().getModFileById("deep_aether") != null
