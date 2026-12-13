@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "altered_aether:mod_enabled",
+      "modid": "integrated_aether"
+    }
+  ],
+  "type": "altered_aether:swap_item",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/trial/tier_1"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/trial/tier_1_ominous"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/trial/tier_2"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/trial/tier_2_ominous"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/trial/tier_3"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/trial/tier_3_ominous"
+        }
+      ]
+    }
+  ],
+  "from": "aether:enchanted_gravitite",
+  "to": "altered_aether:enchanted_gravitite_ingot"
+}

@@ -161,11 +161,40 @@ public final class AAGravititeProvider extends JsonDataProvider {
         modifier.addProperty("type", ID + "gravitite_ore_drops");
         modifier.add("conditions", conditions);
         data("loot_modifiers", AlteredAether.id("gravitite_ore_drops"), modifier);
+        trialSpawnerIngots();
 
         JsonObject list = new JsonObject();
         list.addProperty("replace", false);
-        list.add("entries", strings(List.of(ID + "gravitite_ore_drops")));
+        list.add("entries", strings(List.of(ID + "gravitite_ore_drops", ID + "integrated_aether_trial_ingots")));
         data("loot_modifiers", ResourceLocation.fromNamespaceAndPath("neoforge", "global_loot_modifiers"), list);
+    }
+
+    /**
+     * Integrated Aether's trial spawners give enchanted gravitite blocks, nine ingots each with the rework and paid out
+     * again for every player, so there they give an ingot instead. The one-time Meridian summit chests keep blocks, as
+     * the Aether's dungeon loot does.
+     */
+    private void trialSpawnerIngots() {
+        JsonArray tables = new JsonArray();
+        for (String tier : new String[]{"tier_1", "tier_2", "tier_3"}) {
+            for (String suffix : new String[]{"", "_ominous"}) {
+                JsonObject table = new JsonObject();
+                table.addProperty("condition", "neoforge:loot_table_id");
+                table.addProperty("loot_table_id", "integrated_aether:spawners/trial/" + tier + suffix);
+                tables.add(table);
+            }
+        }
+        JsonObject anyTable = new JsonObject();
+        anyTable.addProperty("condition", "minecraft:any_of");
+        anyTable.add("terms", tables);
+        JsonArray conditions = new JsonArray();
+        conditions.add(anyTable);
+        JsonObject modifier = new JsonObject();
+        modifier.addProperty("type", ID + "swap_item");
+        modifier.add("conditions", conditions);
+        modifier.addProperty("from", BLOCK);
+        modifier.addProperty("to", INGOT);
+        data("loot_modifiers", AlteredAether.id("integrated_aether_trial_ingots"), modifier, "integrated_aether");
     }
 
     // ------------------------------------------------------------------------------------------------ recipes --
