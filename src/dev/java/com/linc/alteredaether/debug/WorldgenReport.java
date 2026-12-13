@@ -205,24 +205,26 @@ public final class WorldgenReport {
     }
 
     /**
-     * The nearest of each Aether and Deep Aether structure, with its bounding box against the ground under its
-     * centre: a check that the tall-Aether height remap puts structures where they belong. Only structure starts
-     * are generated, never whole chunks.
+     * The nearest of each Aether, Deep Aether and Integrated Aether structure, with its type (the Aether's own, or a
+     * mod's rebuild) and its bounding box against the ground under its centre: a check that the tall-Aether height
+     * remap puts structures where they belong. Only structure starts are generated, never whole chunks.
      */
     private static void structureHeights(ServerLevel level, int originX, int originZ, List<String> lines) {
         var registry = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState random = level.getChunkSource().randomState();
-        lines.add(String.format("%-44s %-22s %-14s %s", "structure", "at", "box y", "ground under centre"));
+        lines.add(String.format("%-80s %-22s %-14s %s", "structure (type)", "at", "box y", "ground under centre"));
         registry.holders().filter(h -> {
             String ns = h.key().location().getNamespace();
-            return ns.equals("aether") || ns.equals("deep_aether") || ns.equals("altered_aether");
+            return ns.equals("aether") || ns.equals("deep_aether") || ns.equals("altered_aether")
+                    || ns.equals("integrated_aether");
         }).sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).forEach(holder -> {
             var found = generator.findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder),
                     new net.minecraft.core.BlockPos(originX, 64, originZ), 160, false);
-            String id = holder.key().location().toString();
+            String id = holder.key().location().toString() + " ("
+                    + net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE.getKey(holder.value().type()) + ")";
             if (found == null) {
-                lines.add(String.format("%-44s none within 160 chunks", id));
+                lines.add(String.format("%-80s none within 160 chunks", id));
                 return;
             }
             var pos = found.getFirst();
@@ -230,7 +232,7 @@ public final class WorldgenReport {
                     net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
             var start = chunk.getStartForStructure(holder.value());
             if (start == null || !start.isValid()) {
-                lines.add(String.format("%-44s %-22s no start", id, pos.toShortString()));
+                lines.add(String.format("%-80s %-22s no start", id, pos.toShortString()));
                 return;
             }
             var box = start.getBoundingBox();
@@ -245,7 +247,7 @@ public final class WorldgenReport {
                 }
                 wasSolid = solid;
             }
-            lines.add(String.format("%-44s %-22s %-14s tops %s", id, cx + "," + cz, box.minY() + ".." + box.maxY(),
+            lines.add(String.format("%-80s %-22s %-14s tops %s", id, cx + "," + cz, box.minY() + ".." + box.maxY(),
                     ground.isEmpty() ? "void" : String.join(" ", ground.subList(0, Math.min(4, ground.size())))));
         });
     }

@@ -829,33 +829,16 @@ public final class AATerrainProvider extends JsonDataProvider {
     }
 
     /**
-     * The Aether's dungeons and large aerclouds take their heights as plain numbers read in Java, which the anchor
-     * remap can't reach, so the tall pack carries the Aether's own files with those numbers stretched: heights mapped
-     * like the terrain, and spans and offsets scaled by 1.5. These are the same values the old datapack used.
+     * The large aercloud takes its height range as a plain number read in Java, which the anchor remap can't reach, so
+     * the tall pack carries the Aether's own file with that span scaled by 1.5. The Aether's dungeons are stretched by
+     * AetherDungeonHeightMixins and SilverDungeonStructureMixin instead: copies of their files here would override
+     * any mod that rebuilds them (Integrated Aether).
      */
     private void aetherStructures() {
-        Set<String> heights = Set.of("minY", "maxY");
-        Set<String> spans = Set.of("rangeY", "aboveTerrain", "belowTerrain", "aboveBottom", "belowTop");
-        for (String name : new String[]{"bronze_dungeon", "silver_dungeon", "gold_dungeon", "large_aercloud"}) {
-            JsonObject structure = ModResources.json("aether", "data", "aether", "worldgen", "structure", name + ".json");
-            for (String key : heights) {
-                if (structure.has(key)) {
-                    structure.addProperty(key, Math.round(1.5 * structure.get(key).getAsInt()) - 64);
-                }
-            }
-            for (String key : spans) {
-                if (structure.has(key)) {
-                    structure.addProperty(key, Math.round(1.5 * structure.get(key).getAsInt()));
-                }
-            }
-            if (name.equals("silver_dungeon")) {
-                // SilverDungeonStructureMixin floats the silver dungeon over the ground; over the void it takes this band.
-                structure.addProperty("minY", 100);
-                structure.addProperty("maxY", 135);
-                structure.addProperty("rangeY", 36);
-            }
-            data("worldgen/structure", ResourceLocation.fromNamespaceAndPath("aether", name), structure);
-        }
+        JsonObject structure = ModResources.json("aether", "data", "aether", "worldgen", "structure",
+                "large_aercloud.json");
+        structure.addProperty("rangeY", Math.round(1.5 * structure.get("rangeY").getAsInt()));
+        data("worldgen/structure", ResourceLocation.fromNamespaceAndPath("aether", "large_aercloud"), structure);
     }
 
     /** The taller Aether: -64..319, matching the Overworld. */
