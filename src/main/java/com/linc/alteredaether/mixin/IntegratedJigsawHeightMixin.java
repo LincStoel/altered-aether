@@ -61,7 +61,8 @@ public abstract class IntegratedJigsawHeightMixin {
             altered_aether$looked = true;
         }
         return altered_aether$projection != null
-                && altered_aether$projection.get(this) instanceof Optional<?> projection && projection.isPresent();
+                // as Object: a VarHandle call's signature names its argument types, and this mixin class must not be named
+                && altered_aether$projection.get((Object) this) instanceof Optional<?> projection && projection.isPresent();
     }
 
     @ModifyExpressionValue(method = "findGenerationPoint", at = @At(value = "INVOKE",
