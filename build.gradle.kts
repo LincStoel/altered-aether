@@ -116,6 +116,10 @@ neoForge {
             systemProperty("altered_aether.bench", (findProperty("aaBench") as String?) ?: "")
             // -PaaStructures=true adds each Aether structure's height against its ground to the report.
             systemProperty("altered_aether.report.structures", (findProperty("aaStructures") as String?) ?: "false")
+            // -PaaProbe=x,z;x,z prints the structures saved near those points in the Aether and the ground under them.
+            systemProperty("altered_aether.probe", (findProperty("aaProbe") as String?) ?: "")
+            // -PaaProbeFind=x,z;id;id finds the nearest of each structure and prints its true extent and nearby clouds.
+            systemProperty("altered_aether.probe.find", (findProperty("aaProbeFind") as String?) ?: "")
             // -PaaClearance=<cells> adds a survey of how often structures kept clear of our sites are turned down.
             systemProperty("altered_aether.report.clearance", (findProperty("aaClearance") as String?) ?: "")
             // -PaaClimate=<file> writes the climate at every in-region report sample to a CSV, for sizing BiomeTable.

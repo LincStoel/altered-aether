@@ -41,7 +41,9 @@ import java.util.Optional;
  * <p>Its terrain check reads those bounds again, against the ground under the 3x3 chunks round the start, along
  * with {@code allowed_terrain_height_range}, the most that ground may rise or fall: remapped there too, and the range
  * stretched by half like any height difference. Unchanged, Integrated Aether's outposts (at least Y 30, ground
- * within 4) found almost nowhere to stand in the tall Aether.
+ * within 4) found almost nowhere to stand in the tall Aether. Its burying reads them a third time, keeping only the
+ * ground heights inside them for its average and falling back to the lowest when none are: unremapped, ground below
+ * Y 30 was ignored and outposts were set as if on ground at 30, hovering over the real ground.
  *
  * <p>Only applies when Integrated API is loaded; {@code require = 0}, and its projection field is read reflectively
  * rather than shadowed, so an update to it can't stop the game starting (it then just goes unremapped).
@@ -91,16 +93,18 @@ public abstract class IntegratedJigsawHeightMixin {
         return y == Integer.MIN_VALUE || !TallRemap.active(context) ? y : TallRemap.remap(y);
     }
 
-    @ModifyExpressionValue(method = "extraSpawningChecks", at = @At(value = "FIELD",
-            target = "Lcom/craisinlord/integrated_api/world/structures/codecs/YRangeAllowance;minYAllowed:Ljava/util/Optional;"),
+    @ModifyExpressionValue(method = {"extraSpawningChecks", "postLayoutAdjustments", "offsetToNewHeight"},
+            at = @At(value = "FIELD",
+                    target = "Lcom/craisinlord/integrated_api/world/structures/codecs/YRangeAllowance;minYAllowed:Ljava/util/Optional;"),
             require = 0)
     private Optional<Integer> altered_aether$remapCheckedMinY(Optional<Integer> y,
                                                               @Local(argsOnly = true) Structure.GenerationContext context) {
         return TallRemap.active(context) ? y.map(TallRemap::remap) : y;
     }
 
-    @ModifyExpressionValue(method = "extraSpawningChecks", at = @At(value = "FIELD",
-            target = "Lcom/craisinlord/integrated_api/world/structures/codecs/YRangeAllowance;maxYAllowed:Ljava/util/Optional;"),
+    @ModifyExpressionValue(method = {"extraSpawningChecks", "postLayoutAdjustments", "offsetToNewHeight"},
+            at = @At(value = "FIELD",
+                    target = "Lcom/craisinlord/integrated_api/world/structures/codecs/YRangeAllowance;maxYAllowed:Ljava/util/Optional;"),
             require = 0)
     private Optional<Integer> altered_aether$remapCheckedMaxY(Optional<Integer> y,
                                                               @Local(argsOnly = true) Structure.GenerationContext context) {
