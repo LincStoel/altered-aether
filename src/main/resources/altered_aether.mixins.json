@@ -37,6 +37,7 @@
     "SableGravititeLiftMixin",
     "SilverDungeonStructureMixin",
     "SimulatedEndSeaMixin",
+    "StructureSiteClearanceMixin",
     "TallRemapExclusionMixins$Features",
     "TallRemapExclusionMixins$Jigsaw",
     "TallRemapExclusionMixins$Structures",

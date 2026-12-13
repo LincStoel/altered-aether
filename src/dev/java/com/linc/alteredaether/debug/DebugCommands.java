@@ -832,6 +832,9 @@ public final class DebugCommands {
             AlteredAether.LOGGER.info("Worldgen benchmark: {} of {} Aether chunks generated in {} s ({} ms per chunk)",
                     generated, chunks.size(), String.format("%.2f", seconds),
                     String.format("%.1f", seconds * 1000 / Math.max(1, generated)));
+            AlteredAether.LOGGER.info("Worldgen benchmark: {} spots of structures kept clear of our sites checked, {} dropped",
+                    com.linc.alteredaether.worldgen.SiteClearance.checked(),
+                    com.linc.alteredaether.worldgen.SiteClearance.dropped());
             server.submit(() -> surfaceTally(aether, positions)).join();
             server.submit(() -> decorationTally(aether, positions)).join();
             // Long enough for freshly placed water to tick: any basin that leaks shows up as flowing water.

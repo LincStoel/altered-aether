@@ -162,6 +162,14 @@ public final class WorldgenReport {
         riverSurvey(level, originX, originZ, radius, lines);
         seaSurvey(level, originX, originZ, radius, step, lines);
         landmarkSurvey(level, originX, originZ, radius, lines);
+        if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether")) {
+            // on the server thread: loot may make explorer maps, whose structure search isn't thread-safe
+            level.getServer().submit(() -> lootCheck(level, lines)).join();
+        }
+        String clearance = System.getProperty("altered_aether.report.clearance", "");
+        if (!clearance.isBlank()) {
+            clearanceSurvey(level, Integer.parseInt(clearance.trim()), lines);
+        }
         if (Boolean.getBoolean("altered_aether.report.structures")) {
             structureHeights(level, originX, originZ, lines);
         }
@@ -219,8 +227,11 @@ public final class WorldgenReport {
             return ns.equals("aether") || ns.equals("deep_aether") || ns.equals("altered_aether")
                     || ns.equals("integrated_aether");
         }).sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).forEach(holder -> {
+            long searchStart = System.nanoTime();
             var found = generator.findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder),
                     new net.minecraft.core.BlockPos(originX, 64, originZ), 160, false);
+            AlteredAether.LOGGER.info("Structure report: {} searched in {} s", holder.key().location(),
+                    String.format("%.1f", (System.nanoTime() - searchStart) / 1e9));
             String id = holder.key().location().toString() + " ("
                     + net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE.getKey(holder.value().type()) + ")";
             if (found == null) {
@@ -250,6 +261,86 @@ public final class WorldgenReport {
             lines.add(String.format("%-80s %-22s %-14s tops %s", id, cx + "," + cz, box.minY() + ".." + box.maxY(),
                     ground.isEmpty() ? "void" : String.join(" ", ground.subList(0, Math.min(4, ground.size())))));
         });
+        lines.add("Starts kept clear of our sites (dropped): " + com.linc.alteredaether.worldgen.SiteClearance.dropped());
+    }
+
+    /**
+     * For each structure kept clear of our sites: over the candidate spots of its structure sets within {@code cells}
+     * placement cells of the origin, how many could start there at all, and how many of those SiteClearance turned
+     * down. Spots are tested for each structure of a set, whatever the set's own pick would be.
+     */
+    private static void clearanceSurvey(ServerLevel level, int cells, List<String> lines) {
+        var registries = level.registryAccess();
+        var structures = registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        var sets = registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var chunkSource = level.getChunkSource();
+        ChunkGenerator generator = chunkSource.getGenerator();
+        long seed = level.getSeed();
+        lines.add("Clearance survey over " + cells + " cells each way:");
+        structures.getTagOrEmpty(com.linc.alteredaether.AATags.CLEAR_OF_SITES).forEach(holder -> {
+            int candidates = 0, fits = 0, dropped = 0;
+            long started = System.nanoTime();
+            for (var set : sets) {
+                if (set.structures().stream().noneMatch(e -> e.structure().equals(holder))
+                        || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) {
+                    continue;
+                }
+                for (int cx = -cells; cx < cells; cx++) {
+                    for (int cz = -cells; cz < cells; cz++) {
+                        var chunk = spread.getPotentialStructureChunk(seed, cx * spread.spacing(), cz * spread.spacing());
+                        var structure = holder.value();
+                        var context = new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(
+                                registries, generator, generator.getBiomeSource(), chunkSource.randomState(),
+                                level.getStructureManager(), seed, chunk, level, structure.biomes()::contains);
+                        int before = com.linc.alteredaether.worldgen.SiteClearance.dropped();
+                        candidates++;
+                        if (structure.findValidGenerationPoint(context).isPresent()) {
+                            fits++;
+                        } else if (com.linc.alteredaether.worldgen.SiteClearance.dropped() > before) {
+                            dropped++;
+                        }
+                    }
+                }
+            }
+            lines.add(String.format("  %-44s %5d spots, %4d start, %4d dropped for our sites (%.1f s)",
+                    holder.getRegisteredName(), candidates, fits, dropped, (System.nanoTime() - started) / 1e9));
+        });
+    }
+
+    /**
+     * With Integrated Aether: how often the silver dungeon's reward chest holds a rumour map, and what enchanted
+     * gravitite its trial spawners hand out (ingots, never blocks, with the gravitite rework).
+     */
+    private static void lootCheck(ServerLevel level, List<String> lines) {
+        var origin = new net.minecraft.world.phys.Vec3(20_000, 100, -15_000);
+        int rolls = 100, maps = 0;
+        for (int i = 0; i < rolls; i++) {
+            for (var stack : roll(level, origin, "aether:chests/dungeon/silver/silver_dungeon_reward")) {
+                maps += stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) && stack.get(
+                        net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().contains("altered_aether") ? 1 : 0;
+            }
+        }
+        lines.add("Silver reward chest: " + maps + " rumour maps in " + rolls + " rolls");
+        for (String tier : new String[]{"tier_2_ominous", "tier_3", "tier_3_ominous"}) {
+            int blocks = 0, ingots = 0;
+            for (int i = 0; i < rolls; i++) {
+                for (var stack : roll(level, origin, "integrated_aether:spawners/trial/" + tier)) {
+                    String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                    blocks += id.equals("aether:enchanted_gravitite") ? stack.getCount() : 0;
+                    ingots += id.equals("altered_aether:enchanted_gravitite_ingot") ? stack.getCount() : 0;
+                }
+            }
+            lines.add("Trial " + tier + ": " + blocks + " gravitite blocks, " + ingots + " ingots in " + rolls + " rolls");
+        }
+    }
+
+    private static List<net.minecraft.world.item.ItemStack> roll(ServerLevel level, net.minecraft.world.phys.Vec3 origin,
+                                                               String id) {
+        var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse(id)));
+        return table.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, origin)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
     }
 
     /** Every basin and atoll site over the area, validated without generating anything, and why candidates failed. */

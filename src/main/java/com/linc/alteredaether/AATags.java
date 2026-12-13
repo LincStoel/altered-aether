@@ -24,6 +24,9 @@ import net.minecraft.world.level.block.Block;
 
 /** Tags this mod reads. */
 public final class AATags {
+    /** Structures that never start where they would cut into a landmark, giant, lake or river (see SiteClearance). */
+    public static final TagKey<net.minecraft.world.level.levelgen.structure.Structure> CLEAR_OF_SITES =
+            TagKey.create(Registries.STRUCTURE, AlteredAether.id("clear_of_sites"));
     /** Ores that falling and long-fallen boulders never carry, whatever the Aether's biomes generate. */
     public static final TagKey<Block> BOULDER_ORE_BLACKLIST =
             TagKey.create(Registries.BLOCK, AlteredAether.id("boulder_ore_blacklist"));

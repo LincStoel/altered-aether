@@ -116,6 +116,8 @@ neoForge {
             systemProperty("altered_aether.bench", (findProperty("aaBench") as String?) ?: "")
             // -PaaStructures=true adds each Aether structure's height against its ground to the report.
             systemProperty("altered_aether.report.structures", (findProperty("aaStructures") as String?) ?: "false")
+            // -PaaClearance=<cells> adds a survey of how often structures kept clear of our sites are turned down.
+            systemProperty("altered_aether.report.clearance", (findProperty("aaClearance") as String?) ?: "")
             // -PaaClimate=<file> writes the climate at every in-region report sample to a CSV, for sizing BiomeTable.
             systemProperty("altered_aether.report.climate", (findProperty("aaClimate") as String?) ?: "")
             // -PaaRender=true writes top and side views of the benchmark's area to run-server/renders/. A benchmark
