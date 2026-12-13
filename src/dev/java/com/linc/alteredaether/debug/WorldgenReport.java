@@ -169,6 +169,9 @@ public final class WorldgenReport {
         String clearance = System.getProperty("altered_aether.report.clearance", "");
         if (!clearance.isBlank()) {
             clearanceSurvey(level, Integer.parseInt(clearance.trim()), lines);
+            if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether")) {
+                outpostTerrain(level, 4 * Integer.parseInt(clearance.trim()), lines);
+            }
         }
         if (Boolean.getBoolean("altered_aether.report.structures")) {
             structureHeights(level, originX, originZ, lines);
@@ -305,6 +308,66 @@ public final class WorldgenReport {
             lines.add(String.format("  %-44s %5d spots, %4d start, %4d dropped for our sites (%.1f s)",
                     holder.getRegisteredName(), candidates, fits, dropped, (System.nanoTime() - started) / 1e9));
         });
+    }
+
+    /**
+     * Integrated API's terrain check for Integrated Aether's outposts, redone at each candidate spot of their set: the
+     * ground at the middle of the 3x3 chunks round the start must all be there, at least Y 30 (remapped in the tall
+     * Aether), and within 4 of each other (6 when tall). Counts why spots fail, and how far apart the ground is.
+     */
+    private static void outpostTerrain(ServerLevel level, int cells, List<String> lines) {
+        var sets = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var set = sets.get(net.minecraft.resources.ResourceLocation.parse("integrated_aether:outposts"));
+        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) {
+            return;
+        }
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        boolean tall = level.getMinBuildHeight() < 0;
+        int minY = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remap(30) : 30;
+        int allowed = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remapOffset(4) : 4;
+        int spots = 0, voids = 0, low = 0, steep = 0, liquid = 0, pass = 0;
+        int[] spreads = new int[6]; // <=allowed, <=8, <=12, <=20, <=40, more
+        for (int cx = -cells; cx < cells; cx++) {
+            for (int cz = -cells; cz < cells; cz++) {
+                var chunk = spread.getPotentialStructureChunk(level.getSeed(), cx * spread.spacing(), cz * spread.spacing());
+                spots++;
+                int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                boolean hole = false;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        int y = generator.getBaseHeight(((chunk.x + dx) << 4) + 7, ((chunk.z + dz) << 4) + 7,
+                                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+                        hole |= y <= level.getMinBuildHeight();
+                        lo = Math.min(lo, y);
+                        hi = Math.max(hi, y);
+                    }
+                }
+                int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+                int ground = generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                        level, randomState);
+                boolean wet = !generator.getBaseColumn(x, z, level, randomState).getBlock(ground - 1).getFluidState().isEmpty();
+                if (hole) {
+                    voids++;
+                    continue;
+                }
+                int range = hi - lo;
+                spreads[range <= allowed ? 0 : range <= 8 ? 1 : range <= 12 ? 2 : range <= 20 ? 3 : range <= 40 ? 4 : 5]++;
+                if (lo < minY) {
+                    low++;
+                } else if (range > allowed) {
+                    steep++;
+                } else if (wet) {
+                    liquid++;
+                } else {
+                    pass++;
+                }
+            }
+        }
+        lines.add(String.format("Outpost terrain over %d spots (min Y %d, range %d): %d over void, %d too low, %d too steep,"
+                + " %d wet, %d pass", spots, minY, allowed, voids, low, steep, liquid, pass));
+        lines.add(String.format("  ground spread with no void: <=%d %d, <=8 %d, <=12 %d, <=20 %d, <=40 %d, more %d",
+                allowed, spreads[0], spreads[1], spreads[2], spreads[3], spreads[4], spreads[5]));
     }
 
     /**
