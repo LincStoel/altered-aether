@@ -38,6 +38,7 @@
     "SableGravititeLiftMixin",
     "SilverDungeonStructureMixin",
     "SimulatedEndSeaMixin",
+    "PoolElementStructurePieceAccessor",
     "SinglePoolElementAccessor",
     "StructureSiteClearanceMixin",
     "StructureTemplateAccessor",

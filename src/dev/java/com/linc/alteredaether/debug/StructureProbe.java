@@ -81,6 +81,17 @@ final class StructureProbe {
                         ? pool.getElement().toString() : piece.getClass().getSimpleName();
                 lines.add(String.format("  piece y %d..%d x %d..%d z %d..%d  %s", b.minY(), b.maxY(), b.minX(), b.maxX(),
                         b.minZ(), b.maxZ(), element.length() > 110 ? element.substring(0, 110) : element));
+                for (int out : new int[]{2, 5, 9}) {
+                    List<Integer> ring = new ArrayList<>();
+                    for (int t = 0; t <= 4; t++) {
+                        int x = b.minX() + (b.maxX() - b.minX()) * t / 4, z = b.minZ() + (b.maxZ() - b.minZ()) * t / 4;
+                        ring.add(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, b.minZ() - out) - 1);
+                        ring.add(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, b.maxZ() + out) - 1);
+                        ring.add(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.minX() - out, z) - 1);
+                        ring.add(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.maxX() + out, z) - 1);
+                    }
+                    lines.add(String.format("    ground %d outside the piece: %s", out, ring));
+                }
                 int[][] columns = {{(b.minX() + b.maxX()) / 2, (b.minZ() + b.maxZ()) / 2}, {b.minX() + 1, b.minZ() + 1},
                         {b.maxX() - 1, b.minZ() + 1}, {b.minX() + 1, b.maxZ() - 1}, {b.maxX() - 1, b.maxZ() - 1}};
                 for (int[] c : columns) {
