@@ -192,7 +192,7 @@ val createMod: Configuration by configurations.creating
 val sableMod: Configuration by configurations.creating
 // Optional mods taken from Modrinth Maven rather than libs/optional/; selected with -PoptionalMods like the rest.
 val optionalMaven: Configuration by configurations.creating
-val optionalMavenModules = listOf("deep-aether", "lithium")
+val optionalMavenModules = listOf("deep-aether", "lithium", "integrated-aether")
 
 configurations.compileOnly {
     extendsFrom(devMods, createMod, sableMod)
@@ -233,6 +233,8 @@ dependencies {
 
     optionalMaven(modrinth("deep-aether", "deep_aether_version")) { isTransitive = false }
     optionalMaven(modrinth("lithium", "lithium_version")) { isTransitive = false }
+    // Integrated Aether rebuilds the Aether's dungeons; it needs Create and Integrated API (both in libs/optional).
+    optionalMaven(modrinth("integrated-aether", "integrated_aether_version")) { isTransitive = false }
 
     "devImplementation"(sourceSets.main.get().output)
 

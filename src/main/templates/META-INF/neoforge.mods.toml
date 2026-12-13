@@ -82,3 +82,11 @@ type="optional"
 versionRange="*"
 ordering="AFTER"
 side="BOTH"
+
+# Optional integration: Integrated Aether replaces the Aether's dungeons; loading after it keeps our data on top of its.
+[[dependencies."${mod_id}"]]
+modId="integrated_aether"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
