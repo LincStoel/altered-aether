@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.mixin;
 
+import com.linc.alteredaether.worldgen.NearbyTries;
 import com.linc.alteredaether.worldgen.SiteClearance;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -22,12 +23,16 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.Optional;
 
-/** A tagged structure finds no spot where its pieces would land on one of our sites (see {@link SiteClearance}). */
+/**
+ * A tagged structure finds no spot where its pieces would land on one of our sites (see {@link SiteClearance}), and
+ * one finding no spot at its chunk may try the chunks round it (see {@link NearbyTries}).
+ */
 @Mixin(Structure.class)
 public abstract class StructureSiteClearanceMixin {
     @ModifyReturnValue(method = "findValidGenerationPoint", at = @At("RETURN"))
     private Optional<Structure.GenerationStub> altered_aether$keepClearOfSites(Optional<Structure.GenerationStub> point,
                                                                              Structure.GenerationContext context) {
-        return SiteClearance.check(point, (Structure) (Object) this, context);
+        Optional<Structure.GenerationStub> checked = SiteClearance.check(point, (Structure) (Object) this, context);
+        return checked.isPresent() ? checked : NearbyTries.retry((Structure) (Object) this, context);
     }
 }

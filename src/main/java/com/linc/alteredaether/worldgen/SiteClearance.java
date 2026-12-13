@@ -28,6 +28,7 @@ import com.linc.alteredaether.worldgen.landmark.LandmarkField;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -71,10 +72,7 @@ public final class SiteClearance {
      */
     public static Optional<Structure.GenerationStub> check(Optional<Structure.GenerationStub> point, Structure structure,
                                                           Structure.GenerationContext context) {
-        if (point.isEmpty() || !(context.chunkGenerator() instanceof NoiseBasedChunkGenerator noise)
-                || !noise.generatorSettings().is(SKYLANDS)
-                || !context.registryAccess().registryOrThrow(Registries.STRUCTURE).wrapAsHolder(structure)
-                .is(AATags.CLEAR_OF_SITES)) {
+        if (point.isEmpty() || !applies(structure, context, AATags.CLEAR_OF_SITES)) {
             return point;
         }
         Structure.GenerationStub stub = point.get();
@@ -88,6 +86,12 @@ public final class SiteClearance {
             return Optional.empty();
         }
         return Optional.of(new Structure.GenerationStub(stub.position(), Either.right(pieces)));
+    }
+
+    /** Whether the structure is in the tag and generating in our skylands. */
+    static boolean applies(Structure structure, Structure.GenerationContext context, TagKey<Structure> tag) {
+        return context.chunkGenerator() instanceof NoiseBasedChunkGenerator noise && noise.generatorSettings().is(SKYLANDS)
+                && context.registryAccess().registryOrThrow(Registries.STRUCTURE).wrapAsHolder(structure).is(tag);
     }
 
     public static int dropped() {

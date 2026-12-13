@@ -171,6 +171,7 @@ public final class WorldgenReport {
             clearanceSurvey(level, Integer.parseInt(clearance.trim()), lines);
             if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether")) {
                 outpostTerrain(level, 4 * Integer.parseInt(clearance.trim()), lines);
+                outpostWindows(level, Integer.parseInt(clearance.trim()), lines);
             }
         }
         if (Boolean.getBoolean("altered_aether.report.structures")) {
@@ -281,7 +282,7 @@ public final class WorldgenReport {
         long seed = level.getSeed();
         lines.add("Clearance survey over " + cells + " cells each way:");
         structures.getTagOrEmpty(com.linc.alteredaether.AATags.CLEAR_OF_SITES).forEach(holder -> {
-            int candidates = 0, fits = 0, dropped = 0;
+            int candidates = 0, fits = 0, nearby = 0, dropped = 0;
             long started = System.nanoTime();
             for (var set : sets) {
                 if (set.structures().stream().noneMatch(e -> e.structure().equals(holder))
@@ -296,17 +297,20 @@ public final class WorldgenReport {
                                 registries, generator, generator.getBiomeSource(), chunkSource.randomState(),
                                 level.getStructureManager(), seed, chunk, level, structure.biomes()::contains);
                         int before = com.linc.alteredaether.worldgen.SiteClearance.dropped();
+                        int foundBefore = com.linc.alteredaether.worldgen.NearbyTries.found();
                         candidates++;
                         if (structure.findValidGenerationPoint(context).isPresent()) {
                             fits++;
-                        } else if (com.linc.alteredaether.worldgen.SiteClearance.dropped() > before) {
-                            dropped++;
+                            nearby += com.linc.alteredaether.worldgen.NearbyTries.found() > foundBefore ? 1 : 0;
                         }
+                        // counts spots where SiteClearance turned down a try, whether or not another then fitted
+                        dropped += com.linc.alteredaether.worldgen.SiteClearance.dropped() > before ? 1 : 0;
                     }
                 }
             }
-            lines.add(String.format("  %-44s %5d spots, %4d start, %4d dropped for our sites (%.1f s)",
-                    holder.getRegisteredName(), candidates, fits, dropped, (System.nanoTime() - started) / 1e9));
+            lines.add(String.format("  %-44s %5d spots, %4d start (%d by a nearby try), %4d with a try dropped for our"
+                    + " sites (%.1f s)", holder.getRegisteredName(), candidates, fits, nearby, dropped,
+                    (System.nanoTime() - started) / 1e9));
         });
     }
 
@@ -368,6 +372,69 @@ public final class WorldgenReport {
                 + " %d wet, %d pass", spots, minY, allowed, voids, low, steep, liquid, pass));
         lines.add(String.format("  ground spread with no void: <=%d %d, <=8 %d, <=12 %d, <=20 %d, <=40 %d, more %d",
                 allowed, spreads[0], spreads[1], spreads[2], spreads[3], spreads[4], spreads[5]));
+    }
+
+    /**
+     * For each candidate outpost spot, the 13x13 chunks round it, and which of them pass Integrated API's terrain check
+     * (ignoring water and our sites): how many cells would find a spot with the chosen chunk alone, with tries on a
+     * 3-chunk grid out to 3 and out to 6, and with any chunk within 5.
+     */
+    private static void outpostWindows(ServerLevel level, int cells, List<String> lines) {
+        var sets = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var set = sets.get(net.minecraft.resources.ResourceLocation.parse("integrated_aether:outposts"));
+        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) {
+            return;
+        }
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        boolean tall = level.getMinBuildHeight() < 0;
+        int minY = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remap(30) : 30;
+        int allowed = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remapOffset(4) : 4;
+        int spots = 0, alone = 0, ring3 = 0, ring6 = 0, any5 = 0;
+        for (int cx = -cells; cx < cells; cx++) {
+            for (int cz = -cells; cz < cells; cz++) {
+                var chunk = spread.getPotentialStructureChunk(level.getSeed(), cx * spread.spacing(), cz * spread.spacing());
+                spots++;
+                int[][] h = new int[15][15];
+                for (int i = 0; i < 15; i++) {
+                    for (int j = 0; j < 15; j++) {
+                        h[i][j] = generator.getBaseHeight(((chunk.x + i - 7) << 4) + 7, ((chunk.z + j - 7) << 4) + 7,
+                                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+                    }
+                }
+                boolean[][] pass = new boolean[13][13];
+                for (int i = 0; i < 13; i++) {
+                    for (int j = 0; j < 13; j++) {
+                        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                        for (int di = 0; di < 3; di++) {
+                            for (int dj = 0; dj < 3; dj++) {
+                                lo = Math.min(lo, h[i + di][j + dj]);
+                                hi = Math.max(hi, h[i + di][j + dj]);
+                            }
+                        }
+                        pass[i][j] = lo > level.getMinBuildHeight() && lo >= minY && hi - lo <= allowed;
+                    }
+                }
+                boolean a0 = pass[6][6], a3 = false, a6 = false, a5 = false;
+                for (int i = 0; i < 13; i++) {
+                    for (int j = 0; j < 13; j++) {
+                        if (!pass[i][j]) {
+                            continue;
+                        }
+                        int di = Math.abs(i - 6), dj = Math.abs(j - 6);
+                        a3 |= di % 3 == 0 && dj % 3 == 0 && di <= 3 && dj <= 3;
+                        a6 |= di % 3 == 0 && dj % 3 == 0;
+                        a5 |= di <= 5 && dj <= 5;
+                    }
+                }
+                alone += a0 ? 1 : 0;
+                ring3 += a3 ? 1 : 0;
+                ring6 += a6 ? 1 : 0;
+                any5 += a5 ? 1 : 0;
+            }
+        }
+        lines.add(String.format("Outpost windows over %d cells: chosen chunk %d, grid of 3 out to 3 (9 tries) %d,"
+                + " out to 6 (25 tries) %d, any chunk within 5 (121) %d", spots, alone, ring3, ring6, any5));
     }
 
     /**
