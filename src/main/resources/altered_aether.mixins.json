@@ -45,6 +45,7 @@
     "StructureTemplateAccessor",
     "TallRemapExclusionMixins$Features",
     "TallRemapExclusionMixins$Jigsaw",
+    "TallRemapExclusionMixins$Points",
     "TallRemapExclusionMixins$Structures",
     "VerticalAnchorMixins$AboveBottom",
     "VerticalAnchorMixins$Absolute",
