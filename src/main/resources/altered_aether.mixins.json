@@ -17,6 +17,7 @@
     "AirshipVillageSpawnExclusionMixin",
     "CampfireSpawnMixins$Respawn",
     "CampfireSpawnMixins$Use",
+    "ChunkMapStructureStateMixin",
     "ChunkUnloadRetryMixin",
     "ComparatorInputMixin",
     "CreateBoilerSteamMixins$Data",
