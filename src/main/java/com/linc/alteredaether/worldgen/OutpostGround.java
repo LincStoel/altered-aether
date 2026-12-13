@@ -32,28 +32,29 @@ import java.util.Optional;
  * their floor. Each outpost's template carries its own buried foundation, a few layers of holystone and dirt under
  * its grass floor, and is sunk by its start offset below the average ground height, the top solid block. That leaves
  * the grass floor one row under the surface, so the outposts are raised one block: the floor then takes the top
- * block's place.
+ * block's place. The surveyor's post is raised one more, its limestone platform standing a block proud of the ground.
  *
  * <p>A thin beard takes the ground as one row over a piece's bottom, the bottom of the foundation here, and carved the
- * land round the shallow outposts down to it, leaving each in a pit. Their ground is set at the row over the floor,
- * the depth they are sunk. The zanite prospect's deep rock base already fills the carved band and sits well, so its
+ * land round the shallow outposts down to it, leaving each in a pit. Their ground is set at the row over the natural
+ * ground. The zanite prospect's deep rock base already fills the carved band and sits well, so its
  * ground is left alone.
  */
 public final class OutpostGround {
-    private record Outpost(int sunk, boolean ground) {
+    /** Sunk: its start offset; raise: blocks it is raised; ground: whether its beard's ground is set. */
+    private record Outpost(int sunk, int raise, boolean ground) {
     }
 
     private static final Map<ResourceLocation, Outpost> OUTPOSTS = Map.of(
-            ResourceLocation.fromNamespaceAndPath("integrated_aether", "moa_roost"), new Outpost(5, true),
-            ResourceLocation.fromNamespaceAndPath("integrated_aether", "surveyors_post"), new Outpost(5, true),
-            ResourceLocation.fromNamespaceAndPath("integrated_aether", "skyroot_waystation"), new Outpost(6, true),
-            ResourceLocation.fromNamespaceAndPath("integrated_aether", "zanite_prospect"), new Outpost(10, false));
+            ResourceLocation.fromNamespaceAndPath("integrated_aether", "moa_roost"), new Outpost(5, 1, true),
+            ResourceLocation.fromNamespaceAndPath("integrated_aether", "surveyors_post"), new Outpost(5, 2, true),
+            ResourceLocation.fromNamespaceAndPath("integrated_aether", "skyroot_waystation"), new Outpost(6, 1, true),
+            ResourceLocation.fromNamespaceAndPath("integrated_aether", "zanite_prospect"), new Outpost(10, 1, false));
 
     private OutpostGround() {
     }
 
     /**
-     * The point raised a block, with its pieces' ground set at the outpost's floor, for the outposts above; otherwise
+     * The point raised, with its pieces' ground set at the natural ground, for the outposts above; otherwise
      * unchanged. Call once per point: a nearby try's point has already been through here.
      */
     public static Optional<Structure.GenerationStub> set(Optional<Structure.GenerationStub> point, Structure structure,
@@ -72,11 +73,14 @@ public final class OutpostGround {
         if (outpost.ground()) {
             for (StructurePiece piece : builder.build().pieces()) {
                 if (piece instanceof PoolElementStructurePiece pool) {
-                    ((PoolElementStructurePieceAccessor) pool).altered_aether$setGroundLevelDelta(outpost.sunk());
+                    // the row over the natural ground, in the piece's own rows once raised
+                    ((PoolElementStructurePieceAccessor) pool).altered_aether$setGroundLevelDelta(
+                            outpost.sunk() + 1 - outpost.raise());
                 }
             }
         }
-        builder.offsetPiecesVertically(1);
-        return Optional.of(new Structure.GenerationStub(point.get().position().above(), Either.right(builder)));
+        builder.offsetPiecesVertically(outpost.raise());
+        return Optional.of(new Structure.GenerationStub(point.get().position().above(outpost.raise()),
+                Either.right(builder)));
     }
 }
