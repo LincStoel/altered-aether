@@ -14,6 +14,7 @@
  */
 package com.linc.alteredaether.mixin;
 
+import com.linc.alteredaether.worldgen.FloatingHeights;
 import com.linc.alteredaether.worldgen.NearbyTries;
 import com.linc.alteredaether.worldgen.SiteClearance;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -25,14 +26,17 @@ import java.util.Optional;
 
 /**
  * A tagged structure finds no spot where its pieces would land on one of our sites (see {@link SiteClearance}), and
- * one finding no spot at its chunk may try the chunks round it (see {@link NearbyTries}).
+ * one finding no spot at its chunk may try the chunks round it (see {@link NearbyTries}). Integrated Aether's floating
+ * structures are first set at their tall-Aether heights, or given up where terrain reaches into them (see
+ * {@link FloatingHeights}).
  */
 @Mixin(Structure.class)
 public abstract class StructureSiteClearanceMixin {
     @ModifyReturnValue(method = "findValidGenerationPoint", at = @At("RETURN"))
     private Optional<Structure.GenerationStub> altered_aether$keepClearOfSites(Optional<Structure.GenerationStub> point,
                                                                              Structure.GenerationContext context) {
-        Optional<Structure.GenerationStub> checked = SiteClearance.check(point, (Structure) (Object) this, context);
+        Optional<Structure.GenerationStub> placed = FloatingHeights.place(point, (Structure) (Object) this, context);
+        Optional<Structure.GenerationStub> checked = SiteClearance.check(placed, (Structure) (Object) this, context);
         return checked.isPresent() ? checked : NearbyTries.retry((Structure) (Object) this, context);
     }
 }

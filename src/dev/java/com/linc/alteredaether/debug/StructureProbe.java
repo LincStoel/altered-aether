@@ -138,8 +138,8 @@ final class StructureProbe {
             }
             BoundingBox box = start.getBoundingBox();
             int top = Integer.MIN_VALUE, bottom = Integer.MAX_VALUE;
-            for (int x = box.minX(); x <= box.maxX(); x += 2) {
-                for (int z = box.minZ(); z <= box.maxZ(); z += 2) {
+            for (int x = box.minX(); x <= box.maxX(); x++) {
+                for (int z = box.minZ(); z <= box.maxZ(); z++) {
                     level.getChunk(x >> 4, z >> 4);
                     boolean inPiece = false;
                     for (StructurePiece piece : start.getPieces()) {
@@ -187,6 +187,7 @@ final class StructureProbe {
             AlteredAether.LOGGER.info("Probe:   aercloud blocks within 48 by y: {}", clouds);
             AlteredAether.LOGGER.info("Probe:   of them in a cloud biome: {}", cloudBiome);
         }
+        AlteredAether.LOGGER.info("Probe: floating heights {}", com.linc.alteredaether.worldgen.FloatingHeights.counts());
     }
 
     private static boolean solid(ServerLevel level, int x, int y, int z) {

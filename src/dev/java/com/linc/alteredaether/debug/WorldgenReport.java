@@ -281,7 +281,13 @@ public final class WorldgenReport {
         ChunkGenerator generator = chunkSource.getGenerator();
         long seed = level.getSeed();
         lines.add("Clearance survey over " + cells + " cells each way:");
-        structures.getTagOrEmpty(com.linc.alteredaether.AATags.CLEAR_OF_SITES).forEach(holder -> {
+        java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> surveyed =
+                new java.util.ArrayList<>();
+        structures.getTagOrEmpty(com.linc.alteredaether.AATags.CLEAR_OF_SITES).forEach(surveyed::add);
+        for (String extra : List.of("aether:gold_dungeon", "aether:silver_dungeon", "deep_aether:brass_dungeon")) {
+            structures.getHolder(net.minecraft.resources.ResourceLocation.parse(extra)).ifPresent(surveyed::add);
+        }
+        surveyed.forEach(holder -> {
             int candidates = 0, fits = 0, nearby = 0, dropped = 0;
             long started = System.nanoTime();
             for (var set : sets) {
@@ -312,6 +318,7 @@ public final class WorldgenReport {
                     + " sites (%.1f s)", holder.getRegisteredName(), candidates, fits, nearby, dropped,
                     (System.nanoTime() - started) / 1e9));
         });
+        lines.add("  floating heights: " + com.linc.alteredaether.worldgen.FloatingHeights.counts());
     }
 
     /**
