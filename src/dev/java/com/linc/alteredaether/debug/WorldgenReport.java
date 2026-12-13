@@ -162,9 +162,10 @@ public final class WorldgenReport {
         riverSurvey(level, originX, originZ, radius, lines);
         seaSurvey(level, originX, originZ, radius, step, lines);
         landmarkSurvey(level, originX, originZ, radius, lines);
-        if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether")) {
+        String loot = System.getProperty("altered_aether.report.loot", "");
+        if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether") && !loot.equals("false")) {
             // on the server thread: loot may make explorer maps, whose structure search isn't thread-safe
-            level.getServer().submit(() -> lootCheck(level, lines)).join();
+            level.getServer().submit(() -> lootCheck(level, !loot.equals("trials"), lines)).join();
         }
         String clearance = System.getProperty("altered_aether.report.clearance", "");
         if (!clearance.isBlank()) {
@@ -446,28 +447,33 @@ public final class WorldgenReport {
 
     /**
      * With Integrated Aether: how often the silver dungeon's reward chest holds a rumour map, and what enchanted
-     * gravitite its trial spawners hand out (ingots, never blocks, with the gravitite rework).
+     * gravitite its trial spawners, the Meridian keepers' included, hand out (ingots, never blocks, with the gravitite
+     * rework). The map rolls search for structures, which can outlast the watchdog; {@code maps} false skips them.
      */
-    private static void lootCheck(ServerLevel level, List<String> lines) {
+    private static void lootCheck(ServerLevel level, boolean maps, List<String> lines) {
         var origin = new net.minecraft.world.phys.Vec3(20_000, 100, -15_000);
-        int rolls = 100, maps = 0;
-        for (int i = 0; i < rolls; i++) {
-            for (var stack : roll(level, origin, "aether:chests/dungeon/silver/silver_dungeon_reward")) {
-                maps += stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) && stack.get(
-                        net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().contains("altered_aether") ? 1 : 0;
+        int rolls = 100;
+        if (maps) {
+            int found = 0;
+            for (int i = 0; i < rolls; i++) {
+                for (var stack : roll(level, origin, "aether:chests/dungeon/silver/silver_dungeon_reward")) {
+                    found += stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) && stack.get(
+                            net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().contains("altered_aether") ? 1 : 0;
+                }
             }
+            lines.add("Silver reward chest: " + found + " rumour maps in " + rolls + " rolls");
         }
-        lines.add("Silver reward chest: " + maps + " rumour maps in " + rolls + " rolls");
-        for (String tier : new String[]{"tier_2_ominous", "tier_3", "tier_3_ominous"}) {
+        for (String tier : new String[]{"trial/tier_2_ominous", "trial/tier_3", "trial/tier_3_ominous",
+                "meridian/keeper", "meridian/meridian_keeper"}) {
             int blocks = 0, ingots = 0;
             for (int i = 0; i < rolls; i++) {
-                for (var stack : roll(level, origin, "integrated_aether:spawners/trial/" + tier)) {
+                for (var stack : roll(level, origin, "integrated_aether:spawners/" + tier)) {
                     String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                     blocks += id.equals("aether:enchanted_gravitite") ? stack.getCount() : 0;
                     ingots += id.equals("altered_aether:enchanted_gravitite_ingot") ? stack.getCount() : 0;
                 }
             }
-            lines.add("Trial " + tier + ": " + blocks + " gravitite blocks, " + ingots + " ingots in " + rolls + " rolls");
+            lines.add("Spawner " + tier + ": " + blocks + " gravitite blocks, " + ingots + " ingots in " + rolls + " rolls");
         }
     }
 

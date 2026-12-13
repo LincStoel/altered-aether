@@ -303,7 +303,9 @@ public final class DebugCommands {
                     StructureProbe.run(aether, probe);
                 }
                 if (!probeFind.isBlank()) {
-                    StructureProbe.find(aether, probeFind);
+                    for (String one : probeFind.split("\\|")) {
+                        StructureProbe.find(aether, one);
+                    }
                 }
             } catch (RuntimeException e) {
                 AlteredAether.LOGGER.error("Structure probe failed", e);
