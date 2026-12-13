@@ -8,7 +8,6 @@
   "biomes": [
     "deep_aether:blue_aerglow_forest"
   ],
-  "max_temp": 12,
-  "min_temp": 30,
+  "temperature": 30,
   "units": "F"
 }

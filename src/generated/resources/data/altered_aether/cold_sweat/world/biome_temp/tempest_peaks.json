@@ -2,7 +2,6 @@
   "biomes": [
     "altered_aether:tempest_peaks"
   ],
-  "max_temp": 43,
-  "min_temp": 68,
+  "temperature": 68,
   "units": "F"
 }

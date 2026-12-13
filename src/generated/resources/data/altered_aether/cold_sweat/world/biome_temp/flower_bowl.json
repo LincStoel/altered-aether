@@ -2,7 +2,6 @@
   "biomes": [
     "altered_aether:flower_bowl"
   ],
-  "max_temp": 28,
-  "min_temp": 43,
+  "temperature": 43,
   "units": "F"
 }
