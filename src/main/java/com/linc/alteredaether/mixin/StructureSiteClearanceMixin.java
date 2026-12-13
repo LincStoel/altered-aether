@@ -29,8 +29,7 @@ import java.util.Optional;
  * A tagged structure finds no spot where its pieces would land on one of our sites (see {@link SiteClearance}), and
  * one finding no spot at its chunk may try the chunks round it (see {@link NearbyTries}). Integrated Aether's floating
  * structures are first set at their tall-Aether heights, or given up where terrain reaches into them (see
- * {@link FloatingHeights}), and the shallow outposts' terrain adaptation takes the ground at their floor (see
- * {@link OutpostGround}).
+ * {@link FloatingHeights}), and the outposts are set level with the ground (see {@link OutpostGround}).
  */
 @Mixin(Structure.class)
 public abstract class StructureSiteClearanceMixin {
@@ -39,7 +38,8 @@ public abstract class StructureSiteClearanceMixin {
                                                                              Structure.GenerationContext context) {
         Optional<Structure.GenerationStub> placed = FloatingHeights.place(point, (Structure) (Object) this, context);
         Optional<Structure.GenerationStub> checked = SiteClearance.check(placed, (Structure) (Object) this, context);
-        return OutpostGround.set(checked.isPresent() ? checked : NearbyTries.retry((Structure) (Object) this, context),
-                (Structure) (Object) this, context);
+        // a nearby try's point comes back through here, already set
+        return checked.isPresent() ? OutpostGround.set(checked, (Structure) (Object) this, context)
+                : NearbyTries.retry((Structure) (Object) this, context);
     }
 }
