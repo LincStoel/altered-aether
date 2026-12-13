@@ -33,6 +33,14 @@
         {
           "condition": "neoforge:loot_table_id",
           "loot_table_id": "integrated_aether:spawners/trial/tier_3_ominous"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/meridian/keeper"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "integrated_aether:spawners/meridian/meridian_keeper"
         }
       ]
     }

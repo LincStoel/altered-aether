@@ -20,6 +20,7 @@ import com.linc.alteredaether.AlteredAether;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -171,18 +172,25 @@ public final class AAGravititeProvider extends JsonDataProvider {
 
     /**
      * Integrated Aether's trial spawners give enchanted gravitite blocks, nine ingots each with the rework and paid out
-     * again for every player, so there they give an ingot instead. The one-time Meridian summit chests keep blocks, as
-     * the Aether's dungeon loot does.
+     * again for every player, so there they give an ingot instead. The Meridian keeper spawners roll tier 3 inside
+     * their own tables, and a loot table id condition sees only the table asked for, so theirs are named too. The
+     * one-time Meridian summit chests keep blocks, as the Aether's dungeon loot does.
      */
     private void trialSpawnerIngots() {
-        JsonArray tables = new JsonArray();
+        List<String> ids = new ArrayList<>();
         for (String tier : new String[]{"tier_1", "tier_2", "tier_3"}) {
             for (String suffix : new String[]{"", "_ominous"}) {
-                JsonObject table = new JsonObject();
-                table.addProperty("condition", "neoforge:loot_table_id");
-                table.addProperty("loot_table_id", "integrated_aether:spawners/trial/" + tier + suffix);
-                tables.add(table);
+                ids.add("integrated_aether:spawners/trial/" + tier + suffix);
             }
+        }
+        ids.add("integrated_aether:spawners/meridian/keeper");
+        ids.add("integrated_aether:spawners/meridian/meridian_keeper");
+        JsonArray tables = new JsonArray();
+        for (String id : ids) {
+            JsonObject table = new JsonObject();
+            table.addProperty("condition", "neoforge:loot_table_id");
+            table.addProperty("loot_table_id", id);
+            tables.add(table);
         }
         JsonObject anyTable = new JsonObject();
         anyTable.addProperty("condition", "minecraft:any_of");
