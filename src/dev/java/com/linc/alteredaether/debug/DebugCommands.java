@@ -294,6 +294,25 @@ public final class DebugCommands {
             String[] parts = bench.split(",");
             benchmark(event.getServer(), Integer.parseInt(parts[0].trim()), parts.length > 1 ? parts[1].trim() : null);
         }
+        String probe = System.getProperty("altered_aether.probe", "");
+        String probeFind = System.getProperty("altered_aether.probe.find", "");
+        if (!probe.isBlank() || !probeFind.isBlank()) {
+            ServerLevel aether = event.getServer().getLevel(THE_AETHER);
+            try {
+                if (!probe.isBlank()) {
+                    StructureProbe.run(aether, probe);
+                }
+                if (!probeFind.isBlank()) {
+                    for (String one : probeFind.split("\\|")) {
+                        StructureProbe.find(aether, one);
+                    }
+                }
+            } catch (RuntimeException e) {
+                AlteredAether.LOGGER.error("Structure probe failed", e);
+            }
+            event.getServer().halt(false);
+            return;
+        }
         String spec = System.getProperty("altered_aether.report", "");
         if (spec.isBlank()) {
             return;
@@ -832,6 +851,9 @@ public final class DebugCommands {
             AlteredAether.LOGGER.info("Worldgen benchmark: {} of {} Aether chunks generated in {} s ({} ms per chunk)",
                     generated, chunks.size(), String.format("%.2f", seconds),
                     String.format("%.1f", seconds * 1000 / Math.max(1, generated)));
+            AlteredAether.LOGGER.info("Worldgen benchmark: {} spots of structures kept clear of our sites checked, {} dropped",
+                    com.linc.alteredaether.worldgen.SiteClearance.checked(),
+                    com.linc.alteredaether.worldgen.SiteClearance.dropped());
             server.submit(() -> surfaceTally(aether, positions)).join();
             server.submit(() -> decorationTally(aether, positions)).join();
             // Long enough for freshly placed water to tick: any basin that leaks shows up as flowing water.

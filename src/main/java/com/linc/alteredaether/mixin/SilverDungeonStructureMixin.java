@@ -16,22 +16,27 @@ package com.linc.alteredaether.mixin;
 
 import com.aetherteam.aether.world.structure.SilverDungeonStructure;
 import com.linc.alteredaether.worldgen.AABiomes;
+import com.linc.alteredaether.worldgen.tall.TallRemap;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import org.spongepowered.asm.mixin.Final;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /**
  * In the tall Aether the silver dungeon floats 30 to 75 blocks above the highest ground or water anywhere under it,
- * and over open void takes a height from the tall pack's {@code minY}/{@code rangeY} band (100..135). The stock Aether
- * is left as the Aether places it.
+ * and over open void takes a height from the band 100..135. The stock Aether is left as the Aether places it.
+ *
+ * <p>The dungeon's own plain-number heights are replaced in the tall Aether as they are read (maxY 135, minY 100,
+ * rangeY 36, the terrain offsets scaled by 1.5), the values the tall pack's copy of its file once held: they still
+ * decide the random draws the Aether makes before the height is floated, so worlds made with that copy generate the
+ * same. See {@link AetherDungeonHeightMixins} for why the copy went.
  *
  * <p>The dungeon's rotation isn't chosen until its pieces are built, and it reaches about 60 blocks from its origin, so
  * the ground is sampled over a square that covers every rotation. Trees and other features don't exist yet when the
@@ -51,14 +56,37 @@ public abstract class SilverDungeonStructureMixin {
     private static final int CATHEDRAL_MAX_CLEARANCE = 175;
     /** Room under the build limit for the dungeon itself. */
     private static final int HEADROOM = 48;
+    /** The tall Aether's band for a dungeon over open void, and its highest start. */
+    private static final int TALL_MIN_Y = 100;
+    private static final int TALL_RANGE_Y = 36;
+    private static final int TALL_MAX_Y = 135;
 
-    @Shadow
-    @Final
-    private int minY;
+    @ModifyExpressionValue(method = "findGenerationPoint", at = @At(value = "FIELD",
+            target = "Lcom/aetherteam/aether/world/structure/SilverDungeonStructure;maxY:I", opcode = Opcodes.GETFIELD))
+    private int altered_aether$tallMaxY(int y, @Local(argsOnly = true) Structure.GenerationContext context) {
+        return TallRemap.active(context) ? TALL_MAX_Y : y;
+    }
 
-    @Shadow
-    @Final
-    private int rangeY;
+    @ModifyExpressionValue(method = "findGenerationPoint", at = @At(value = "FIELD",
+            target = "Lcom/aetherteam/aether/world/structure/SilverDungeonStructure;minY:I", opcode = Opcodes.GETFIELD))
+    private int altered_aether$tallMinY(int y, @Local(argsOnly = true) Structure.GenerationContext context) {
+        return TallRemap.active(context) ? TALL_MIN_Y : y;
+    }
+
+    @ModifyExpressionValue(method = "findGenerationPoint", at = @At(value = "FIELD",
+            target = "Lcom/aetherteam/aether/world/structure/SilverDungeonStructure;rangeY:I", opcode = Opcodes.GETFIELD))
+    private int altered_aether$tallRangeY(int range, @Local(argsOnly = true) Structure.GenerationContext context) {
+        return TallRemap.active(context) ? TALL_RANGE_Y : range;
+    }
+
+    @ModifyExpressionValue(method = "findGenerationPoint", at = {
+            @At(value = "FIELD", target = "Lcom/aetherteam/aether/world/structure/SilverDungeonStructure;belowTerrain:I",
+                    opcode = Opcodes.GETFIELD),
+            @At(value = "FIELD", target = "Lcom/aetherteam/aether/world/structure/SilverDungeonStructure;aboveTerrain:I",
+                    opcode = Opcodes.GETFIELD)})
+    private int altered_aether$stretchOffset(int offset, @Local(argsOnly = true) Structure.GenerationContext context) {
+        return TallRemap.active(context) ? TallRemap.remapOffset(offset) : offset;
+    }
 
     @ModifyArg(method = "findGenerationPoint", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;<init>(III)V"), index = 1)
@@ -85,7 +113,7 @@ public abstract class SilverDungeonStructureMixin {
             }
         }
         if (ground <= bottom) {
-            return minY + context.random().nextInt(rangeY);
+            return TALL_MIN_Y + context.random().nextInt(TALL_RANGE_Y);
         }
         int min = cathedral ? CATHEDRAL_MIN_CLEARANCE : nurselog ? NURSELOG_MIN_CLEARANCE : MIN_CLEARANCE;
         int max = cathedral ? CATHEDRAL_MAX_CLEARANCE : nurselog ? NURSELOG_MAX_CLEARANCE : MAX_CLEARANCE;

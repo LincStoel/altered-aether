@@ -129,6 +129,8 @@ public final class AALootProvider extends JsonDataProvider {
     /**
      * The rumour map, an explorer's map to a landmark near the chest (see RumourMapFunction), and the Aether's
      * bronze and silver dungeon chests, which hold one now and then through NeoForge's {@code add_table} loot modifier.
+     * Integrated Aether's rebuilt silver dungeon has no chests but its reward chest, so with it the silver map goes
+     * there instead (the Aether's own reward chest is left alone without it).
      */
     private void rumourMaps() {
         JsonObject function = new JsonObject();
@@ -154,6 +156,8 @@ public final class AALootProvider extends JsonDataProvider {
         JsonArray modifiers = new JsonArray();
         modifiers.add(dungeonRumour("bronze", 0.35));
         modifiers.add(dungeonRumour("silver", 0.5));
+        modifiers.add(dungeonRumour("silver", "silver_dungeon_reward", "silver_dungeon_reward_rumour_map", 0.5,
+                "integrated_aether"));
         JsonObject global = new JsonObject();
         global.addProperty("replace", false);
         global.add("entries", modifiers);
@@ -161,9 +165,14 @@ public final class AALootProvider extends JsonDataProvider {
     }
 
     private String dungeonRumour(String dungeon, double chance) {
+        return dungeonRumour(dungeon, dungeon + "_dungeon", dungeon + "_dungeon_rumour_map", chance);
+    }
+
+    /** A rumour map in one of the Aether's dungeon chest tables, only while {@code requiredMods} are loaded. */
+    private String dungeonRumour(String dungeon, String table, String name, double chance, String... requiredMods) {
         JsonObject tableId = new JsonObject();
         tableId.addProperty("condition", "neoforge:loot_table_id");
-        tableId.addProperty("loot_table_id", "aether:chests/dungeon/" + dungeon + "/" + dungeon + "_dungeon");
+        tableId.addProperty("loot_table_id", "aether:chests/dungeon/" + dungeon + "/" + table);
         JsonArray conditions = new JsonArray();
         conditions.add(tableId);
         conditions.add(chance(chance));
@@ -171,8 +180,7 @@ public final class AALootProvider extends JsonDataProvider {
         modifier.addProperty("type", "neoforge:add_table");
         modifier.add("conditions", conditions);
         modifier.addProperty("table", RUMOUR_MAP);
-        String name = dungeon + "_dungeon_rumour_map";
-        data("loot_modifiers", AlteredAether.id(name), modifier);
+        data("loot_modifiers", AlteredAether.id(name), modifier, requiredMods);
         return AlteredAether.MOD_ID + ":" + name;
     }
 

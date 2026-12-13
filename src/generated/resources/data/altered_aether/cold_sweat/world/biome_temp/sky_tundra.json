@@ -2,7 +2,6 @@
   "biomes": [
     "altered_aether:sky_tundra"
   ],
-  "max_temp": -22,
-  "min_temp": 16,
+  "temperature": 16,
   "units": "F"
 }

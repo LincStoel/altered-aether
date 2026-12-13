@@ -8,7 +8,6 @@
   "biomes": [
     "altered_aether:blazing_archwood_grove"
   ],
-  "max_temp": 41,
-  "min_temp": 68,
+  "temperature": 68,
   "units": "F"
 }

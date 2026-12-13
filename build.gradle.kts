@@ -116,6 +116,16 @@ neoForge {
             systemProperty("altered_aether.bench", (findProperty("aaBench") as String?) ?: "")
             // -PaaStructures=true adds each Aether structure's height against its ground to the report.
             systemProperty("altered_aether.report.structures", (findProperty("aaStructures") as String?) ?: "false")
+            // -PaaProbe=x,z;x,z prints the structures saved near those points in the Aether and the ground under them.
+            systemProperty("altered_aether.probe", (findProperty("aaProbe") as String?) ?: "")
+            // -PaaProbeFind=x,z;id;id finds the nearest of each structure and prints its true extent and nearby clouds;
+            // several such specs may be joined with |.
+            systemProperty("altered_aether.probe.find", (findProperty("aaProbeFind") as String?) ?: "")
+            // -PaaClearance=<cells> adds a survey of how often structures kept clear of our sites are turned down.
+            systemProperty("altered_aether.report.clearance", (findProperty("aaClearance") as String?) ?: "")
+            // -PaaLoot=false skips the report's Integrated Aether loot check, and -PaaLoot=trials just its map rolls,
+            // whose structure searches can outlast the watchdog.
+            systemProperty("altered_aether.report.loot", (findProperty("aaLoot") as String?) ?: "")
             // -PaaClimate=<file> writes the climate at every in-region report sample to a CSV, for sizing BiomeTable.
             systemProperty("altered_aether.report.climate", (findProperty("aaClimate") as String?) ?: "")
             // -PaaRender=true writes top and side views of the benchmark's area to run-server/renders/. A benchmark
@@ -192,7 +202,7 @@ val createMod: Configuration by configurations.creating
 val sableMod: Configuration by configurations.creating
 // Optional mods taken from Modrinth Maven rather than libs/optional/; selected with -PoptionalMods like the rest.
 val optionalMaven: Configuration by configurations.creating
-val optionalMavenModules = listOf("deep-aether", "lithium")
+val optionalMavenModules = listOf("deep-aether", "lithium", "integrated-aether")
 
 configurations.compileOnly {
     extendsFrom(devMods, createMod, sableMod)
@@ -233,6 +243,8 @@ dependencies {
 
     optionalMaven(modrinth("deep-aether", "deep_aether_version")) { isTransitive = false }
     optionalMaven(modrinth("lithium", "lithium_version")) { isTransitive = false }
+    // Integrated Aether rebuilds the Aether's dungeons; it needs Create and Integrated API (both in libs/optional).
+    optionalMaven(modrinth("integrated-aether", "integrated_aether_version")) { isTransitive = false }
 
     "devImplementation"(sourceSets.main.get().output)
 

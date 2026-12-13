@@ -84,49 +84,46 @@ public final class AACompatProvider extends FeatureData {
     // -------------------------------------------------------------------------------------- cold sweat
 
     /**
-     * What each biome feels like under Cold Sweat, in °F: {low, high}. Without these Cold Sweat works the heat out from
-     * the vanilla temperature, which puts the dunes and the rift at 130-175°F.
+     * What each biome feels like under Cold Sweat, in °F. Without these Cold Sweat works the heat out from the vanilla
+     * temperature, which puts the dunes and the rift at 130-175°F.
      */
-    private static final Map<String, int[]> COLD_SWEAT_TEMPS = Map.ofEntries(
-            Map.entry(NS + "sky_tundra", new int[]{10, 48}),
-            Map.entry(NS + "frozen_crags", new int[]{10, 40}),
-            Map.entry(NS + "cascading_archwood_grove", new int[]{45, 65}),
-            Map.entry(NS + "nurselog_hollow", new int[]{55, 75}),
-            Map.entry(NS + "blazing_archwood_grove", new int[]{73, 100}),
-            Map.entry(NS + "shrouded_forest", new int[]{50, 70}),
-            Map.entry(NS + "skyroot_cathedral", new int[]{50, 70}),
-            Map.entry(NS + "flourishing_archwood_grove", new int[]{60, 75}),
-            Map.entry(NS + "flower_bowl", new int[]{60, 75}),
-            Map.entry(NS + "aether_plateau", new int[]{65, 85}),
-            Map.entry(NS + "vexing_archwood_grove", new int[]{75, 95}),
-            Map.entry(NS + "flashing_archwood_grove", new int[]{85, 95}),
-            Map.entry(NS + "shattered_rift", new int[]{35, 45}),
-            Map.entry(NS + "tempest_peaks", new int[]{75, 100}),
-            Map.entry(NS + "windswept_dunes", new int[]{35, 120}),
+    private static final Map<String, Integer> COLD_SWEAT_TEMPS = Map.ofEntries(
+            Map.entry(NS + "sky_tundra", 48),
+            Map.entry(NS + "frozen_crags", 40),
+            Map.entry(NS + "cascading_archwood_grove", 65),
+            Map.entry(NS + "nurselog_hollow", 75),
+            Map.entry(NS + "blazing_archwood_grove", 100),
+            Map.entry(NS + "shrouded_forest", 70),
+            Map.entry(NS + "skyroot_cathedral", 70),
+            Map.entry(NS + "flourishing_archwood_grove", 75),
+            Map.entry(NS + "flower_bowl", 75),
+            Map.entry(NS + "aether_plateau", 85),
+            Map.entry(NS + "vexing_archwood_grove", 95),
+            Map.entry(NS + "flashing_archwood_grove", 95),
+            Map.entry(NS + "shattered_rift", 45),
+            Map.entry(NS + "tempest_peaks", 100),
+            Map.entry(NS + "windswept_dunes", 120),
             // Not ours, but AABiomeModifierProvider.climate() warms them to keep their water from freezing.
-            Map.entry("aether:skyroot_grove", new int[]{16, 53}),
-            Map.entry("deep_aether:aerglow_forest", new int[]{44, 62}),
-            Map.entry("deep_aether:blue_aerglow_forest", new int[]{44, 62}),
-            Map.entry("deep_aether:mystic_aerglow_forest", new int[]{44, 62}));
+            Map.entry("aether:skyroot_grove", 53),
+            Map.entry("deep_aether:aerglow_forest", 62),
+            Map.entry("deep_aether:blue_aerglow_forest", 62),
+            Map.entry("deep_aether:mystic_aerglow_forest", 62));
 
     /** Cold Sweat's default config adds this to the whole Aether, on top of the biome. */
     private static final int COLD_SWEAT_AETHER_OFFSET = 32;
 
     /**
-     * Cold Sweat's biome temperatures. It blends min_temp to max_temp by {@code sin(dayTime)} on a 24000-tick day, and
-     * the Aether's eternal day holds dayTime at 18000 (a quarter of its 72000-tick day), which Cold Sweat reads as
-     * midnight: min_temp is what players feel. So the high goes in min_temp, the low in max_temp. With the daylight
-     * cycle off the Aether's clock sits at -1, and players feel the midpoint. Only Cold Sweat reads this folder, so the
+     * Cold Sweat's biome temperatures. A single "temperature" sets both min_temp and max_temp, so Cold Sweat's day/night
+     * blend has nothing to swing between, whatever the Aether's clock reads. Only Cold Sweat reads this folder, so the
      * files need no condition for it, but a file naming a biome that doesn't exist crashes the server on loading.
      */
     private void coldSweat() {
-        COLD_SWEAT_TEMPS.forEach((biome, temps) -> {
+        COLD_SWEAT_TEMPS.forEach((biome, temp) -> {
             JsonObject json = new JsonObject();
             com.google.gson.JsonArray biomes = new com.google.gson.JsonArray();
             biomes.add(biome);
             json.add("biomes", biomes);
-            json.addProperty("min_temp", temps[1] - COLD_SWEAT_AETHER_OFFSET);
-            json.addProperty("max_temp", temps[0] - COLD_SWEAT_AETHER_OFFSET);
+            json.addProperty("temperature", temp - COLD_SWEAT_AETHER_OFFSET);
             json.addProperty("units", "F");
             ResourceLocation id = ResourceLocation.parse(biome);
             data("cold_sweat/world/biome_temp", AlteredAether.id(id.getPath()), json, biomeMods(id));

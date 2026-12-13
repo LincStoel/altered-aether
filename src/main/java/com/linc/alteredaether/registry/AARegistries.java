@@ -40,6 +40,7 @@ import com.linc.alteredaether.item.GravititeItem;
 import com.linc.alteredaether.item.PebbleLink;
 import com.linc.alteredaether.loot.GravititeOreDrops;
 import com.linc.alteredaether.loot.GravititeReworkCondition;
+import com.linc.alteredaether.loot.SwapItem;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
@@ -347,6 +348,9 @@ public final class AARegistries {
     /** Gravitite ore drops raw gravitite (see GravititeOreDrops). */
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<GravititeOreDrops>> GRAVITITE_ORE_DROPS =
             LOOT_MODIFIERS.register("gravitite_ore_drops", () -> GravititeOreDrops.CODEC);
+    /** One item swapped for another in other mods' loot (see SwapItem). */
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SwapItem>> SWAP_ITEM =
+            LOOT_MODIFIERS.register("swap_item", () -> SwapItem.CODEC);
 
     public static final DeferredRegister<MapCodec<? extends BiomeModifier>> BIOME_MODIFIER_SERIALIZERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, AlteredAether.MOD_ID);

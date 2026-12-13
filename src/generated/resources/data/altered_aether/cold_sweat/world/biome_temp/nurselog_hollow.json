@@ -2,7 +2,6 @@
   "biomes": [
     "altered_aether:nurselog_hollow"
   ],
-  "max_temp": 23,
-  "min_temp": 43,
+  "temperature": 43,
   "units": "F"
 }

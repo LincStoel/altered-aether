@@ -40,6 +40,13 @@ public final class AATagProvider extends JsonDataProvider {
     @Override
     protected void generate() {
         tag("block", AlteredAether.id("breeze_spawnable_on"), "aether:cold_aercloud");
+        // Other mods' structures that never start on our landmarks, giants, lakes or rivers (see SiteClearance).
+        tag("worldgen/structure", AlteredAether.id("clear_of_sites"), "integrated_aether:skyroot_waystation",
+                "integrated_aether:moa_roost", "integrated_aether:zanite_prospect", "integrated_aether:surveyors_post",
+                "integrated_aether:wrecked_skiff", "integrated_aether:meridian_observatory");
+        // Integrated Aether's outposts want flat ground under 3x3 chunks, rare among our islands
+        tag("worldgen/structure", AlteredAether.id("nearby_tries"), "integrated_aether:skyroot_waystation",
+                "integrated_aether:moa_roost", "integrated_aether:zanite_prospect", "integrated_aether:surveyors_post");
         // empty: a place for packs to name ores boulders must never carry
         tag("block", AlteredAether.id("boulder_ore_blacklist"));
         // Every Aether soil is in #minecraft:dirt (aether grass and dirt, enchanted grass, and Deep Aether's coarse

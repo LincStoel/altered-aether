@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.2
+
+### New
+- **Integrated Aether support.** Its rebuilt dungeons, outposts, wrecked skiffs and the Meridian Observatory now fit the taller Aether:
+  - The gold dungeon floats at Y 180 and the silver dungeon at 190. The Meridian Observatory starts at Y 140 and rises up to 158 to keep 10 blocks clear of the islands and giant trees below it. A floating structure that would cut into terrain generates somewhere else.
+  - Outposts, wrecked skiffs and the Observatory keep off our landmarks, giant trees, lakes and rivers.
+  - Outposts are far more common (about 27 regions in 256 have one, where almost none did), since each tries the ground around its spot before giving up, without crowding another outpost or a dungeon. They sit on the ground rather than hovering over it or sinking into pits.
+  - Deep Aether's cloud layer is raised 20 blocks to meet the brass dungeon's floor.
+  - With the gravitite rework, trial spawners, the Meridian keepers' included, give an enchanted gravitite ingot instead of a block. The one-time Meridian summit chests still hold blocks.
+  - Its silver dungeon has only a reward chest, so the silver rumour map is found there.
+
+### Fixed
+- With Integrated Aether, the Aether's own dungeons generating instead of Integrated Aether's rebuilt ones.
+- Cold Sweat biome temperatures, the Windswept Dunes' most of all, dropping when the daylight cycle is off.
+
 ## 1.5.1
 
 ### New
@@ -15,8 +30,6 @@
 - Water freezing in the Skyroot Grove and, high up, in Deep Aether's Aerglow Forests.
 
 ## 1.5.0
-
-Everything since 1.4.0.
 
 ### New
 

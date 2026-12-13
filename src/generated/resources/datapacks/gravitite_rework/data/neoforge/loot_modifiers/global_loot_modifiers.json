@@ -1,6 +1,7 @@
 {
   "entries": [
-    "altered_aether:gravitite_ore_drops"
+    "altered_aether:gravitite_ore_drops",
+    "altered_aether:integrated_aether_trial_ingots"
   ],
   "replace": false
 }

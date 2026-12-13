@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "integrated_aether:skyroot_waystation",
+      "required": false
+    },
+    {
+      "id": "integrated_aether:moa_roost",
+      "required": false
+    },
+    {
+      "id": "integrated_aether:zanite_prospect",
+      "required": false
+    },
+    {
+      "id": "integrated_aether:surveyors_post",
+      "required": false
+    }
+  ]
+}

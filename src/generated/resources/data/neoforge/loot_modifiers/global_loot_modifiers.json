@@ -1,7 +1,8 @@
 {
   "entries": [
     "altered_aether:bronze_dungeon_rumour_map",
-    "altered_aether:silver_dungeon_rumour_map"
+    "altered_aether:silver_dungeon_rumour_map",
+    "altered_aether:silver_dungeon_reward_rumour_map"
   ],
   "replace": false
 }

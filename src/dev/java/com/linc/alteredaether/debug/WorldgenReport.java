@@ -162,6 +162,19 @@ public final class WorldgenReport {
         riverSurvey(level, originX, originZ, radius, lines);
         seaSurvey(level, originX, originZ, radius, step, lines);
         landmarkSurvey(level, originX, originZ, radius, lines);
+        String loot = System.getProperty("altered_aether.report.loot", "");
+        if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether") && !loot.equals("false")) {
+            // on the server thread: loot may make explorer maps, whose structure search isn't thread-safe
+            level.getServer().submit(() -> lootCheck(level, !loot.equals("trials"), lines)).join();
+        }
+        String clearance = System.getProperty("altered_aether.report.clearance", "");
+        if (!clearance.isBlank()) {
+            clearanceSurvey(level, Integer.parseInt(clearance.trim()), lines);
+            if (net.neoforged.fml.ModList.get().isLoaded("integrated_aether")) {
+                outpostTerrain(level, 4 * Integer.parseInt(clearance.trim()), lines);
+                outpostWindows(level, Integer.parseInt(clearance.trim()), lines);
+            }
+        }
         if (Boolean.getBoolean("altered_aether.report.structures")) {
             structureHeights(level, originX, originZ, lines);
         }
@@ -205,24 +218,29 @@ public final class WorldgenReport {
     }
 
     /**
-     * The nearest of each Aether and Deep Aether structure, with its bounding box against the ground under its
-     * centre: a check that the tall-Aether height remap puts structures where they belong. Only structure starts
-     * are generated, never whole chunks.
+     * The nearest of each Aether, Deep Aether and Integrated Aether structure, with its type (the Aether's own, or a
+     * mod's rebuild) and its bounding box against the ground under its centre: a check that the tall-Aether height
+     * remap puts structures where they belong. Only structure starts are generated, never whole chunks.
      */
     private static void structureHeights(ServerLevel level, int originX, int originZ, List<String> lines) {
         var registry = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState random = level.getChunkSource().randomState();
-        lines.add(String.format("%-44s %-22s %-14s %s", "structure", "at", "box y", "ground under centre"));
+        lines.add(String.format("%-80s %-22s %-14s %s", "structure (type)", "at", "box y", "ground under centre"));
         registry.holders().filter(h -> {
             String ns = h.key().location().getNamespace();
-            return ns.equals("aether") || ns.equals("deep_aether") || ns.equals("altered_aether");
+            return ns.equals("aether") || ns.equals("deep_aether") || ns.equals("altered_aether")
+                    || ns.equals("integrated_aether");
         }).sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).forEach(holder -> {
+            long searchStart = System.nanoTime();
             var found = generator.findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder),
                     new net.minecraft.core.BlockPos(originX, 64, originZ), 160, false);
-            String id = holder.key().location().toString();
+            AlteredAether.LOGGER.info("Structure report: {} searched in {} s", holder.key().location(),
+                    String.format("%.1f", (System.nanoTime() - searchStart) / 1e9));
+            String id = holder.key().location().toString() + " ("
+                    + net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE.getKey(holder.value().type()) + ")";
             if (found == null) {
-                lines.add(String.format("%-44s none within 160 chunks", id));
+                lines.add(String.format("%-80s none within 160 chunks", id));
                 return;
             }
             var pos = found.getFirst();
@@ -230,7 +248,7 @@ public final class WorldgenReport {
                     net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
             var start = chunk.getStartForStructure(holder.value());
             if (start == null || !start.isValid()) {
-                lines.add(String.format("%-44s %-22s no start", id, pos.toShortString()));
+                lines.add(String.format("%-80s %-22s no start", id, pos.toShortString()));
                 return;
             }
             var box = start.getBoundingBox();
@@ -245,9 +263,227 @@ public final class WorldgenReport {
                 }
                 wasSolid = solid;
             }
-            lines.add(String.format("%-44s %-22s %-14s tops %s", id, cx + "," + cz, box.minY() + ".." + box.maxY(),
+            lines.add(String.format("%-80s %-22s %-14s tops %s", id, cx + "," + cz, box.minY() + ".." + box.maxY(),
                     ground.isEmpty() ? "void" : String.join(" ", ground.subList(0, Math.min(4, ground.size())))));
         });
+        lines.add("Starts kept clear of our sites (dropped): " + com.linc.alteredaether.worldgen.SiteClearance.dropped());
+    }
+
+    /**
+     * For each structure kept clear of our sites: over the candidate spots of its structure sets within {@code cells}
+     * placement cells of the origin, how many could start there at all, and how many of those SiteClearance turned
+     * down. Spots are tested for each structure of a set, whatever the set's own pick would be.
+     */
+    private static void clearanceSurvey(ServerLevel level, int cells, List<String> lines) {
+        var registries = level.registryAccess();
+        var structures = registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        var sets = registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var chunkSource = level.getChunkSource();
+        ChunkGenerator generator = chunkSource.getGenerator();
+        long seed = level.getSeed();
+        lines.add("Clearance survey over " + cells + " cells each way:");
+        java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> surveyed =
+                new java.util.ArrayList<>();
+        structures.getTagOrEmpty(com.linc.alteredaether.AATags.CLEAR_OF_SITES).forEach(surveyed::add);
+        for (String extra : List.of("aether:gold_dungeon", "aether:silver_dungeon", "deep_aether:brass_dungeon")) {
+            structures.getHolder(net.minecraft.resources.ResourceLocation.parse(extra)).ifPresent(surveyed::add);
+        }
+        surveyed.forEach(holder -> {
+            int candidates = 0, fits = 0, nearby = 0, dropped = 0;
+            long started = System.nanoTime();
+            for (var set : sets) {
+                if (set.structures().stream().noneMatch(e -> e.structure().equals(holder))
+                        || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) {
+                    continue;
+                }
+                for (int cx = -cells; cx < cells; cx++) {
+                    for (int cz = -cells; cz < cells; cz++) {
+                        var chunk = spread.getPotentialStructureChunk(seed, cx * spread.spacing(), cz * spread.spacing());
+                        var structure = holder.value();
+                        var context = new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(
+                                registries, generator, generator.getBiomeSource(), chunkSource.randomState(),
+                                level.getStructureManager(), seed, chunk, level, structure.biomes()::contains);
+                        int before = com.linc.alteredaether.worldgen.SiteClearance.dropped();
+                        int foundBefore = com.linc.alteredaether.worldgen.NearbyTries.found();
+                        candidates++;
+                        if (structure.findValidGenerationPoint(context).isPresent()) {
+                            fits++;
+                            nearby += com.linc.alteredaether.worldgen.NearbyTries.found() > foundBefore ? 1 : 0;
+                        }
+                        // counts spots where SiteClearance turned down a try, whether or not another then fitted
+                        dropped += com.linc.alteredaether.worldgen.SiteClearance.dropped() > before ? 1 : 0;
+                    }
+                }
+            }
+            lines.add(String.format("  %-44s %5d spots, %4d start (%d by a nearby try), %4d with a try dropped for our"
+                    + " sites (%.1f s)", holder.getRegisteredName(), candidates, fits, nearby, dropped,
+                    (System.nanoTime() - started) / 1e9));
+        });
+        lines.add("  floating heights: " + com.linc.alteredaether.worldgen.FloatingHeights.counts());
+    }
+
+    /**
+     * Integrated API's terrain check for Integrated Aether's outposts, redone at each candidate spot of their set: the
+     * ground at the middle of the 3x3 chunks round the start must all be there, at least Y 30 (remapped in the tall
+     * Aether), and within 4 of each other (6 when tall). Counts why spots fail, and how far apart the ground is.
+     */
+    private static void outpostTerrain(ServerLevel level, int cells, List<String> lines) {
+        var sets = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var set = sets.get(net.minecraft.resources.ResourceLocation.parse("integrated_aether:outposts"));
+        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) {
+            return;
+        }
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        boolean tall = level.getMinBuildHeight() < 0;
+        int minY = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remap(30) : 30;
+        int allowed = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remapOffset(4) : 4;
+        int spots = 0, voids = 0, low = 0, steep = 0, liquid = 0, pass = 0;
+        int[] spreads = new int[6]; // <=allowed, <=8, <=12, <=20, <=40, more
+        for (int cx = -cells; cx < cells; cx++) {
+            for (int cz = -cells; cz < cells; cz++) {
+                var chunk = spread.getPotentialStructureChunk(level.getSeed(), cx * spread.spacing(), cz * spread.spacing());
+                spots++;
+                int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                boolean hole = false;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        int y = generator.getBaseHeight(((chunk.x + dx) << 4) + 7, ((chunk.z + dz) << 4) + 7,
+                                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+                        hole |= y <= level.getMinBuildHeight();
+                        lo = Math.min(lo, y);
+                        hi = Math.max(hi, y);
+                    }
+                }
+                int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+                int ground = generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                        level, randomState);
+                boolean wet = !generator.getBaseColumn(x, z, level, randomState).getBlock(ground - 1).getFluidState().isEmpty();
+                if (hole) {
+                    voids++;
+                    continue;
+                }
+                int range = hi - lo;
+                spreads[range <= allowed ? 0 : range <= 8 ? 1 : range <= 12 ? 2 : range <= 20 ? 3 : range <= 40 ? 4 : 5]++;
+                if (lo < minY) {
+                    low++;
+                } else if (range > allowed) {
+                    steep++;
+                } else if (wet) {
+                    liquid++;
+                } else {
+                    pass++;
+                }
+            }
+        }
+        lines.add(String.format("Outpost terrain over %d spots (min Y %d, range %d): %d over void, %d too low, %d too steep,"
+                + " %d wet, %d pass", spots, minY, allowed, voids, low, steep, liquid, pass));
+        lines.add(String.format("  ground spread with no void: <=%d %d, <=8 %d, <=12 %d, <=20 %d, <=40 %d, more %d",
+                allowed, spreads[0], spreads[1], spreads[2], spreads[3], spreads[4], spreads[5]));
+    }
+
+    /**
+     * For each candidate outpost spot, the 13x13 chunks round it, and which of them pass Integrated API's terrain check
+     * (ignoring water and our sites): how many cells would find a spot with the chosen chunk alone, with tries on a
+     * 3-chunk grid out to 3 and out to 6, and with any chunk within 5.
+     */
+    private static void outpostWindows(ServerLevel level, int cells, List<String> lines) {
+        var sets = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var set = sets.get(net.minecraft.resources.ResourceLocation.parse("integrated_aether:outposts"));
+        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) {
+            return;
+        }
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        boolean tall = level.getMinBuildHeight() < 0;
+        int minY = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remap(30) : 30;
+        int allowed = tall ? com.linc.alteredaether.worldgen.tall.TallRemap.remapOffset(4) : 4;
+        int spots = 0, alone = 0, ring3 = 0, ring6 = 0, any5 = 0;
+        for (int cx = -cells; cx < cells; cx++) {
+            for (int cz = -cells; cz < cells; cz++) {
+                var chunk = spread.getPotentialStructureChunk(level.getSeed(), cx * spread.spacing(), cz * spread.spacing());
+                spots++;
+                int[][] h = new int[15][15];
+                for (int i = 0; i < 15; i++) {
+                    for (int j = 0; j < 15; j++) {
+                        h[i][j] = generator.getBaseHeight(((chunk.x + i - 7) << 4) + 7, ((chunk.z + j - 7) << 4) + 7,
+                                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+                    }
+                }
+                boolean[][] pass = new boolean[13][13];
+                for (int i = 0; i < 13; i++) {
+                    for (int j = 0; j < 13; j++) {
+                        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                        for (int di = 0; di < 3; di++) {
+                            for (int dj = 0; dj < 3; dj++) {
+                                lo = Math.min(lo, h[i + di][j + dj]);
+                                hi = Math.max(hi, h[i + di][j + dj]);
+                            }
+                        }
+                        pass[i][j] = lo > level.getMinBuildHeight() && lo >= minY && hi - lo <= allowed;
+                    }
+                }
+                boolean a0 = pass[6][6], a3 = false, a6 = false, a5 = false;
+                for (int i = 0; i < 13; i++) {
+                    for (int j = 0; j < 13; j++) {
+                        if (!pass[i][j]) {
+                            continue;
+                        }
+                        int di = Math.abs(i - 6), dj = Math.abs(j - 6);
+                        a3 |= di % 3 == 0 && dj % 3 == 0 && di <= 3 && dj <= 3;
+                        a6 |= di % 3 == 0 && dj % 3 == 0;
+                        a5 |= di <= 5 && dj <= 5;
+                    }
+                }
+                alone += a0 ? 1 : 0;
+                ring3 += a3 ? 1 : 0;
+                ring6 += a6 ? 1 : 0;
+                any5 += a5 ? 1 : 0;
+            }
+        }
+        lines.add(String.format("Outpost windows over %d cells: chosen chunk %d, grid of 3 out to 3 (9 tries) %d,"
+                + " out to 6 (25 tries) %d, any chunk within 5 (121) %d", spots, alone, ring3, ring6, any5));
+    }
+
+    /**
+     * With Integrated Aether: how often the silver dungeon's reward chest holds a rumour map, and what enchanted
+     * gravitite its trial spawners, the Meridian keepers' included, hand out (ingots, never blocks, with the gravitite
+     * rework). The map rolls search for structures, which can outlast the watchdog; {@code maps} false skips them.
+     */
+    private static void lootCheck(ServerLevel level, boolean maps, List<String> lines) {
+        var origin = new net.minecraft.world.phys.Vec3(20_000, 100, -15_000);
+        int rolls = 100;
+        if (maps) {
+            int found = 0;
+            for (int i = 0; i < rolls; i++) {
+                for (var stack : roll(level, origin, "aether:chests/dungeon/silver/silver_dungeon_reward")) {
+                    found += stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) && stack.get(
+                            net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().contains("altered_aether") ? 1 : 0;
+                }
+            }
+            lines.add("Silver reward chest: " + found + " rumour maps in " + rolls + " rolls");
+        }
+        for (String tier : new String[]{"trial/tier_2_ominous", "trial/tier_3", "trial/tier_3_ominous",
+                "meridian/keeper", "meridian/meridian_keeper"}) {
+            int blocks = 0, ingots = 0;
+            for (int i = 0; i < rolls; i++) {
+                for (var stack : roll(level, origin, "integrated_aether:spawners/" + tier)) {
+                    String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                    blocks += id.equals("aether:enchanted_gravitite") ? stack.getCount() : 0;
+                    ingots += id.equals("altered_aether:enchanted_gravitite_ingot") ? stack.getCount() : 0;
+                }
+            }
+            lines.add("Spawner " + tier + ": " + blocks + " gravitite blocks, " + ingots + " ingots in " + rolls + " rolls");
+        }
+    }
+
+    private static List<net.minecraft.world.item.ItemStack> roll(ServerLevel level, net.minecraft.world.phys.Vec3 origin,
+                                                               String id) {
+        var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse(id)));
+        return table.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, origin)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
     }
 
     /** Every basin and atoll site over the area, validated without generating anything, and why candidates failed. */

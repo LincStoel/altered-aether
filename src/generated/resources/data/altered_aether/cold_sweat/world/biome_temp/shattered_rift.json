@@ -2,7 +2,6 @@
   "biomes": [
     "altered_aether:shattered_rift"
   ],
-  "max_temp": 3,
-  "min_temp": 13,
+  "temperature": 13,
   "units": "F"
 }

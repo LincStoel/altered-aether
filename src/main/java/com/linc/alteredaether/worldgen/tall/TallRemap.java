@@ -44,8 +44,9 @@ import java.util.Set;
  * <p>The mixins that apply this only read from here. A height is left unmapped while a structure or placed feature
  * on the exclusion list generates, and a jigsaw structure's start height is unmapped again when it is projected onto
  * a heightmap (then it is an offset from the ground, not a height). Heights that mods read as plain numbers rather
- * than anchors are remapped separately: the Aether's in the tall pack's copies of its files, Deep Aether's structure
- * height limits by a mixin.
+ * than anchors are remapped separately: the Aether's dungeons by mixins as their fields are read, its large aercloud
+ * in the tall pack's copy of its file, Deep Aether's structure height limits by a mixin. Integrated API's jigsaw
+ * structures project their starts themselves, so they have their own unmap hook (IntegratedJigsawHeightMixin).
  */
 @EventBusSubscriber(modid = AlteredAether.MOD_ID)
 public final class TallRemap {

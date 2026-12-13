@@ -24,7 +24,10 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.core.registries.Registries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -65,6 +68,31 @@ public final class TallRemapExclusionMixins {
                                                net.minecraft.world.level.ChunkPos pos, net.minecraft.core.SectionPos section,
                                                CallbackInfoReturnable<Boolean> cir) {
             if (entry.structure().unwrapKey().map(TallRemap::excluded).orElse(false)) {
+                TallRemap.unsuppress();
+            }
+        }
+    }
+
+    /**
+     * An excluded structure's generation point is found with stock heights however it is asked for: chunk generation
+     * already holds the remap off round the whole start, but structure checks (locate, map searches) reach
+     * {@code findValidGenerationPoint} without it, and would otherwise judge a different point. The wrap takes in
+     * the other mixins' hooks on its return (FloatingHeights, SiteClearance, NearbyTries), so those see the same.
+     */
+    @Mixin(Structure.class)
+    public abstract static class Points {
+        @WrapMethod(method = "findValidGenerationPoint")
+        private Optional<Structure.GenerationStub> altered_aether$excludePoint(Structure.GenerationContext context,
+                                                                             Operation<Optional<Structure.GenerationStub>> original) {
+            boolean excluded = context.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                    .getResourceKey((Structure) (Object) this).map(TallRemap::excluded).orElse(false);
+            if (!excluded) {
+                return original.call(context);
+            }
+            TallRemap.suppress();
+            try {
+                return original.call(context);
+            } finally {
                 TallRemap.unsuppress();
             }
         }

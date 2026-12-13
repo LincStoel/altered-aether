@@ -8,7 +8,6 @@
   "biomes": [
     "altered_aether:cascading_archwood_grove"
   ],
-  "max_temp": 13,
-  "min_temp": 33,
+  "temperature": 33,
   "units": "F"
 }
