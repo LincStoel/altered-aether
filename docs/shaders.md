@@ -1,7 +1,7 @@
 # Shaders: Iris and BSL checklist
 
 Tested on 2026-10-24 with Iris 1.8.14 (beta 1), Sodium 0.8.13 and BSL v10.1.1 on its default (LOW) profile, NeoForge
-21.1.264, RTX 4080. The test used the debug camera tour (`-PaaTour`, see the README). It flies to each landmark and
+21.1.264, RTX 4080. The test used the debug camera tour (`-PaaTour`, see [development.md](development.md)). It flies to each landmark and
 to a forced storm, and builds a campfire stage at night, then saves screenshots. The same tour was run without
 shaders for comparison.
 
