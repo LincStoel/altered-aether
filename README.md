@@ -179,7 +179,7 @@ Hang a **Golem Tablet** on a block and link it with the pebble to choose which c
 
 ## Blocks and materials
 
-- **Ambrosium campfire:** a campfire that stays lit in the Aether. Use it to set your respawn point there, and don't let anyone put it out.
+- **Ambrosium campfire:** a campfire that stays lit in the Aether.
 - **Gleam vines:** glowing vines that hang from the giant trees and grow edible gleamberries.
 - **Nadirite, celezite, and sylicite:** three new stones, each with a full set of building blocks. Nadirite is a dark, heavy stone from the bottoms of islands. Celezite is a pale one found in the Highlands. Sylicite forms opal-like boulders in lakes.
 - **Zanite crystal glass:** purple glass and panes made from zanite.
@@ -304,7 +304,7 @@ Nearly everything can be tuned or turned off, and every setting is explained ins
 |---|---|
 | `config/altered_aether-common.toml` | World generation, storms, mobs, golems, machines, and mod support |
 | `config/altered_aether-client.toml` | Storm effects, particles, and golem visuals |
-| `serverconfig/altered_aether-server.toml` (in each world's folder) | Respawning at campfires, golems per network, dowsing range, solar power, and sails |
+| `serverconfig/altered_aether-server.toml` (in each world's folder) | Golems per network, dowsing range, solar power, and sails |
 
 A few settings people often go looking for:
 
@@ -315,7 +315,6 @@ A few settings people often go looking for:
 | Make storms gentler | `explosion_power` and `strike_chance` under `[storms]`, or set `enabled` to false |
 | Change how often boulders fall | `interval_minutes` under `[boulders]` (0 turns them off) |
 | Keep archwood in the Overworld | `disable_overworld_archwood` under `[compat]` |
-| Let any lit campfire set your respawn point in the Aether | `any_campfire_sets_respawn` in the server config |
 
 World generation changes need a restart, and only affect new chunks.
 

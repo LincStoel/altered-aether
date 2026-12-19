@@ -15,8 +15,6 @@
     "AetherDungeonHeightMixins$Gold",
     "AirshipVillageSetMixin",
     "AirshipVillageSpawnExclusionMixin",
-    "CampfireSpawnMixins$Respawn",
-    "CampfireSpawnMixins$Use",
     "ChunkMapStructureStateMixin",
     "ChunkUnloadRetryMixin",
     "ComparatorInputMixin",
