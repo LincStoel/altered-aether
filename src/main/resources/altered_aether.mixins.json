@@ -22,6 +22,7 @@
     "CreateBoilerSteamMixins$Handler",
     "CreateOpenPipeMixin",
     "CreateThresholdSwitchMixin",
+    "CrystalIslandAllaysMixin",
     "DeepAetherCloudLayerMixin",
     "DeepAetherCloudRiderMixins$Chromatic",
     "DeepAetherCloudRiderMixins$Sterling",

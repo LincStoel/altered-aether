@@ -15,6 +15,7 @@
 package com.linc.alteredaether.worldgen.grove;
 
 import com.linc.alteredaether.worldgen.AABiomes;
+import com.linc.alteredaether.worldgen.feature.NativeAllays;
 import com.linc.alteredaether.worldgen.grove.shape.Part;
 import com.linc.alteredaether.worldgen.grove.shape.Trunk;
 import com.linc.alteredaether.worldgen.grove.shape.Tube;
@@ -26,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -63,6 +65,12 @@ public final class Understory {
     private static final int STANDARD_CELL = 4;
     private static final double STANDARD_CHANCE = 0.4;
     private static final double STANDARD_SPACING = 4.0;
+    /**
+     * The odds that a chunk where a young crystal tree grew gets a group of allays round it ({@link NativeAllays}):
+     * at most about one group
+     * every 70 blocks through a crystal colony, fewer where its young trees are sparse.
+     */
+    private static final double ALLAY_CHANCE = 1 / 20.0;
 
     private record Noises(long seed, SimplexNoise clumps, SimplexNoise patches) {
     }
@@ -90,6 +98,8 @@ public final class Understory {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int grown = 0;
         List<int[]> trees = new ArrayList<>();
+        // the foot of the first young crystal tree grown in this chunk, if any
+        int[] crystal = null;
         for (int cx = 0; cx < 16; cx += CELL) {
             for (int cz = 0; cz < 16; cz += CELL) {
                 int x = minX + cx + 1 + random.nextInt(CELL - 2), z = minZ + cz + 1 + random.nextInt(CELL - 2);
@@ -120,11 +130,19 @@ public final class Understory {
                 if (trees.stream().anyMatch(t -> Math.hypot(t[0] - x, t[1] - z) < STANDARD_SPACING)) {
                     continue;
                 }
-                if (standardTree(level, random, field, pos, x, z)) {
+                int foot = standardTree(level, random, field, pos, x, z);
+                if (foot != Integer.MIN_VALUE) {
                     trees.add(new int[]{x, z});
                     grown++;
                 }
+                if (foot != Integer.MIN_VALUE && crystal == null && field.paletteAt(x, z, GroveField.CATHEDRAL)
+                        == GrovePalette.CRYSTAL && inCathedral(level, pos.set(x, foot, z))) {
+                    crystal = new int[]{x, foot, z};
+                }
             }
+        }
+        if (crystal != null) {
+            allays(level, minX, minZ, crystal);
         }
         BlockState moss = deep("aether_moss_carpet");
         for (int x = minX; x < minX + 16; x++) {
@@ -263,23 +281,38 @@ public final class Understory {
      * An ordinary sapling-grown tree of the wood the nearby giants are made of: the Aether's own skyroot, or the Deep
      * Aether tree that wood comes from. The feature checks its own room, so it fails quietly among logs and leaves.
      */
-    private static boolean standardTree(WorldGenLevel level, RandomSource random, GroveField field,
-                                        BlockPos.MutableBlockPos pos, int x, int z) {
+    private static int standardTree(WorldGenLevel level, RandomSource random, GroveField field,
+                                    BlockPos.MutableBlockPos pos, int x, int z) {
         boolean[] shade = new boolean[1];
         int ground = ground(level, pos, x, z, shade);
         if (ground == Integer.MIN_VALUE) {
-            return false;
+            return Integer.MIN_VALUE;
         }
-        String biome = level.getBiome(pos.set(x, ground, z)).is(AABiomes.SKYROOT_CATHEDRAL) ? GroveField.CATHEDRAL
-                : GroveField.NURSELOG;
+        String biome = inCathedral(level, pos.set(x, ground, z)) ? GroveField.CATHEDRAL : GroveField.NURSELOG;
         String id = standardId(field.paletteAt(x, z, biome).name(), random);
         if (id == null) {
-            return false;
+            return Integer.MIN_VALUE;
         }
         ConfiguredFeature<?, ?> tree = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
                 .getOptional(ResourceLocation.parse(id)).orElse(null);
         return tree != null && tree.place(level, level.getLevel().getChunkSource().getGenerator(), random,
-                new BlockPos(x, ground + 1, z));
+                new BlockPos(x, ground + 1, z)) ? ground + 1 : Integer.MIN_VALUE;
+    }
+
+    private static boolean inCathedral(WorldGenLevel level, BlockPos pos) {
+        return level.getBiome(pos).is(AABiomes.SKYROOT_CATHEDRAL);
+    }
+
+    /**
+     * Now and then, a few allays round a young crystal tree. Rolled on a random of the chunk's own, so the rest of the
+     * understory grows as it did before.
+     */
+    private static void allays(WorldGenLevel level, int minX, int minZ, int[] foot) {
+        RandomSource random = RandomSource.create(level.getSeed() ^ ChunkPos.asLong(minX >> 4, minZ >> 4)
+                * 0x9E3779B97F4A7C15L);
+        if (random.nextDouble() < ALLAY_CHANCE) {
+            NativeAllays.around(level, random, new BlockPos(foot[0], foot[1], foot[2]), 1 + random.nextInt(3));
+        }
     }
 
     /** The configured tree a colony's wood grows as when planted from a sapling. */

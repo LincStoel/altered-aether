@@ -344,7 +344,8 @@ public final class AACommonConfig {
         for (String family : FEATURE_FAMILIES) {
             FEATURE_DENSITY.put(family, b.defineInRange(family, 1.0, 0.0, 10.0));
         }
-        FAMILIAR_DENSITY = b.comment("Population multiplier for mobs placed at world generation (familiars, fire minions, sentries).")
+        FAMILIAR_DENSITY = b.comment("Population multiplier for mobs placed at world generation (familiars, fire minions, sentries,",
+                        "and the allays round crystal trees).")
                 .defineInRange("familiar_density", 1.0, 0.0, 10.0);
         b.pop();
 

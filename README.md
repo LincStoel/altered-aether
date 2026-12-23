@@ -9,7 +9,7 @@ The mod works on its own, and gets even better alongside the [optional mods](#op
 ## Contents
 
 - [Installation](#installation)
-- [Exploring](#exploring): [biomes](#biomes), [landmarks](#landmarks), [the Highlands and cloud sea](#the-highlands-and-cloud-sea), [secrets of the giant forests](#secrets-of-the-giant-forests), [storms](#storms-and-squalls), [boulders](#boulders)
+- [Exploring](#exploring): [biomes](#biomes), [landmarks](#landmarks), [the Highlands and cloud sea](#the-highlands-and-cloud-sea), [secrets of the giant forests](#secrets-of-the-giant-forests), [storms](#storms-and-squalls), [boulders](#boulders), [allays](#allays)
 - [Aerwhales](#aerwhales)
 - [Gravitite golems](#gravitite-golems)
 - [Blocks and materials](#blocks-and-materials)
@@ -105,6 +105,10 @@ Storms drift over the Tempest Peaks and strike the high ground, with sparks and 
 **Ancient boulders** lie half-buried in every Aether biome, and each one contains an ore. Often the ore is one you can't normally find in that biome.
 
 With Sable installed, boulders also **fall from the sky** every so often. Listen for the rumble, look for falling grit, and get out of the way. After landing, a boulder turns back into ordinary blocks that you can mine. Once one has landed near your base, you won't get another until you travel somewhere new. FTB Chunks claims that are protected from mob griefing or explosions are always left alone.
+
+### Allays
+
+Allays are native to the Aether, and they gather around crystal trees. Most crystal islands have a few, and they flit through the rare crystal-leaved stretches of the Skyroot Cathedral.
 
 ## Aerwhales
 
