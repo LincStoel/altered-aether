@@ -78,6 +78,8 @@ neoForge {
             systemProperty("altered_aether.ponder_tour", ponderTour ?: "")
             systemProperty("altered_aether.ponder_items", findProperty("aaPonderItems") as String? ?: "essence_capstone,essence_plinth")
             systemProperty("altered_aether.ponder_shots", findProperty("aaPonderShots") as String? ?: "24")
+            // -PaaPonderKeyframes=true shoots every keyframe of every scene of those items instead.
+            systemProperty("altered_aether.ponder_keyframes", findProperty("aaPonderKeyframes") as String? ?: "false")
             // -PaaSceneTour=<label> quick-plays it too and shoots chosen Ponder scenes of one item closely (debug/SceneTour,
             // Create): -PaaSceneTourItem=<id> (default aether_jar), -PaaSceneTourScenes=<0,1,..>, -PaaSceneTourEvery=<ticks>
             // between shots (default 20), -PaaSceneTourTicks=<ticks> a scene (default 1000).

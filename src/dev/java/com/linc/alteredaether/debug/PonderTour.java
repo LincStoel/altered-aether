@@ -33,7 +33,9 @@ import java.io.File;
  * {@code altered_aether.ponder_tour} set (the client run's {@code -PaaPonderTour=<label>}), it quick-plays the world
  * "tour", opens the Ponder of each item in {@code altered_aether.ponder_items} (our ids, comma-separated; the client
  * run's {@code -PaaPonderItems}) and shoots {@code screenshots/ponder_<label>/<item>_NN.png} every
- * {@value #EVERY} ticks for {@code altered_aether.ponder_shots} shots each. Then it quits.
+ * {@value #EVERY} ticks for {@code altered_aether.ponder_shots} shots each. Then it quits. With
+ * {@code altered_aether.ponder_keyframes} (the client run's {@code -PaaPonderKeyframes=true}) it jumps through every scene
+ * of each item instead, shooting {@code <scene>_<keyframe>.png} once each keyframe's bubble is up.
  */
 @EventBusSubscriber(modid = AlteredAether.MOD_ID, value = Dist.CLIENT)
 public final class PonderTour {
@@ -42,6 +44,8 @@ public final class PonderTour {
             "essence_capstone,essence_plinth").split(",");
     private static final int SHOTS = Integer.getInteger("altered_aether.ponder_shots", 24);
     private static final int EVERY = 80;
+
+    private static final boolean KEYFRAMES = Boolean.getBoolean("altered_aether.ponder_keyframes");
 
     private static int item = -1, ticks, settled;
 
@@ -62,6 +66,12 @@ public final class PonderTour {
             return;
         }
         ticks++;
+        if (KEYFRAMES) {
+            if (!Create.keyframes(mc, ticks)) {
+                open(mc, item + 1);
+            }
+            return;
+        }
         if (ticks % EVERY != 0) {
             return;
         }
@@ -91,6 +101,53 @@ public final class PonderTour {
     private static final class Create {
         static void open(ItemStack stack) {
             net.createmod.catnip.gui.ScreenOpener.open(net.createmod.ponder.foundation.ui.PonderUI.of(stack));
+            keyframe = 0;
+            from = 0;
+        }
+
+        /** Ticks for a scene to slide in; into a keyframe's beat to shoot; and for the picture to settle after a jump. */
+        private static final int SLIDE = 30, INTO = 35, SETTLE = 6;
+        /** Scenes shot already: some items share them. */
+        private static final java.util.Set<String> SHOT = new java.util.HashSet<>();
+        private static int keyframe, from;
+
+        /** Steps through the open item's scenes a keyframe at a time; false once they're all shot. */
+        static boolean keyframes(Minecraft mc, int ticks) {
+            if (!(mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI ui) || ticks - from < SLIDE) {
+                return true;
+            }
+            var scene = ui.getActiveScene();
+            String id = scene.getId().getPath();
+            int step = (ticks - from - SLIDE) % (SETTLE + 1);
+            if (keyframe >= scene.getKeyframeCount() || keyframe == 0 && step == 0 && SHOT.contains(id)) {
+                SHOT.add(id);
+                keyframe = 0;
+                from = ticks;
+                return next(ui);
+            }
+            if (step == 0) {
+                ui.seekToTime(scene.getKeyframeTime(keyframe) + INTO);
+            } else if (step == SETTLE) {
+                String dir = "ponder_" + LABEL;
+                new File(mc.gameDirectory, "screenshots/" + dir).mkdirs();
+                Screenshot.grab(mc.gameDirectory, String.format("%s/%s_%02d.png", dir, id, keyframe + 1),
+                        mc.getMainRenderTarget(), message -> { });
+                keyframe++;
+            }
+            return true;
+        }
+
+        /** Goes on to the item's next scene; false at the last. */
+        private static boolean next(net.createmod.ponder.foundation.ui.PonderUI ui) {
+            try {
+                var before = ui.getActiveScene();
+                var scroll = net.createmod.ponder.foundation.ui.PonderUI.class.getDeclaredMethod("scroll", boolean.class);
+                scroll.setAccessible(true);
+                scroll.invoke(ui, true);
+                return ui.getActiveScene() != before;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 
