@@ -40,12 +40,12 @@ import java.util.Set;
  * then reads what every chest is for. A <b>pinned</b> one (an item frame, placard or filter on it) belongs to its
  * pinned items and their families, whatever it holds; a <b>strict</b> pinned one belongs to its pinned items alone,
  * and anything else in it is sent to wherever else has room. A crate ({@link Kind#MISC}) is for the miscellaneous
- * items or for the equipment ({@link #CRATE_CATEGORY}), never both: the equipment takes the crates it needs first (see
+ * items or for the equipment and filled buckets ({@link #CRATE_CATEGORIES}), never both: the equipment takes the crates it needs first (see
  * {@link Grouping}), and its chests give it up for them. Otherwise the family filling the most of a chest's slots is its <b>dominant</b> family. Each item goes to the
  * best home it has: pinned for it, its drawer, pinned for its family, then the dominant chest for its family holding
  * the most of it. A family no chest is for takes empty chests (the biggest first). An item with no home at all goes to
  * the crates, then the chests of miscellaneous items, and if none has room it is reported stuck.
- * Only unstackable odds and ends (and the equipment) are kept in crates: a stackable odd and end goes to the chests
+ * Only unstackable odds and ends (and the equipment and filled buckets) are kept in crates: a stackable odd and end goes to the chests
  * of miscellaneous items, and to a crate only when it has no other home.
  *
  * <p>Only a few of an item ({@link #MISC_MAX_ITEMS} at most) are ever miscellaneous. Any more, and an item whose family
@@ -83,11 +83,13 @@ public final class Planner {
      * own instead, crate or no crate.
      */
     public static final int MISC_MAX_ITEMS = 16;
-    /**
-     * The category (a child of the root, as {@code GolemPaths} names it) a crate may be for instead of the odds and
-     * ends, with all its families.
-     */
+    /** The equipment's category (a child of the root, as {@code GolemPaths} names it). */
     public static final String CRATE_CATEGORY = "equipment";
+    /**
+     * The categories (children of the root) a crate may be for instead of the odds and ends, with all their families.
+     * They share the same crates, so one crate does for both; "the equipment's crates" are these categories'.
+     */
+    public static final List<String> CRATE_CATEGORIES = List.of(CRATE_CATEGORY, "filled_buckets");
     /** The group of the {@link #CRATE_CATEGORY} (curios and totems) that takes the crates before the rest of it. */
     public static final String CRATE_FIRST = "accessories";
 
@@ -347,7 +349,7 @@ public final class Planner {
             if (type[i] == CRATE) {
                 boolean equipment = w.equipmentCrates.contains(i);
                 (equipment ? equipmentCrates : crates).add(i);
-                dominant[i] = equipment ? w.equipmentNode() : SortSnapshot.ROOT;
+                dominant[i] = equipment ? w.crateNode(i) : SortSnapshot.ROOT;
             }
             w.claims[i] = dominant[i];
         }
@@ -1529,14 +1531,18 @@ public final class Planner {
                 long stack = Math.max(1, keys.get(k).maxStack());
                 fill[node] += (int) Math.min(Integer.MAX_VALUE / 4, (left * Grouping.STACK + stack - 1) / stack);
             });
-            int equipment = equipmentNode();
+            // the crates' categories share them, whichever of them a crate is named for
+            List<Integer> reserved = crateNodes();
+            if (reserved.stream().anyMatch(claimed::contains)) {
+                claimed.addAll(reserved);
+            }
             int[] crateSlots = new int[crateInvs.size()], was = new int[crateInvs.size()];
             long[] crateItems = new long[crateInvs.size()];
             for (int c = 0; c < crateInvs.size(); c++) {
                 SortSnapshot.Inv crate = invs.get(crateInvs.get(c));
                 crateSlots[c] = (int) Math.min(crate.size(), crate.capacity() / 64L);
                 crateItems[c] = Math.min(crate.capacity(), crate.size() * 64L);
-                was[c] = equipment >= 0 && crate.claim() == equipment ? Grouping.Crates.EQUIPMENT
+                was[c] = reserved.contains(crate.claim()) ? Grouping.Crates.EQUIPMENT
                         : crate.claim() == SortSnapshot.ROOT ? Grouping.Crates.ODDS_AND_ENDS : 0;
             }
             Grouping.Result result = Grouping.compute(nodes, slots, manySlots, fill, items, crateable(), crateFirst(),
@@ -1573,12 +1579,59 @@ public final class Planner {
             return -1;
         }
 
-        /** The nodes a crate may be for instead of the odds and ends: the {@link #CRATE_CATEGORY} and all under it. */
+        /** The {@link #CRATE_CATEGORIES} nodes the tree has. */
+        List<Integer> crateNodes() {
+            List<Integer> out = new ArrayList<>();
+            for (int i = 1; i < nodes.size(); i++) {
+                if (nodes.get(i).parent() == SortSnapshot.ROOT && CRATE_CATEGORIES.contains(nodes.get(i).name())) {
+                    out.add(i);
+                }
+            }
+            return out;
+        }
+
+        /**
+         * Which of the {@link #CRATE_CATEGORIES} crate {@code inv} is named for: the one it holds most of, else the
+         * one it was named for before, else the first with something to go in the crates.
+         */
+        int crateNode(int inv) {
+            List<Integer> reserved = crateNodes();
+            SortSnapshot.Inv crate = invs.get(inv);
+            Map<Integer, Integer> held = new HashMap<>();
+            for (int slot = 0; slot < crate.size(); slot++) {
+                if (crate.key()[slot] >= 0) {
+                    held.merge(category(keys.get(crate.key()[slot]).node()), crate.count()[slot], Integer::sum);
+                }
+            }
+            int best = reserved.contains(crate.claim()) ? crate.claim() : -1;
+            for (int node : reserved) {
+                if (held.getOrDefault(node, 0) > held.getOrDefault(best, 0)) {
+                    best = node;
+                }
+            }
+            for (int i = 1; i < nodes.size() && best < 0; i++) {
+                if (crated(i)) {
+                    best = category(i);
+                }
+            }
+            return best;
+        }
+
+        /** The child of the root {@code node} is under (or is). */
+        private int category(int node) {
+            int at = node;
+            while (at != SortSnapshot.ROOT && nodes.get(at).parent() != SortSnapshot.ROOT) {
+                at = nodes.get(at).parent();
+            }
+            return at;
+        }
+
+        /** The nodes a crate may be for instead of the odds and ends: {@link #CRATE_CATEGORIES} and all under them. */
         boolean[] crateable() {
             boolean[] out = new boolean[nodes.size()];
-            int equipment = equipmentNode();
+            List<Integer> reserved = crateNodes();
             for (int i = 1; i < nodes.size(); i++) {
-                out[i] = i == equipment || out[nodes.get(i).parent()];
+                out[i] = reserved.contains(i) || out[nodes.get(i).parent()];
             }
             return out;
         }

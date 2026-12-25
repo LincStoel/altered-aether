@@ -40,7 +40,7 @@ import java.util.Set;
  * otherwise stand empty, however little it fills. If it gets none, those items go with the group nearest their family
  * in the tree instead ({@link Result#nearest}), and so don't keep the odds and ends a chest they won't fill.
  *
- * <p>Each crate is for one thing: the equipment ({@code crateable}) or the odds and ends, never both. The equipment's
+ * <p>Each crate is for one thing: the equipment and filled buckets ({@code crateable}, "the equipment" below) or the odds and ends, never both. The equipment's
  * groups take crates first (those kept for them before, then those for nothing yet, then the odds and ends') until the crates have room for them all,
  * judged by items, as a crate counts them; they then fill those crates (the curios and totems first, then biggest
  * first), and a group that doesn't fit

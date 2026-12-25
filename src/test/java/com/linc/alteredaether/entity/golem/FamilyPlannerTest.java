@@ -63,14 +63,16 @@ class FamilyPlannerTest {
             new SortSnapshot.Node(14, "tools"),         // 15
             new SortSnapshot.Node(15, "iron"),          // 16
             new SortSnapshot.Node(14, "armor"),         // 17
-            new SortSnapshot.Node(17, "iron"));         // 18
+            new SortSnapshot.Node(17, "iron"),          // 18
+            new SortSnapshot.Node(0, "filled_buckets")); // 19
 
     private static final int PLANKS = 0, STAIRS = 1, STRIPPED = 2, HOLLOW = 3, GRAVITITE = 4, OAK = 5, ANDESITE = 6,
-            IRON = 7, COAL = 8, PICKAXE = 9, HELMET = 10, SADDLE = 11;
+            IRON = 7, COAL = 8, PICKAXE = 9, HELMET = 10, SADDLE = 11, WATER = 12, LAVA = 13;
     private static final List<SortSnapshot.Key> KEYS = List.of(
             key(4, 0), key(4, 1), key(4, 2), key(4, 3), key(13, 4), key(5, 5), key(7, 6), key(9, 7), key(9, 8),
             new SortSnapshot.Key(1, 16, (16L << 20) | 9), new SortSnapshot.Key(1, 18, (18L << 20) | 10),
-            new SortSnapshot.Key(1, 0, 11));
+            new SortSnapshot.Key(1, 0, 11), new SortSnapshot.Key(1, 19, (19L << 20) | 12),
+            new SortSnapshot.Key(1, 19, (19L << 20) | 13));
 
     /** As the config has it by default: a family needs a quarter of a chest to get one. */
     private static final Planner.Settings SETTINGS = new Planner.Settings(3, 0.25, 2);
@@ -355,6 +357,35 @@ class FamilyPlannerTest {
         assertTrue(snapshot.invs().get(0).isEmpty(), "the equipment stayed in its chest: " + dump(snapshot));
         assertEquals(5, count(snapshot.invs().get(1), PICKAXE), dump(snapshot));
         assertEquals(3, count(snapshot.invs().get(1), HELMET), dump(snapshot));
+    }
+
+    @Test
+    void filledBucketsTakeTheCrate() {
+        SortSnapshot snapshot = snapshot(
+                chest(concat(stacks(PLANKS, 5), ones(WATER, 3), ones(LAVA, 18))), crate(640), chest(), chest());
+        assertTrue(settle(snapshot, SortMode.TIDY) <= 4, "didn't settle");
+        assertEquals(Set.of(WATER, LAVA), keysIn(snapshot.invs().get(1)), "the crate: " + dump(snapshot));
+        assertEquals(21, snapshot.invs().get(1).total(), dump(snapshot));
+    }
+
+    @Test
+    void filledBucketsShareALoneCrateWithTheEquipment() {
+        // whichever of the two the crate was named for before, or neither
+        for (int claim : new int[]{-1, 14, 19}) {
+            SortSnapshot snapshot = snapshot(chest(concat(MIXED, ones(WATER, 2), ones(LAVA, 1))),
+                    crate(640).with(false, claim), chest(), chest(), chest());
+            assertTrue(settle(snapshot, SortMode.TIDY) <= 4, "didn't settle");
+            assertEquals(Set.of(PICKAXE, HELMET, WATER, LAVA), keysIn(snapshot.invs().get(1)),
+                    "the crate: " + dump(snapshot));
+        }
+    }
+
+    @Test
+    void aSingleFilledBucketJoinsTheEquipmentsCrate() {
+        SortSnapshot snapshot = snapshot(chest(concat(MIXED, ones(LAVA, 1))), crate(640).with(false, 14), chest(),
+                chest(), chest());
+        assertTrue(settle(snapshot, SortMode.TIDY) <= 4, "didn't settle");
+        assertEquals(Set.of(PICKAXE, HELMET, LAVA), keysIn(snapshot.invs().get(1)), "the crate: " + dump(snapshot));
     }
 
     @Test

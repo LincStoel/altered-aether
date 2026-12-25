@@ -75,6 +75,17 @@ public final class GolemPathTests {
             String actual = path(zanite);
             helper.assertTrue(actual.equals("equipment/tools/zanite"), "the zanite pickaxe is filed under " + actual);
         }
+        // filled buckets are one family, whatever is in them; an empty one isn't among them
+        expect(helper, Items.WATER_BUCKET, "filled_buckets");
+        expect(helper, Items.LAVA_BUCKET, "filled_buckets");
+        expect(helper, Items.MILK_BUCKET, "filled_buckets");
+        expect(helper, Items.POWDER_SNOW_BUCKET, "filled_buckets");
+        expect(helper, Items.COD_BUCKET, "filled_buckets");
+        helper.assertTrue(!path(Items.BUCKET).startsWith("filled_buckets"), "the empty bucket is filed as filled");
+        Item skyrootWater = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("aether", "skyroot_water_bucket"));
+        if (skyrootWater != Items.AIR) {
+            expect(helper, skyrootWater, "filled_buckets");
+        }
         // the Aether by mod
         Item skyroot = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("aether", "skyroot_stairs"));
         if (skyroot != Items.AIR) {

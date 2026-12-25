@@ -178,7 +178,7 @@ Hang a **Golem Tablet** on a block and link it with the pebble to choose which c
 - A redstone signal makes a golem rest.
 - Heal a golem with enchanted gravitite ingots or nuggets.
 - Items never leave one chest until they land in the next, so nothing is lost if a golem is interrupted.
-- Hoppers and Create depots are only ever emptied. Drawers are used for bulk items, and Quark crates for odds and ends.
+- Hoppers and Create depots are only ever emptied. Drawers are used for bulk items, and Quark crates for equipment, filled buckets, and odds and ends.
 - With Create, link a brass funnel that feeds a machine and set its filter. The golem will keep the machine stocked.
 
 ## Blocks and materials
@@ -287,7 +287,7 @@ Everything here is optional. Content for a mod only appears when you have that m
 | Create Simulated (Create Aeronautics) | The "end sea" that holds ships up sits at the bottom of the taller Aether, and falling boulders drop through it. |
 | Integrated Aether | Its dungeons, outposts, and Meridian Observatory fit the taller Aether and keep clear of landmarks, giant trees, lakes, and rivers. |
 | Integrated Villages | Its airship village appears in the Aether instead of the Overworld (configurable). |
-| Quark | Golems fill crates with odds and ends, and tidy chests with Quark's own sorting. |
+| Quark | Golems fill crates with equipment, filled buckets, and odds and ends, and tidy chests with Quark's own sorting. |
 | Functional Storage, Storage Drawers | Golems use drawers for bulk storage. |
 | Oreganized | Silver in the Frozen Crags and Shattered Rift. |
 | Dried Ghast | Dried ghast fields in the Windswept Dunes. |

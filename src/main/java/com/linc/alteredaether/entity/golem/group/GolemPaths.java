@@ -28,6 +28,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -57,6 +58,7 @@ import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -74,7 +76,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where an item sits in the golems' family tree: its dimension (Aether, overworld, nether, end), its category
- * (blocks, resources, equipment, food, mechanisms, items), a material group within that (wood, stone, metals,
+ * (blocks, resources, equipment, food, mechanisms, items, filled buckets), a material group within that (wood, stone, metals,
  * meals...) and the material itself (spruce, andesite, iron...). Tidy mode keeps families together as finely as
  * there are chests for.
  *
@@ -88,7 +90,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class GolemPaths {
     public static final List<String> DIMENSIONS = List.of("overworld", "aether", "nether", "end");
     public static final List<String> CATEGORIES = List.of("blocks", "resources", "equipment", "food", "mechanisms",
-            "items");
+            "items", "filled_buckets");
 
     /**
      * An item's place in the tree.
@@ -101,10 +103,15 @@ public final class GolemPaths {
     public record ItemPath(String dimension, String category, String group, String type) {
         /**
          * The families it sits in, from the top. Equipment is one family wherever it comes from, so armour, tools and
-         * weapons stay together when they don't get chests of their own; everything else is filed by dimension first.
+         * weapons stay together when they don't get chests of their own, and so are filled buckets, not split by what is in
+         * them (a lone lava bucket would be left out by a few of water); everything else is filed by dimension first. Crates are kept for both ({@code Planner.CRATE_CATEGORIES}).
          */
         public List<String> names() {
-            return category.equals("equipment") ? List.of(category, group, type) : List.of(dimension, category, group, type);
+            return switch (category) {
+                case "equipment" -> List.of(category, group, type);
+                case "filled_buckets" -> List.of(category);
+                default -> List.of(dimension, category, group, type);
+            };
         }
 
         @Override
@@ -128,7 +135,8 @@ public final class GolemPaths {
             NUGGETS = c("nuggets"), GEMS = c("gems"), DUSTS = c("dusts"), STORAGE_BLOCKS = c("storage_blocks"),
             TOOLS = c("tools"), ARMORS = c("armors"), SEEDS = c("seeds"), CROPS = c("crops"), DYES = c("dyes"),
             DYED = c("dyed"), GLASS = c("glass_blocks"), PANES = c("glass_panes"), STONES = c("stones"),
-            COBBLESTONES = c("cobblestones"), SANDS = c("sands"), GRAVELS = c("gravels"), FERTILIZERS = c("fertilizers");
+            COBBLESTONES = c("cobblestones"), SANDS = c("sands"), GRAVELS = c("gravels"), FERTILIZERS = c("fertilizers"),
+            BUCKETS = c("buckets"), EMPTY_BUCKETS = c("buckets/empty");
     /** Things mobs drop and other crafting odds, kept as one group of resources. */
     private static final List<TagKey<Item>> DROPS = List.of(c("strings"), c("rods"), c("slime_balls"), c("bones"),
             c("feathers"), c("leathers"), c("eggs"), c("gunpowders"), c("ender_pearls"));
@@ -264,6 +272,10 @@ public final class GolemPaths {
                 int split = path.lastIndexOf('_');
                 type = split > 0 ? path.substring(0, split) : path;
             }
+            case "filled_buckets" -> {
+                group = "buckets";
+                type = bucketContents(path(item));
+            }
             case "food" -> {
                 if (stack.has(DataComponents.FOOD)) {
                     group = index.made.contains(id(item)) ? "meals" : "raw";
@@ -325,6 +337,9 @@ public final class GolemPaths {
             }
         }
         Item item = stack.getItem();
+        if (filledBucket(stack)) {
+            return "filled_buckets";
+        }
         if (stack.is(TOOLS) || stack.is(ARMORS) || item instanceof TieredItem || item instanceof ArmorItem
                 || stack.getMaxStackSize() == 1 && stack.isDamageableItem() || accessory(stack)) {
             return "equipment";
@@ -400,6 +415,23 @@ public final class GolemPaths {
             return namespace.equals("accessories") || namespace.equals("curios")
                     || location.getPath().startsWith("accessories");
         });
+    }
+
+    /**
+     * A bucket of something: water, lava, milk, powder snow, a fish, any mod's fluid. Only those that don't stack: a
+     * crate counts items, so it is no better than a chest for the rest.
+     */
+    private static boolean filledBucket(ItemStack stack) {
+        if (stack.getMaxStackSize() > 1 || stack.is(EMPTY_BUCKETS)) {
+            return false;
+        }
+        return stack.is(BUCKETS) || stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY;
+    }
+
+    /** What a filled bucket holds, off its name: water for a water bucket, iron or Skyroot. */
+    private static String bucketContents(String path) {
+        String out = path.startsWith("skyroot_") ? path.substring("skyroot_".length()) : path;
+        return out.endsWith("_bucket") ? out.substring(0, out.length() - "_bucket".length()) : out;
     }
 
     private static String foodType(String path) {
