@@ -20,7 +20,7 @@ src/main/resources/assets/altered_aether/ponder/:
   (1,2,6), the diagonals 3 out each way at (9,2,3), (9,2,9), (3,2,9) and (3,2,3).
 - essence_charging.nbt (11x6x11): a Channel at (5,4,5) in a full circle of gemmed capstones on three-block pillars
   (cardinals 3 out, diagonals 2), an essence plinth under it at (5,1,5), Aether Jars with lightning rods on them at
-  (9,1,8) and (1,1,2) inside the reach, and one at (10,1,10) beyond it.
+  (8,1,1) and (0,1,4) inside the reach, and one at (0,1,0) beyond it.
 - essence_infusion.nbt (11x7x11): a Channel at (5,5,5) in a full circle of capstones holding enchanted gravitite, on
   four-block pillars (cardinals 4 out, diagonals 3), and an essence plinth four blocks below it at (5,1,5).
 - quintessence_generators.nbt (7x4x7): a two-layer skyroot floor with a one-wide channel cut along z=2 from x=1 to
@@ -95,6 +95,8 @@ def write(file, size, blocks, nbt=None):
 
 
 PLATE = state("aether:holystone_bricks")
+# under the orb, whose translucent white light and rings are lost on the pale bricks
+DARK_PLATE = state("aether:skyroot_planks")
 PILLAR = state("altered_aether:polished_celezite")
 # the orb's grade only: Ponder never runs the server side, so the scene hands it its circle as the server would
 ORB_NBT = entity("altered_aether:essence_orb", tag(6, "grade", struct.pack(">d", 0.5)))
@@ -107,7 +109,7 @@ def capstone(gem="none", matched=False):
 def plate(blocks, width):
     for x in range(width):
         for z in range(width):
-            blocks[(x, 0, z)] = PLATE
+            blocks[(x, 0, z)] = DARK_PLATE
 
 
 # the circle: empty capstones, gemmed one by one in the scene
@@ -137,7 +139,7 @@ for (x, z), gem in gems.items():
     nbt[(x, 4, z)] = entity("altered_aether:essence_capstone")
 blocks[(5, 1, 5)] = state("altered_aether:essence_plinth")
 nbt[(5, 1, 5)] = entity("altered_aether:essence_plinth")
-for x, z in [(9, 8), (1, 2), (10, 10)]:
+for x, z in [(8, 1), (0, 4), (0, 0)]:
     blocks[(x, 1, z)] = state("altered_aether:aether_jar", charge="0", facing="up", rod="true")
     blocks[(x, 2, z)] = state("minecraft:lightning_rod", facing="up", powered="false", waterlogged="false")
 write("essence_charging.nbt", (11, 6, 11), blocks, nbt)

@@ -95,37 +95,34 @@ public final class JarPonder implements PonderPlugin {
         BlockPos rod = jar.above();
         scene.world().showSection(util.select().position(jar), Direction.DOWN);
         scene.idle(10);
-        line(scene, text, 0, util.vector().centerOf(jar), 70);
-        scene.idle(80);
+        scene.idle(line(scene, text, 0, util.vector().centerOf(jar)) + 10);
 
         scene.world().showSection(util.select().position(rod), Direction.DOWN);
         scene.idle(10);
-        line(scene, text, 1, util.vector().topOf(rod), 70);
+        int shown = line(scene, text, 1, util.vector().topOf(rod));
         scene.idle(30);
         bolt(scene, util.vector().topOf(rod));
         scene.idle(2);
         charge(scene, util.select().position(jar), 1);
-        scene.idle(50);
+        scene.idle(shown + 10 - 32);
 
-        line(scene, text, 2, util.vector().centerOf(jar), 110);
+        shown = line(scene, text, 2, util.vector().centerOf(jar));
         for (int level = 2; level <= 4; level++) {
             scene.idle(25);
             bolt(scene, util.vector().topOf(rod));
             scene.idle(2);
             charge(scene, util.select().position(jar), level);
         }
-        scene.idle(45);
+        scene.idle(shown + 10 - 3 * 27);
 
-        line(scene, text, 3, util.vector().blockSurface(jar, Direction.WEST), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 3, util.vector().blockSurface(jar, Direction.WEST)) + 10);
 
         scene.world().hideSection(util.select().position(rod), Direction.UP);
         scene.idle(10);
         scene.world().destroyBlock(jar);
         scene.world().createItemEntity(util.vector().centerOf(jar),
                 new Vec3(0, 0.2, 0), new ItemStack(ElectricRegistries.AETHER_JAR_ITEM.get()));
-        line(scene, text, 4, util.vector().centerOf(jar), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 4, util.vector().centerOf(jar)) + 10);
         scene.markAsFinished();
     }
 
@@ -141,14 +138,13 @@ public final class JarPonder implements PonderPlugin {
         scene.world().showSection(util.select().position(jar), Direction.DOWN);
         scene.idle(10);
         charge(scene, util.select().position(jar), 4);
-        line(scene, text, 0, util.vector().centerOf(jar), 70);
+        int shown = line(scene, text, 0, util.vector().centerOf(jar));
         scene.idle(20);
-        liveCopper(scene, 1, 1, 4, 3, 260);
-        scene.idle(60);
+        liveCopper(scene, 1, 1, 4, 3, 420);
+        scene.idle(shown + 10 - 20);
 
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "copper", new AABB(1, 0, 1, 5, 1, 4), 100);
-        line(scene, text, 1, util.vector().topOf(util.grid().at(3, 0, 2)), 100);
-        scene.idle(110);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "copper", new AABB(1, 0, 1, 5, 1, 4), reading(text, 1));
+        scene.idle(line(scene, text, 1, util.vector().topOf(util.grid().at(3, 0, 2))) + 10);
 
         // a zombie walks up from the south onto the copper, and is thrown back off it
         Vec3 start = new Vec3(3.5, 1, 5.8), onto = new Vec3(3.5, 1, 2.5), back = new Vec3(3.5, 1, 4.6);
@@ -157,11 +153,9 @@ public final class JarPonder implements PonderPlugin {
         walk(scene, zombie, onto, 50);
         scene.idle(6);
         shock(scene, zombie, onto, back);
-        line(scene, text, 2, onto.add(0, 1.4, 0), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 2, onto.add(0, 1.4, 0)) + 10);
 
-        line(scene, text, 3, util.vector().centerOf(jar), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 3, util.vector().centerOf(jar)) + 10);
 
         // one in leather boots walks across from the east, unharmed
         Vec3 east = new Vec3(6.4, 1, 1.5), across = new Vec3(2.6, 1, 1.5);
@@ -169,8 +163,7 @@ public final class JarPonder implements PonderPlugin {
         scene.idle(10);
         liveCopper(scene, 1, 1, 4, 3, 120);
         walk(scene, booted, across, 50);
-        line(scene, text, 4, across.add(0, 0.2, 0), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 4, across.add(0, 0.2, 0)) + 10);
         scene.markAsFinished();
     }
 
@@ -187,8 +180,7 @@ public final class JarPonder implements PonderPlugin {
         scene.world().showSection(util.select().position(rod), Direction.DOWN);
         scene.idle(10);
         charge(scene, util.select().position(jar), 4);
-        line(scene, text, 0, util.vector().centerOf(rod), 70);
-        scene.idle(80);
+        scene.idle(line(scene, text, 0, util.vector().centerOf(rod)) + 10);
 
         // a zombie walks into the rod and is shocked; it comes back and leans on it until the next one
         Vec3 start = new Vec3(2.5, 1, 4.6), touch = new Vec3(2.5, 1, 0.95), back = new Vec3(2.5, 1, 2.0);
@@ -197,15 +189,14 @@ public final class JarPonder implements PonderPlugin {
         walk(scene, zombie, touch, 30);
         scene.idle(6);
         shock(scene, zombie, touch, back);
-        line(scene, text, 1, util.vector().topOf(rod), 90);
+        line(scene, text, 1, util.vector().topOf(rod));
         scene.idle(20);
         walk(scene, zombie, touch, 20);
         scene.idle(35);
         shock(scene, zombie, touch, back);
         scene.idle(40);
 
-        line(scene, text, 2, util.vector().centerOf(jar), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 2, util.vector().centerOf(jar)) + 10);
         scene.markAsFinished();
     }
 
@@ -237,31 +228,28 @@ public final class JarPonder implements PonderPlugin {
         }
         scene.idle(10);
         form(scene, util, corner, 2, 1, false);
-        line(scene, text, 0, util.vector().topOf(util.grid().at(3, 1, 3)), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 0, util.vector().topOf(util.grid().at(3, 1, 3))) + 10);
 
         scene.world().showSection(top, Direction.DOWN);
         scene.idle(10);
         form(scene, util, corner, 2, 2, false);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "jar", new AABB(2, 1, 2, 4, 3, 4), 100);
-        line(scene, text, 1, util.vector().topOf(util.grid().at(3, 2, 3)), 100);
-        scene.idle(110);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "jar", new AABB(2, 1, 2, 4, 3, 4), reading(text, 1));
+        scene.idle(line(scene, text, 1, util.vector().topOf(util.grid().at(3, 2, 3))) + 10);
 
         // rods on the top layer; lightning on one fills the whole jar by its share
         scene.world().showSection(rods, Direction.DOWN);
         scene.idle(5);
         form(scene, util, corner, 2, 2, true);
         scene.idle(10);
-        line(scene, text, 2, util.vector().topOf(util.grid().at(3, 3, 3)), 90);
+        int shown = line(scene, text, 2, util.vector().topOf(util.grid().at(3, 3, 3)));
         scene.idle(30);
         bolt(scene, util.vector().topOf(util.grid().at(2, 3, 3)));
         scene.idle(2);
         charge(scene, whole, 1);
-        scene.idle(60);
+        scene.idle(shown + 10 - 32);
 
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "bottom", new AABB(2, 1, 2, 4, 1.1, 4), 80);
-        line(scene, text, 3, util.vector().blockSurface(util.grid().at(3, 1, 2), Direction.DOWN), 80);
-        scene.idle(90);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "bottom", new AABB(2, 1, 2, 4, 1.1, 4), reading(text, 3));
+        scene.idle(line(scene, text, 3, util.vector().blockSurface(util.grid().at(3, 1, 2), Direction.DOWN)) + 10);
 
         // a front block of the bottom layer broken out: the rest re-form as three columns and a jar on its own
         BlockPos broken = util.grid().at(3, 1, 2);
@@ -274,8 +262,7 @@ public final class JarPonder implements PonderPlugin {
         }
         single(scene, util, util.grid().at(3, 2, 2));
         charge(scene, whole, 1);
-        line(scene, text, 4, util.vector().centerOf(broken), 110);
-        scene.idle(120);
+        scene.idle(line(scene, text, 4, util.vector().centerOf(broken)) + 10);
         scene.markAsFinished();
     }
 
@@ -295,35 +282,34 @@ public final class JarPonder implements PonderPlugin {
         BlockPos rod = jar.above();
         scene.world().showSection(util.select().fromTo(3, 1, 5, 3, 2, 5), Direction.DOWN);
         scene.idle(10);
-        line(scene, text, 0, util.vector().blockSurface(generator, Direction.NORTH), 70);
-        scene.idle(80);
+        scene.idle(line(scene, text, 0, util.vector().blockSurface(generator, Direction.NORTH)) + 10);
 
         ItemStack aercloud = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("aether:blue_aercloud")));
         scene.overlay().showControls(util.vector().topOf(generator), Pointing.DOWN, 30).rightClick()
                 .withItem(aercloud);
         scene.idle(10);
         scene.world().modifyBlock(generator, state -> state.setValue(SquallGeneratorBlock.LIT, true), false);
-        line(scene, text, 1, util.vector().topOf(generator), 70);
+        int shown = line(scene, text, 1, util.vector().topOf(generator));
         Vec3 from = util.vector().centerOf(generator);
         // its shocks go two blocks out with nothing to make for
         for (int i = 0; i < 3; i++) {
             scene.idle(20);
             arc(scene, from, util.vector().centerOf(generator.north(2)));
         }
-        scene.idle(25);
+        scene.idle(shown + 10 - 3 * 20);
 
         scene.world().showSection(util.select().position(jar), Direction.DOWN);
         scene.idle(5);
         scene.world().showSection(util.select().position(rod), Direction.DOWN);
         scene.idle(10);
-        line(scene, text, 2, util.vector().topOf(rod), 90);
-        for (int i = 0; i < 4; i++) {
+        shown = line(scene, text, 2, util.vector().topOf(rod));
+        for (int i = 0; i < shown / 20; i++) {
             scene.idle(20 - ROD_PULSE);
             rodShock(scene, from, rod);
         }
         scene.idle(20);
 
-        line(scene, text, 3, util.vector().centerOf(jar), 100);
+        line(scene, text, 3, util.vector().centerOf(jar));
         for (int i = 0; i < 8; i++) {
             scene.idle(20 - ROD_PULSE);
             rodShock(scene, from, rod);
@@ -332,8 +318,8 @@ public final class JarPonder implements PonderPlugin {
             }
         }
         scene.idle(20);
-        line(scene, text, 4, util.vector().topOf(generator), 100);
-        for (int i = 0; i < 5; i++) {
+        shown = line(scene, text, 4, util.vector().topOf(generator));
+        for (int i = 0; i <= shown / 20; i++) {
             scene.idle(20 - ROD_PULSE);
             rodShock(scene, from, rod);
         }
@@ -511,8 +497,14 @@ public final class JarPonder implements PonderPlugin {
         walk(scene, zombie, back, 3);
     }
 
-    /** The {@code index}th line of {@code text}, pointing at {@code at}. */
-    private static void line(SceneBuilder scene, JarPonderText.Scene text, int index, Vec3 at, int ticks) {
+    /** Shows the {@code index}th line, pointing at {@code at}, for as long as it takes to read; returns those ticks. */
+    private static int line(SceneBuilder scene, JarPonderText.Scene text, int index, Vec3 at) {
+        int ticks = reading(text, index);
         scene.overlay().showText(ticks).text(text.line(index)).pointAt(at).placeNearTarget().attachKeyFrame();
+        return ticks;
+    }
+
+    private static int reading(JarPonderText.Scene text, int index) {
+        return ReadingTime.of(text.line(index));
     }
 }

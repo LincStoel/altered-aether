@@ -31,18 +31,18 @@ public final class EssencePonderText {
     }
 
     public static final Scene CIRCLE = new Scene("essence_circle", "Building an Essence Circle", List.of(
-            "Essence Channels are endless sources of Æ that float over Highlands islets. They can't be broken or moved",
+            "Essence Channels float over Highlands islets. They give endless Æ, but can't be moved",
             "To use one, build a circle of Essence Capstones level with it",
-            "Place eight in all. North, south, east, and west go 2 to 6 blocks out, and diagonals go 2 to 4 blocks each way",
+            "Place eight in all, 2 to 6 blocks out on the sides, and 2 to 4 on the diagonals",
             "Each one needs a clear view of the orb. You can put anything under them",
             "Each capstone needs a gem. Use zanite, skyjade, an enchanted gravitite ingot, or an ambrosium shard",
             "One gem on its own stays dim. Capstones work in opposite pairs",
             "Match the gem and the distance, and the pair lights a ring and catches a quarter of the flow",
             "If the gems or distances don't match, the pair catches nothing",
             "Pairs don't have to match each other. This one is 5 blocks out, and the first is 4",
-            "A full circle catches the whole flow. It also heals players inside, and slowly repairs what they're holding",
+            "A full circle catches the whole flow. It also heals you, and slowly repairs what you're holding",
             "Every landmark except the Great Fracture has an Essence Wellspring, with golden rings",
-            "Channels give 24 to 80 Æ per tick, and Wellsprings give 80 to 128. The flow rises and falls by a quarter over about 20 minutes",
+            "Channels give 24 to 80 Æ per tick, and Wellsprings 80 to 128. The flow slowly rises and falls",
             "Wellsprings also heal twice as fast, and make Quintessence Phials twice as strong",
             "Use an empty hand to take a gem back. Breaking a capstone drops its gem too"));
     public static final Scene CHARGING = new Scene("essence_charging", "Charging Jars at an Essence Source", List.of(
@@ -51,7 +51,7 @@ public final class EssencePonderText {
             "Put jars on it, like you would on a Create depot. It fills them one at a time",
             "Placed jars charge too, if they have a lightning rod on top and are within six blocks of the orb",
             "Jars farther out get nothing",
-            "The plinth and each rod get an equal share of the flow, so more rods on a large jar means a bigger share",
+            "The plinth and each rod get an equal share of the flow, even rods on the same large jar",
             "Hoppers, funnels, and Mechanical Arms can load and unload the plinth"));
     /** The flow the infusion scene times a phial by: a typical Channel's. */
     private static final int TYPICAL_FLOW = 40;
@@ -66,10 +66,10 @@ public final class EssencePonderText {
                     + " Æ per tick, a phial takes " + EssenceInfusionRecipe.PHIAL_COST / TYPICAL_FLOW / 20
                     + " seconds",
             "A glass bottle becomes a Quintessence Phial for " + number(EssenceInfusionRecipe.PHIAL_COST)
-                    + " Æ. A Skyroot Bucket becomes a Skyroot Quintessence Bucket for "
+                    + " Æ. Skyroot Buckets work too, for "
                     + number(EssenceInfusionRecipe.BUCKET_COST) + " Æ",
             "Phials made at a Wellspring are twice as strong",
-            "Use an empty hand to take items back, finished ones first. Hoppers, funnels, and Mechanical Arms work too",
+            "Use an empty hand to take items back. Hoppers, funnels, and Mechanical Arms work too",
             "Look in JEI to see every infusion and what it costs"));
     public static final Scene GENERATORS = new Scene("quintessence_generators", "Setting Liquid Quintessence into Stone",
             List.of(
@@ -81,7 +81,7 @@ public final class EssencePonderText {
             "Over a block of enchanted gravitite, you get Celezite",
             "Over an ambrosium block, Sylicite",
             "Over ice, Icestone",
-            "If a source block touches water, it turns to Nadirite. That uses up the source, so it only works once",
+            "If a source block touches water, it turns to Nadirite. That uses up the source",
             "Use a Skyroot Bucket to pick a source back up",
             "When it falls onto water, the water turns to stone. The block under the water decides which one"));
     public static final List<Scene> ALL = List.of(CIRCLE, CHARGING, INFUSION, GENERATORS);

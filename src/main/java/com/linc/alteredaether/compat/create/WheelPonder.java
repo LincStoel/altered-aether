@@ -73,8 +73,7 @@ public final class WheelPonder implements PonderPlugin {
 
         scene.world().showSection(wheelSel, Direction.DOWN);
         scene.idle(10);
-        line(scene, 0, util.vector().topOf(wheel), 70);
-        scene.idle(80);
+        scene.idle(line(scene, 0, util.vector().topOf(wheel)) + 10);
 
         scene.world().showSection(util.select().position(westJar), Direction.DOWN);
         scene.world().showSection(util.select().position(eastJar), Direction.DOWN);
@@ -82,8 +81,7 @@ public final class WheelPonder implements PonderPlugin {
         scene.world().showSection(util.select().position(westRod), Direction.DOWN);
         scene.world().showSection(util.select().position(eastRod), Direction.DOWN);
         scene.idle(10);
-        line(scene, 1, util.vector().centerOf(westJar), 80);
-        scene.idle(90);
+        scene.idle(line(scene, 1, util.vector().centerOf(westJar)) + 10);
         // a rotated jar: the west jar lies on its side behind the rod, its top facing the rod's foot
         BlockPos sideJar = westRod.west();
         scene.world().hideSection(util.select().position(westJar), Direction.UP);
@@ -93,8 +91,7 @@ public final class WheelPonder implements PonderPlugin {
                 .setValue(AetherJarBlock.FACING, Direction.EAST), false);
         scene.world().showSection(util.select().position(sideJar), Direction.DOWN);
         scene.idle(10);
-        line(scene, 2, util.vector().centerOf(sideJar), 70);
-        scene.idle(80);
+        scene.idle(line(scene, 2, util.vector().centerOf(sideJar)) + 10);
         scene.world().hideSection(util.select().position(sideJar), Direction.UP);
         scene.idle(15);
         scene.world().modifyBlock(westRod, state -> state.setValue(LightningRodBlock.FACING, Direction.UP), false);
@@ -108,26 +105,28 @@ public final class WheelPonder implements PonderPlugin {
         }
         scene.world().modifyBlock(westJar, state -> state.setValue(AetherJarBlock.CHARGE, 4), false);
         scene.world().modifyBlock(eastJar, state -> state.setValue(AetherJarBlock.CHARGE, 4), false);
-        line(scene, 3, util.vector().centerOf(eastJar), 80);
-        scene.idle(90);
+        scene.idle(line(scene, 3, util.vector().centerOf(eastJar)) + 10);
 
         scene.world().showSection(shafts, Direction.DOWN);
         scene.idle(10);
         scene.world().setKineticSpeed(kinetic, AerogelWheelBlockEntity.RPM);
         scene.idle(10);
-        line(scene, 4, util.vector().topOf(util.grid().at(3, 4, 3)), 80);
-        scene.idle(90);
+        scene.idle(line(scene, 4, util.vector().topOf(util.grid().at(3, 4, 3))) + 10);
 
         scene.world().modifyBlock(westJar, state -> state.setValue(AetherJarBlock.CHARGE, 0), false);
         scene.world().setKineticSpeed(kinetic, 0);
-        line(scene, 5, util.vector().centerOf(westJar), 90);
-        scene.idle(100);
+        scene.idle(line(scene, 5, util.vector().centerOf(westJar)) + 10);
         scene.markAsFinished();
     }
 
-    /** The {@code index}th line of the scene's text, pointing at {@code at}. */
-    private static void line(CreateSceneBuilder scene, int index, Vec3 at, int ticks) {
-        scene.overlay().showText(ticks).text(WheelPonderText.LINES.get(index)).pointAt(at).placeNearTarget()
-                .attachKeyFrame();
+    /** Shows the {@code index}th line, pointing at {@code at}, for as long as it takes to read; returns those ticks. */
+    private static int line(CreateSceneBuilder scene, int index, Vec3 at) {
+        int ticks = reading(index);
+        scene.overlay().showText(ticks).text(WheelPonderText.LINES.get(index)).pointAt(at).placeNearTarget().attachKeyFrame();
+        return ticks;
+    }
+
+    private static int reading(int index) {
+        return ReadingTime.of(WheelPonderText.LINES.get(index));
     }
 }

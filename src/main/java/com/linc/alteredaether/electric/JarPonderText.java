@@ -48,7 +48,7 @@ public final class JarPonderText {
             "These shocks don't drain the jar"));
     public static final Scene LARGE = new Scene("aether_jar_large", "Large Aether Jars", List.of(
             "Aether Jars facing the same way join up, like fluid tanks",
-            "A large jar can be 3 blocks wide and 32 long. It holds as much, and charges and drains as fast, as all of its jars combined",
+            "Build up to 3 wide and 32 long. Bigger jars hold more, and charge and drain faster too",
             "Take Æ from any block on the top, or put lightning rods there",
             "Put Æ into any block on the bottom, or stand it on copper",
             "Break a block off and it keeps its share of the charge. The rest join back up as best they can"));

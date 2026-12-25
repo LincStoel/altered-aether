@@ -15,6 +15,8 @@
 package com.linc.alteredaether.client.essence;
 
 import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.compat.CreateCompat;
+import com.linc.alteredaether.compat.create.PonderBuffers;
 import com.linc.alteredaether.essence.EssenceKind;
 import com.linc.alteredaether.essence.EssenceOrbBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +33,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.fml.ModList;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
@@ -78,7 +83,11 @@ public class EssenceOrbRenderer implements BlockEntityRenderer<EssenceOrbBlockEn
 
         int gems = orb.pairedGems();
         if (gems != 0) {
-            VertexConsumer ring = buffers.getBuffer(RenderType.entityTranslucentEmissive(RING));
+            // Ponder's last buffer holds one texture at a time, so there the rings take a slice down the orb's middle,
+            // which fades to its edges as theirs does
+            boolean apart = apart(orb);
+            VertexConsumer ring = buffer(orb, buffers, apart ? ORB : RING);
+            float u0 = apart ? 0.5F : 0, u1 = apart ? 0.5F : 1;
             boolean wellspring = orb.kind() == EssenceKind.WELLSPRING;
             int rgb = wellspring ? WELLSPRING_RING_RGB : 0xFFFFFF;
             int alpha = wellspring ? WELLSPRING_RING_ALPHA : RING_ALPHA;
@@ -91,7 +100,7 @@ public class EssenceOrbRenderer implements BlockEntityRenderer<EssenceOrbBlockEn
                 if ((gems >> pair & 1) == 1 && (gems >> (pair + 4) & 1) == 1) {
                     pose.pushPose();
                     pose.mulPose(TILT[pair]);
-                    band(pose, ring, RADIUS[pair], rgb, alpha);
+                    band(pose, ring, RADIUS[pair], u0, u1, rgb, alpha);
                     pose.popPose();
                 }
             }
@@ -102,26 +111,48 @@ public class EssenceOrbRenderer implements BlockEntityRenderer<EssenceOrbBlockEn
         if (level == Minecraft.getInstance().level) {
             pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
         } else {
-            // a scene drawn apart from the world (Ponder) turns its view in the pose itself: undo that turn instead
-            pose.mulPose(pose.last().pose().getNormalizedRotation(new Quaternionf()).conjugate());
+            // a scene drawn apart from the world (Ponder) turns its view in the pose itself: undo that turn instead,
+            // keeping its size. It also flips the view, so the turn can't be read out of it as a rotation
+            Matrix3f view = new Matrix3f(pose.last().pose());
+            float size = (float) Math.cbrt(Math.abs(view.determinant()));
+            pose.mulPose(new Matrix4f(view.invert().scale(size)));
         }
-        VertexConsumer glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB));
+        VertexConsumer glow = buffer(orb, buffers, ORB);
         float pulse = 1 + 0.06F * Mth.sin(time * 0.1F + seed);
         quad(pose, glow, 0.42F * pulse, 170);
         quad(pose, glow, 0.2F * pulse, 255);
         pose.popPose();
     }
 
-    /** A flat ring band of radius {@code radius} about the y axis, its width standing along y. */
-    private static void band(PoseStack pose, VertexConsumer buffer, float radius, int rgb, int alpha) {
+    /** Whether {@code orb} is in a scene of Create's, apart from the world. */
+    private static boolean apart(EssenceOrbBlockEntity orb) {
+        return orb.getLevel() != Minecraft.getInstance().level && ModList.get().isLoaded(CreateCompat.MOD);
+    }
+
+    /**
+     * The buffer to draw {@code texture} into. Ponder draws block entities before blocks, and this light leaves no depth
+     * behind it, so there the blocks behind would paint over it: it goes in the buffer Ponder draws last.
+     */
+    private static VertexConsumer buffer(EssenceOrbBlockEntity orb, MultiBufferSource buffers, ResourceLocation texture) {
+        RenderType type = RenderType.entityTranslucentEmissive(texture);
+        if (apart(orb)) {
+            return PonderBuffers.late(buffers, type);
+        }
+        return buffers.getBuffer(type);
+    }
+
+    /**
+     * A flat ring band of radius {@code radius} about the y axis, its width standing along y. The band is the same all
+     * along, so each segment takes its texture from {@code u0} to {@code u1}.
+     */
+    private static void band(PoseStack pose, VertexConsumer buffer, float radius, float u0, float u1, int rgb,
+                             int alpha) {
         PoseStack.Pose last = pose.last();
         float half = BAND / 2;
         for (int i = 0; i < SEGMENTS; i++) {
             float a0 = Mth.TWO_PI * i / SEGMENTS, a1 = Mth.TWO_PI * (i + 1) / SEGMENTS;
             float x0 = Mth.cos(a0) * radius, z0 = Mth.sin(a0) * radius;
             float x1 = Mth.cos(a1) * radius, z1 = Mth.sin(a1) * radius;
-            // the band's texture is the same all along it, so each segment takes all of it
-            float u0 = 0, u1 = 1;
             float nx = Mth.cos((a0 + a1) / 2), nz = Mth.sin((a0 + a1) / 2);
             vertex(buffer, last, x0, -half, z0, u0, 0, rgb, alpha, nx, 0, nz);
             vertex(buffer, last, x0, half, z0, u0, 1, rgb, alpha, nx, 0, nz);

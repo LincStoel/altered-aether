@@ -43,7 +43,7 @@ public final class SolarPonderText {
             "Taller receivers reach farther, out to twice their height or 48 blocks",
             "A lens needs open sky above it...",
             "...and a clear view of the receiver. Glass doesn't block it",
-            "Every 16 lenses give one heat level. A full boiler needs 18 heat, so 288 lenses and at least 3 receiver blocks. That's the most one receiver can make",
+            "Every 16 lenses give one heat level. A full boiler takes 288, and at least 3 receiver blocks",
             "They work by day, and best with the sun up high. Rain and storms dim them, except in the Aether",
             "Look at the receiver with Engineer's Goggles to see its lenses, heat, and steam"));
     public static final Scene BOILER = new Scene("steam_boiler", "Running Boilers on Steam", List.of(

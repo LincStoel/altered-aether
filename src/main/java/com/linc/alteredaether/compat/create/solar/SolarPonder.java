@@ -15,6 +15,7 @@
 package com.linc.alteredaether.compat.create.solar;
 
 import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.compat.create.ReadingTime;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import com.simibubi.create.infrastructure.ponder.AllCreatePonderTags;
 import net.createmod.catnip.math.Pointing;
@@ -77,22 +78,18 @@ public final class SolarPonder implements PonderPlugin {
         BlockPos top = util.grid().at(3, 4, 3);
         scene.world().showSection(body, Direction.DOWN);
         scene.idle(15);
-        line(scene, text, 0, util.vector().centerOf(util.grid().at(2, 3, 2)), 70);
-        scene.idle(80);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "body", new AABB(2, 2, 2, 4, 5, 4), 80);
-        line(scene, text, 1, util.vector().topOf(top), 80);
-        scene.idle(90);
-        line(scene, text, 2, util.vector().blockSurface(util.grid().at(2, 3, 2), Direction.WEST), 70);
-        scene.idle(80);
+        scene.idle(line(scene, text, 0, util.vector().centerOf(util.grid().at(2, 3, 2))) + 10);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "body", new AABB(2, 2, 2, 4, 5, 4),
+                reading(text, 1));
+        scene.idle(line(scene, text, 1, util.vector().topOf(top)) + 10);
+        scene.idle(line(scene, text, 2, util.vector().blockSurface(util.grid().at(2, 3, 2), Direction.WEST)) + 10);
 
         scene.world().showSection(util.select().fromTo(0, 1, 2, 2, 1, 2), Direction.EAST);
         scene.idle(10);
-        line(scene, text, 3, util.vector().blockSurface(bottom, Direction.DOWN), 70);
-        scene.idle(80);
+        scene.idle(line(scene, text, 3, util.vector().blockSurface(bottom, Direction.DOWN)) + 10);
         scene.world().showSection(util.select().fromTo(3, 5, 3, 6, 5, 3), Direction.WEST);
         scene.idle(10);
-        line(scene, text, 4, util.vector().topOf(top), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 4, util.vector().topOf(top)) + 10);
 
         for (int step = 1; step <= 3; step++) {
             int glow = step;
@@ -100,8 +97,7 @@ public final class SolarPonder implements PonderPlugin {
                     ? state.setValue(SolarReceiverBlock.GLOW, glow) : state, false);
             scene.idle(15);
         }
-        line(scene, text, 5, util.vector().topOf(top), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 5, util.vector().topOf(top)) + 10);
         scene.markAsFinished();
     }
 
@@ -128,90 +124,89 @@ public final class SolarPonder implements PonderPlugin {
             scene.world().showSection(util.select().position(lens[0], 1, lens[1]), Direction.DOWN);
             scene.idle(3);
         }
-        line(scene, text, 0, util.vector().topOf(util.grid().at(4, 1, 4)), 70);
-        scene.idle(80);
+        scene.idle(line(scene, text, 0, util.vector().topOf(util.grid().at(4, 1, 4))) + 10);
 
         // the field's height: the nearest lens's
         BlockPos nearest = util.grid().at(6, 1, 3);
-        scene.overlay().showLine(PonderPalette.GREEN, util.vector().centerOf(nearest), aim, 80);
+        scene.overlay().showLine(PonderPalette.GREEN, util.vector().centerOf(nearest), aim, 10 + reading(text, 1));
         scene.world().showSection(util.select().fromTo(6, 1, 11, 6, 2, 11), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "high", new AABB(util.grid().at(6, 2, 11)), 70);
-        line(scene, text, 1, util.vector().topOf(util.grid().at(6, 2, 11)), 70);
-        scene.idle(80);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "high", new AABB(util.grid().at(6, 2, 11)),
+                reading(text, 1));
+        scene.idle(line(scene, text, 1, util.vector().topOf(util.grid().at(6, 2, 11))) + 10);
 
         // the radius: twice the top's height over the field, 5, makes 10
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "radius",
-                new AABB(6.5 - 10, 1, 6.5 - 10, 6.5 + 10, 1.05, 6.5 + 10), 80);
-        line(scene, text, 2, util.vector().centerOf(top), 80);
-        scene.idle(90);
+                new AABB(6.5 - 10, 1, 6.5 - 10, 6.5 + 10, 1.05, 6.5 + 10), reading(text, 2));
+        scene.idle(line(scene, text, 2, util.vector().centerOf(top)) + 10);
 
         scene.world().showSection(util.select().fromTo(1, 1, 6, 1, 4, 6), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "roofed", new AABB(util.grid().at(1, 1, 6)), 60);
-        line(scene, text, 3, util.vector().topOf(util.grid().at(1, 4, 6)), 60);
-        scene.idle(70);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "roofed", new AABB(util.grid().at(1, 1, 6)),
+                reading(text, 3));
+        scene.idle(line(scene, text, 3, util.vector().topOf(util.grid().at(1, 4, 6))) + 10);
         scene.world().showSection(util.select().fromTo(10, 1, 6, 11, 2, 6), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().showLine(PonderPalette.GREEN, util.vector().centerOf(util.grid().at(11, 1, 6)), aim, 70);
-        line(scene, text, 4, util.vector().centerOf(util.grid().at(10, 2, 6)), 70);
-        scene.idle(80);
+        scene.overlay().showLine(PonderPalette.GREEN, util.vector().centerOf(util.grid().at(11, 1, 6)), aim,
+                reading(text, 4));
+        scene.idle(line(scene, text, 4, util.vector().centerOf(util.grid().at(10, 2, 6))) + 10);
 
-        line(scene, text, 5, util.vector().centerOf(top), 90);
-        scene.idle(100);
-        line(scene, text, 6, util.vector().topOf(util.grid().at(9, 1, 6)), 90);
-        scene.idle(100);
-        scene.overlay().showControls(util.vector().blockSurface(top, Direction.WEST), Pointing.LEFT, 200)
+        scene.idle(line(scene, text, 5, util.vector().centerOf(top)) + 10);
+        scene.idle(line(scene, text, 6, util.vector().topOf(util.grid().at(9, 1, 6))) + 10);
+        scene.overlay().showControls(util.vector().blockSurface(top, Direction.WEST), Pointing.LEFT, reading(text, 7))
                 .withItem(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         ResourceLocation.fromNamespaceAndPath("create", "goggles"))));
-        line(scene, text, 7, util.vector().blockSurface(top, Direction.WEST), 200);
-        scene.idle(220);
+        scene.idle(line(scene, text, 7, util.vector().blockSurface(top, Direction.WEST)) + 20);
         scene.markAsFinished();
     }
 
     /**
-     * Layout: a 3x3x4 tank at (2..4, 2..5, 3..5) over a blaze burner at (3,1,4), a steam engine on its east face at
-     * (5,3,4) turning a shaft along z at (7,3,2..6); steam piped into its west face from (0..1,3,4).
+     * Layout: a 3x3x4 tank at (3..5, 2..5, 4..6) over nine blaze burners at y1, a steam engine on its north face at
+     * (4,3,3) turning a shaft along x at (2..6,3,1); steam piped into its west face from (0..2,3,5). The camera sees the
+     * north and west faces, so all of it is on those.
      */
     private static void boiler(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         SolarPonderText.Scene text = SolarPonderText.BOILER;
         scene.title(text.id(), text.header());
         scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.85F);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos inlet = util.grid().at(2, 3, 4);
-        BlockPos top = util.grid().at(3, 5, 4);
-        Selection shaft = util.select().fromTo(7, 3, 2, 7, 3, 6);
-        scene.world().showSection(util.select().fromTo(2, 2, 3, 4, 5, 5), Direction.DOWN);
+        BlockPos inlet = util.grid().at(3, 3, 5);
+        BlockPos top = util.grid().at(4, 5, 5);
+        Selection shaft = util.select().fromTo(2, 3, 1, 6, 3, 1);
+        scene.world().showSection(util.select().fromTo(3, 2, 4, 5, 5, 6), Direction.DOWN);
         scene.idle(10);
-        scene.world().showSection(util.select().position(5, 3, 4), Direction.WEST);
+        scene.world().showSection(util.select().position(4, 3, 3), Direction.SOUTH);
         scene.idle(5);
         scene.world().showSection(shaft, Direction.DOWN);
         scene.idle(10);
-        scene.world().showSection(util.select().fromTo(0, 3, 4, 1, 3, 4), Direction.EAST);
+        scene.world().showSection(util.select().fromTo(0, 3, 5, 2, 3, 5), Direction.EAST);
         scene.idle(10);
         scene.effects().emitParticles(util.vector().topOf(top),
-                scene.effects().simpleParticleEmitter(ParticleTypes.WHITE_SMOKE, new Vec3(0, 0.05, 0)), 2, 160);
+                scene.effects().simpleParticleEmitter(ParticleTypes.WHITE_SMOKE, new Vec3(0, 0.05, 0)), 2, 440);
         scene.world().setKineticSpeed(shaft, 16);
-        line(scene, text, 0, util.vector().blockSurface(inlet, Direction.WEST), 80);
-        scene.idle(90);
-        line(scene, text, 1, util.vector().blockSurface(util.grid().at(3, 4, 3), Direction.NORTH), 80);
-        scene.idle(90);
-        line(scene, text, 2, util.vector().topOf(util.grid().at(1, 3, 4)), 60);
-        scene.idle(70);
+        scene.idle(line(scene, text, 0, util.vector().blockSurface(inlet, Direction.WEST)) + 10);
+        scene.idle(line(scene, text, 1, util.vector().blockSurface(util.grid().at(4, 5, 4), Direction.NORTH)) + 10);
+        scene.idle(line(scene, text, 2, util.vector().topOf(util.grid().at(1, 3, 5))) + 10);
 
         BlockPos burner = util.grid().at(3, 1, 4);
-        scene.world().showSection(util.select().position(burner), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(3, 1, 4, 5, 1, 6), Direction.SOUTH);
         scene.idle(10);
-        line(scene, text, 3, util.vector().blockSurface(burner, Direction.NORTH), 80);
-        scene.idle(90);
+        scene.idle(line(scene, text, 3, util.vector().blockSurface(burner, Direction.NORTH)) + 10);
         scene.markAsFinished();
     }
 
-    /** The {@code index}th line of {@code text}, pointing at {@code at}. */
-    private static void line(CreateSceneBuilder scene, SolarPonderText.Scene text, int index, Vec3 at, int ticks) {
+    /** Shows the {@code index}th line, pointing at {@code at}, for as long as it takes to read; returns those ticks. */
+    private static int line(CreateSceneBuilder scene, SolarPonderText.Scene text, int index, Vec3 at) {
+        int ticks = reading(text, index);
         scene.overlay().showText(ticks).text(text.line(index)).pointAt(at).placeNearTarget().attachKeyFrame();
+        return ticks;
+    }
+
+    private static int reading(SolarPonderText.Scene text, int index) {
+        return ReadingTime.of(text.line(index));
     }
 }
