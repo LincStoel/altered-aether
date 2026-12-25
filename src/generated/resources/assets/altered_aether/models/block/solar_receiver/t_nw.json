@@ -4,7 +4,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#plate",
+          "texture": "#plate_down",
           "uv": [
             0.0,
             0.0,
@@ -44,7 +44,7 @@
         },
         "up": {
           "cullface": "up",
-          "texture": "#plate",
+          "texture": "#plate_up",
           "uv": [
             0.0,
             0.0,
@@ -440,9 +440,10 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "core": "altered_aether:block/solar_receiver_core",
-    "particle": "altered_aether:block/solar_receiver_plate",
-    "plate": "altered_aether:block/solar_receiver_plate",
+    "particle": "altered_aether:block/solar_receiver_plate/nsew",
+    "plate_down": "altered_aether:block/solar_receiver_plate/sw",
     "plate_side": "altered_aether:block/solar_receiver_plate_side",
+    "plate_up": "altered_aether:block/solar_receiver_plate/nw",
     "tube": "altered_aether:block/solar_receiver_tube"
   }
 }

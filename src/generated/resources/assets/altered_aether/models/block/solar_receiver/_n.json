@@ -288,9 +288,10 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "core": "altered_aether:block/solar_receiver_core",
-    "particle": "altered_aether:block/solar_receiver_plate",
-    "plate": "altered_aether:block/solar_receiver_plate",
+    "particle": "altered_aether:block/solar_receiver_plate/nsew",
+    "plate_down": "altered_aether:block/solar_receiver_plate/s",
     "plate_side": "altered_aether:block/solar_receiver_plate_side",
+    "plate_up": "altered_aether:block/solar_receiver_plate/n",
     "tube": "altered_aether:block/solar_receiver_tube"
   }
 }

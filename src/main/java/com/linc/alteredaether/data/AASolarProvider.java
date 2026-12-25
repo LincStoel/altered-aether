@@ -257,12 +257,20 @@ public final class AASolarProvider extends JsonDataProvider {
         JsonObject textures = new JsonObject();
         textures.addProperty("tube", M + "block/solar_receiver_tube" + (lit ? "_lit" : ""));
         textures.addProperty("core", M + "block/solar_receiver_core");
-        textures.addProperty("plate", M + "block/solar_receiver_plate");
+        // the rim only on the receiver's outside edges; a down face's texture has south at its top
+        textures.addProperty("plate_up", M + "block/" + plateTexture(north, south, east, west));
+        textures.addProperty("plate_down", M + "block/" + plateTexture(south, north, east, west));
         textures.addProperty("plate_side", M + "block/solar_receiver_plate_side");
-        textures.addProperty("particle", M + "block/solar_receiver_plate");
+        textures.addProperty("particle", M + "block/" + plateTexture(true, true, true, true));
         model.add("textures", textures);
         model.add("elements", elements);
         return model;
+    }
+
+    /** The plate face with a rim on the given edges of the texture: top, bottom, right and left. */
+    private static String plateTexture(boolean top, boolean bottom, boolean right, boolean left) {
+        String sides = (top ? "n" : "") + (bottom ? "s" : "") + (right ? "e" : "") + (left ? "w" : "");
+        return "solar_receiver_plate/" + (sides.isEmpty() ? "open" : sides);
     }
 
     /** A full 16 x 16 plate from {@code y0} to {@code y1}, its outer face toward {@code end}; its sides cull on cover. */
@@ -273,8 +281,8 @@ public final class AASolarProvider extends JsonDataProvider {
         for (String side : List.of("north", "south", "east", "west")) {
             faces.add(side, face("#plate_side", worldUv(side, from, to), side));
         }
-        faces.add("up", face("#plate", worldUv("up", from, to), end.equals("up") ? "up" : null));
-        faces.add("down", face("#plate", worldUv("down", from, to), end.equals("down") ? "down" : null));
+        faces.add("up", face("#plate_up", worldUv("up", from, to), end.equals("up") ? "up" : null));
+        faces.add("down", face("#plate_down", worldUv("down", from, to), end.equals("down") ? "down" : null));
         return element(from, to, faces);
     }
 
@@ -333,7 +341,7 @@ public final class AASolarProvider extends JsonDataProvider {
         textures.addProperty("base", M + "block/zanite_lens_base");
         textures.addProperty("frame", M + "block/zanite_lens_frame");
         textures.addProperty("pivot", "aether:block/construction/enchanted_gravitite");
-        textures.addProperty("lens", M + "block/" + GLASS);
+        textures.addProperty("lens", M + "block/zanite_lens_glass");
         textures.addProperty("particle", M + "block/zanite_lens_base");
         model.add("textures", textures);
         model.add("elements", elements);
@@ -356,13 +364,16 @@ public final class AASolarProvider extends JsonDataProvider {
         base.add(box(new double[]{2, 0, 2}, new double[]{14, 1, 14}, "#base"));
         base.add(box(new double[]{6, 1, 6}, new double[]{10, 2, 10}, "#base"));
         JsonArray frame = new JsonArray();
-        frame.add(box(new double[]{1, 2, 6}, new double[]{15, 3, 10}, "#frame"));
-        frame.add(box(new double[]{1, 3, 6}, new double[]{3, 10, 10}, "#frame"));
-        frame.add(box(new double[]{13, 3, 6}, new double[]{15, 10, 10}, "#frame"));
-        frame.add(box(new double[]{0.5, 7, 7}, new double[]{1, 9, 9}, "#pivot"));
-        frame.add(box(new double[]{15, 7, 7}, new double[]{15.5, 9, 9}, "#pivot"));
+        double[] barFace = {0, 0, 14, 4}, barSide = {0, 4, 14, 5}, barEnd = {0, 4, 4, 5};
+        frame.add(sheetBox(new double[]{1, 2, 6}, new double[]{15, 3, 10}, "#frame", barFace, barSide, barEnd));
+        double[] armTop = {6, 5, 8, 9}, armNarrow = {4, 5, 6, 12}, armBroad = {0, 5, 4, 12};
+        frame.add(sheetBox(new double[]{1, 3, 6}, new double[]{3, 10, 10}, "#frame", armTop, armNarrow, armBroad));
+        frame.add(sheetBox(new double[]{13, 3, 6}, new double[]{15, 10, 10}, "#frame", armTop, armNarrow, armBroad));
+        frame.add(box(new double[]{0, 7, 7}, new double[]{1, 9, 9}, "#pivot"));
+        frame.add(box(new double[]{15, 7, 7}, new double[]{16, 9, 9}, "#pivot"));
         JsonArray glass = new JsonArray();
-        glass.add(box(new double[]{3, 7.5, 3}, new double[]{13, 8.5, 13}, "#lens"));
+        double[] pane = {3, 3, 13, 13}, paneEdge = {3, 3, 13, 4};
+        glass.add(sheetBox(new double[]{3, 7.5, 3}, new double[]{13, 8.5, 13}, "#lens", pane, paneEdge, paneEdge));
         JsonArray all = new JsonArray();
         all.addAll(base);
         all.addAll(frame);
@@ -384,6 +395,20 @@ public final class AASolarProvider extends JsonDataProvider {
         key.add("S", item("create:shaft"));
         key.add("H", item("aether:holystone"));
         data("recipe", AlteredAether.id("zanite_lens"), shaped("zanite_lens", "misc", key, 2, "GPG", " S ", "HHH"), "create");
+    }
+
+    /** A box taking its faces from places on a part sheet: up and down, north and south, west and east. */
+    private static JsonObject sheetBox(double[] from, double[] to, String texture, double[] upDown,
+                                       double[] northSouth, double[] westEast) {
+        JsonObject faces = new JsonObject();
+        for (String side : List.of("down", "up", "north", "south", "west", "east")) {
+            faces.add(side, face(texture, switch (side) {
+                case "down", "up" -> upDown;
+                case "north", "south" -> northSouth;
+                default -> westEast;
+            }, null));
+        }
+        return element(from, to, faces);
     }
 
     /** A box with every face drawn with {@code texture}, each face's uv its own extent. */
