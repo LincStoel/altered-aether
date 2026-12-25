@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The words of the solar plant's three Ponder scenes ({@link SolarPonder}), kept apart from them so the language file
+ * The words of the solar plant's Ponder scenes ({@link SolarPonder}), kept apart from them so the language file
  * can be generated without Create: Ponder looks each line up by its number in its scene.
  */
 public final class SolarPonderText {
@@ -42,8 +42,10 @@ public final class SolarPonderText {
             "Keep them all at the same height. Only lenses level with the one nearest the receiver count",
             "Taller receivers reach farther, out to twice their height or 48 blocks",
             "A lens needs open sky above it...",
-            "...and a clear view of the receiver. Glass doesn't block it",
-            "Every 16 lenses give one heat level. A full boiler takes 288, and at least 3 receiver blocks",
+            "...and a clear view of the receiver. Glass doesn't block it"));
+    public static final Scene POWER = new Scene("zanite_lens_power", "Getting Enough Sunlight", List.of(
+            "Every 16 lenses give one heat level",
+            "A full boiler takes 288 lenses, and at least 3 receiver blocks",
             "They work by day, and best with the sun up high. Rain and storms dim them, except in the Aether",
             "Look at the receiver with Engineer's Goggles to see its lenses, heat, and steam"));
     public static final Scene BOILER = new Scene("steam_boiler", "Running Boilers on Steam", List.of(
@@ -51,7 +53,7 @@ public final class SolarPonderText {
             "Each 10 mB of steam per tick gives one heat level, water included",
             "Steam from other mods works too",
             "Heaters under the boiler don't count while it's running on steam"));
-    public static final List<Scene> ALL = List.of(RECEIVER, LENS, BOILER);
+    public static final List<Scene> ALL = List.of(RECEIVER, LENS, POWER, BOILER);
 
     /** The scenes' lines in the language file, as Ponder names them. */
     public static void language(Map<String, String> lang) {

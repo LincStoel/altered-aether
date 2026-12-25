@@ -59,6 +59,7 @@ public final class AASailProvider extends JsonDataProvider {
         lang.put("tooltip." + AlteredAether.MOD_ID + "." + SAIL, "Pushes a ship the way its cloudy side faces\n"
                 + "Needs at least %s joined sails\nRedstone stops it");
         lang.put("subtitles." + AlteredAether.MOD_ID + ".block.aether_sail.shimmer", "Aether sail shimmers");
+        com.linc.alteredaether.compat.sail.SailPonderText.language(lang);
     }
 
     /**

@@ -21,6 +21,7 @@ import com.simibubi.create.foundation.block.connected.CTModel;
 import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
 import com.simibubi.create.foundation.block.connected.CTSpriteShifter;
 import com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import org.jetbrains.annotations.Nullable;
@@ -50,6 +52,7 @@ public final class AetherSailClient {
     public static void register(IEventBus modBus) {
         modBus.addListener(AetherSailClient::models);
         modBus.addListener(AetherSailClient::particles);
+        modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new SailPonder()));
     }
 
     private static void particles(RegisterParticleProvidersEvent event) {

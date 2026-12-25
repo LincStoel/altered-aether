@@ -73,12 +73,16 @@ public final class EssencePonder implements PonderPlugin {
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(CAPSTONE)
                 .addStoryBoard(EssencePonderText.CIRCLE.id(), EssencePonder::circle)
+                .addStoryBoard(EssencePonderText.CIRCLE.id(), EssencePonder::gems)
+                .addStoryBoard(EssencePonderText.CIRCLE.id(), EssencePonder::flow)
                 .addStoryBoard(EssencePonderText.CHARGING.id(), EssencePonder::charging);
         helper.forComponents(PLINTH)
                 .addStoryBoard(EssencePonderText.CHARGING.id(), EssencePonder::charging)
-                .addStoryBoard(EssencePonderText.INFUSION.id(), EssencePonder::infusion);
+                .addStoryBoard(EssencePonderText.INFUSION.id(), EssencePonder::infusion)
+                .addStoryBoard(EssencePonderText.INFUSION.id(), EssencePonder::phials);
         helper.forComponents(SKYROOT_QUINTESSENCE_BUCKET)
-                .addStoryBoard(EssencePonderText.GENERATORS.id(), EssencePonder::generators);
+                .addStoryBoard(EssencePonderText.GENERATORS.id(), EssencePonder::generators)
+                .addStoryBoard(EssencePonderText.GENERATORS.id(), EssencePonder::stones);
     }
 
     /**
@@ -94,9 +98,7 @@ public final class EssencePonder implements PonderPlugin {
         scene.idle(10);
 
         BlockPos orb = util.grid().at(6, 2, 6);
-        BlockPos[] stones = {util.grid().at(6, 2, 2), util.grid().at(9, 2, 3), util.grid().at(11, 2, 6),
-                util.grid().at(9, 2, 9), util.grid().at(6, 2, 10), util.grid().at(3, 2, 9), util.grid().at(1, 2, 6),
-                util.grid().at(3, 2, 3)};
+        BlockPos[] stones = circleStones(util);
         Selection orbSel = util.select().position(orb);
         scene.world().showSection(orbSel, Direction.DOWN);
         scene.idle(15);
@@ -127,66 +129,99 @@ public final class EssencePonder implements PonderPlugin {
                 reading(text, 3));
         scene.idle(line(scene, text, 3, util.vector().centerOf(util.grid().at(6, 2, 4))) + 10);
 
+        scene.markAsFinished();
+    }
+
+    /** The circle's layout again, its capstones standing empty for their gems. */
+    private static void gems(SceneBuilder scene, SceneBuildingUtil util) {
+        EssencePonderText.Scene text = EssencePonderText.GEMS;
+        BlockPos orb = util.grid().at(6, 2, 6);
+        BlockPos[] stones = circleStones(util);
+        standing(scene, util, text, orb, stones);
+
         // gems: one alone stays dim, its opposite lights the pair
         ItemStack zanite = item("aether:zanite_gemstone");
         ItemStack gravitite = item("altered_aether:enchanted_gravitite_ingot");
         ItemStack ambrosium = item("aether:ambrosium_shard");
         setGem(scene, util, stones[0], zanite, CapstoneGem.ZANITE, false);
-        scene.idle(line(scene, text, 4, util.vector().topOf(stones[0])) + 10);
-        scene.idle(line(scene, text, 5, util.vector().topOf(stones[0])) + 10);
+        scene.idle(line(scene, text, 0, util.vector().topOf(stones[0])) + 10);
+        scene.idle(line(scene, text, 1, util.vector().topOf(stones[0])) + 10);
         setGem(scene, util, stones[4], zanite, CapstoneGem.ZANITE, true);
         glow(scene, stones[0], true);
         circle(scene, util, orb, stones, N | S, null, List.of());
-        scene.idle(line(scene, text, 6, util.vector().centerOf(orb)) + 10);
+        scene.idle(line(scene, text, 2, util.vector().centerOf(orb)) + 10);
 
         // the east-west pair: a mismatch, then put right
         setGem(scene, util, stones[2], gravitite, CapstoneGem.GRAVITITE, false);
         setGem(scene, util, stones[6], ambrosium, CapstoneGem.AMBROSIUM, false);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "east", new AABB(stones[2]), reading(text, 7));
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "west", new AABB(stones[6]), reading(text, 7));
-        scene.idle(line(scene, text, 7, util.vector().topOf(stones[6])) + 10);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "east", new AABB(stones[2]), reading(text, 3));
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "west", new AABB(stones[6]), reading(text, 3));
+        scene.idle(line(scene, text, 3, util.vector().topOf(stones[6])) + 10);
         scene.overlay().showControls(util.vector().topOf(stones[6]), Pointing.DOWN, 20).rightClick();
         scene.idle(25);
         setGem(scene, util, stones[6], gravitite, CapstoneGem.GRAVITITE, true);
         glow(scene, stones[2], true);
         circle(scene, util, orb, stones, N | S | E | W, null, List.of());
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "east", new AABB(stones[2]), reading(text, 8));
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "west", new AABB(stones[6]), reading(text, 8));
-        scene.idle(line(scene, text, 8, util.vector().topOf(stones[2])) + 10);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "east", new AABB(stones[2]), reading(text, 4));
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "west", new AABB(stones[6]), reading(text, 4));
+        scene.idle(line(scene, text, 4, util.vector().topOf(stones[2])) + 10);
 
-        // the diagonals, all ambrosium: a full circle
-        for (int point : new int[]{1, 5, 3, 7}) {
-            scene.overlay().showControls(util.vector().topOf(stones[point]), Pointing.DOWN, 15).rightClick()
-                    .withItem(ambrosium);
-            scene.idle(8);
-            scene.world().modifyBlock(stones[point], state -> state.setValue(EssenceCapstoneBlock.GEM,
-                    CapstoneGem.AMBROSIUM).setValue(EssenceCapstoneBlock.MATCHED, (point & 4) == 4), false);
-            if ((point & 4) == 4) {
-                glow(scene, stones[point - 4], true);
-                circle(scene, util, orb, stones, N | S | E | W | (point == 5 ? NE | SW : NE | SW | SE | NW), null,
-                        List.of());
-            }
-            scene.idle(10);
+        // a gem taken back: its pair goes out
+        scene.overlay().showControls(util.vector().topOf(stones[6]), Pointing.DOWN, 30).rightClick();
+        scene.idle(10);
+        scene.world().modifyBlock(stones[6], state -> state.setValue(EssenceCapstoneBlock.GEM, CapstoneGem.NONE)
+                .setValue(EssenceCapstoneBlock.MATCHED, false), false);
+        glow(scene, stones[2], false);
+        circle(scene, util, orb, stones, N | S, null, List.of());
+        scene.idle(line(scene, text, 5, util.vector().topOf(stones[6])) + 10);
+        scene.markAsFinished();
+    }
+
+    /** The circle's layout again, every pair matched, at a Channel and then at a Wellspring. */
+    private static void flow(SceneBuilder scene, SceneBuildingUtil util) {
+        EssencePonderText.Scene text = EssencePonderText.FLOW;
+        BlockPos orb = util.grid().at(6, 2, 6);
+        BlockPos[] stones = circleStones(util);
+        for (int point = 0; point < 8; point++) {
+            CapstoneGem gem = (point & 1) == 1 ? CapstoneGem.AMBROSIUM
+                    : (point & 3) == 0 ? CapstoneGem.ZANITE : CapstoneGem.GRAVITITE;
+            scene.world().modifyBlock(stones[point], state -> state.setValue(EssenceCapstoneBlock.GEM, gem)
+                    .setValue(EssenceCapstoneBlock.MATCHED, true), false);
         }
-        scene.idle(line(scene, text, 9, util.vector().centerOf(orb)) + 10);
+        circle(scene, util, orb, stones, 0xFF, null, List.of());
+        standing(scene, util, text, orb, stones);
+        scene.idle(line(scene, text, 0, util.vector().centerOf(orb)) + 10);
 
         // a Wellspring in its place: gold rings
         scene.world().setBlock(orb, EssenceRegistries.ESSENCE_WELLSPRING.get().defaultBlockState(), true);
         circle(scene, util, orb, stones, 0xFF, null, List.of());
         scene.idle(10);
-        scene.idle(line(scene, text, 10, util.vector().centerOf(orb)) + 10);
-        scene.idle(line(scene, text, 11, util.vector().centerOf(orb)) + 10);
-        scene.idle(line(scene, text, 12, util.vector().centerOf(orb)) + 10);
-
-        // a gem taken back: its pair goes out
-        scene.overlay().showControls(util.vector().topOf(stones[1]), Pointing.DOWN, 30).rightClick();
-        scene.idle(10);
-        scene.world().modifyBlock(stones[1], state -> state.setValue(EssenceCapstoneBlock.GEM, CapstoneGem.NONE)
-                .setValue(EssenceCapstoneBlock.MATCHED, false), false);
-        glow(scene, stones[5], false);
-        circle(scene, util, orb, stones, 0xFF & ~(NE | SW), null, List.of());
-        scene.idle(line(scene, text, 13, util.vector().topOf(stones[1])) + 10);
+        for (int i = 1; i <= 3; i++) {
+            scene.idle(line(scene, text, i, util.vector().centerOf(orb)) + 10);
+        }
         scene.markAsFinished();
+    }
+
+    /** The circle's capstones, from the north round by the east. */
+    private static BlockPos[] circleStones(SceneBuildingUtil util) {
+        return new BlockPos[]{util.grid().at(6, 2, 2), util.grid().at(9, 2, 3), util.grid().at(11, 2, 6),
+                util.grid().at(9, 2, 9), util.grid().at(6, 2, 10), util.grid().at(3, 2, 9), util.grid().at(1, 2, 6),
+                util.grid().at(3, 2, 3)};
+    }
+
+    /** Opens a scene on the circle already built. */
+    private static void standing(SceneBuilder scene, SceneBuildingUtil util, EssencePonderText.Scene text, BlockPos orb,
+                                 BlockPos[] stones) {
+        scene.title(text.id(), text.header());
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(0.75F);
+        scene.showBasePlate();
+        scene.idle(5);
+        scene.world().showSection(util.select().position(orb), Direction.DOWN);
+        for (BlockPos stone : stones) {
+            scene.world().showSection(column(util, stone), Direction.DOWN);
+        }
+        scene.idle(20);
     }
 
     /**
@@ -259,64 +294,34 @@ public final class EssencePonder implements PonderPlugin {
 
     /**
      * Layout: the orb at (5,5,5) in a full circle of capstones holding enchanted gravitite, on four-block pillars
-     * (cardinals 4 out, diagonals 3), and a plinth four blocks below it at (5,1,5).
+     * (cardinals 4 out, diagonals 3), and a plinth four blocks below it at (5,1,5). The north-west pillar, nearest the
+     * camera, hides the plinth, so it stands aside until the end.
      */
     private static void infusion(SceneBuilder scene, SceneBuildingUtil util) {
         EssencePonderText.Scene text = EssencePonderText.INFUSION;
-        scene.title(text.id(), text.header());
-        scene.configureBasePlate(0, 0, 11);
-        scene.scaleSceneView(0.75F);
-        scene.showBasePlate();
-        scene.idle(10);
-
         BlockPos orb = util.grid().at(5, 5, 5);
         BlockPos plinth = util.grid().at(5, 1, 5);
-        BlockPos[] stones = {util.grid().at(5, 5, 1), util.grid().at(8, 5, 2), util.grid().at(9, 5, 5),
-                util.grid().at(8, 5, 8), util.grid().at(5, 5, 9), util.grid().at(2, 5, 8), util.grid().at(1, 5, 5),
-                util.grid().at(2, 5, 2)};
-        Selection plinthSel = util.select().position(plinth);
+        BlockPos[] stones = pillars(util);
+        infusionCircle(scene, util, text, orb, stones);
 
-        // the finished circle
-        circle(scene, util, orb, stones, 0xFF, null, List.of());
-        scene.world().showSection(util.select().position(orb), Direction.DOWN);
-        scene.idle(5);
-        for (BlockPos stone : stones) {
-            scene.world().showSection(util.select().fromTo(stone.getX(), 1, stone.getZ(), stone.getX(), 5,
-                    stone.getZ()), Direction.DOWN);
-            scene.idle(3);
-        }
-        scene.idle(15);
-        for (int point = 0; point < 4; point++) {
-            scene.overlay().showLine(PonderPalette.GREEN, util.vector().centerOf(stones[point]),
-                    util.vector().centerOf(stones[point + 4]), reading(text, 0));
-        }
-        scene.idle(line(scene, text, 0, util.vector().centerOf(orb)) + 10);
-
-        // the plinth, a few blocks down with a clear way up; the north-west pillar, nearest the camera, stands aside
-        // meanwhile, as it hides the plinth
-        BlockPos front = stones[7];
-        Selection frontSel = util.select().fromTo(front.getX(), 1, front.getZ(), front.getX(), 5, front.getZ());
-        scene.world().hideSection(frontSel, Direction.UP);
-        scene.idle(20);
-        scene.world().showSection(plinthSel, Direction.DOWN);
+        scene.world().showSection(util.select().position(plinth), Direction.DOWN);
         scene.idle(10);
         circle(scene, util, orb, stones, 0xFF, plinth, List.of());
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "drop",
-                new AABB(plinth.above()).expandTowards(0, orb.getY() - plinth.getY() - 2, 0), reading(text, 1));
-        scene.idle(line(scene, text, 1, util.vector().topOf(plinth)) + 10);
-        scene.idle(line(scene, text, 2, util.vector().topOf(plinth)) + 10);
+                new AABB(plinth.above()).expandTowards(0, orb.getY() - plinth.getY() - 2, 0), reading(text, 0));
+        scene.idle(line(scene, text, 0, util.vector().topOf(plinth)) + 10);
 
         // a stack of holystone, worked a block at a time
-        ItemStack holystone = item("aether:holystone");
         scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 30).rightClick()
-                .withItem(holystone.copyWithCount(8));
+                .withItem(item("aether:holystone").copyWithCount(8));
         scene.idle(10);
         int stack = 8;
         plinthItems(scene, util, plinth, stackTag("aether:holystone", stack - 1), stackTag("aether:holystone", 1),
                 null);
         circle(scene, util, orb, stones, 0xFF, plinth, List.of(), true);
-        scene.idle(line(scene, text, 3, util.vector().topOf(plinth)) + 10);
-        int shown = line(scene, text, 4, util.vector().topOf(plinth));
+        scene.idle(line(scene, text, 1, util.vector().topOf(plinth)) + 10);
+        scene.idle(line(scene, text, 2, util.vector().topOf(plinth)) + 10);
+        int shown = line(scene, text, 3, util.vector().topOf(plinth));
         for (int done = 1; done <= stack; done++) {
             scene.idle(10);
             int left = stack - done;
@@ -325,31 +330,90 @@ public final class EssencePonder implements PonderPlugin {
         }
         circle(scene, util, orb, stones, 0xFF, plinth, List.of(), false);
         scene.idle(Math.max(20, shown + 10 - stack * 10));
-        scene.idle(line(scene, text, 5, util.vector().centerOf(orb)) + 10);
 
-        // the finished blocks taken back, then a bottle
-        scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 20).rightClick();
-        scene.idle(10);
-        plinthItems(scene, util, plinth, null, null, null);
+        takeBack(scene, util, plinth);
+        scene.idle(line(scene, text, 4, util.vector().topOf(plinth)) + 10);
+        scene.world().showSection(pillar(util, stones[7]), Direction.DOWN);
+        scene.idle(30);
+        scene.markAsFinished();
+    }
+
+    /** The infusion's layout again, its plinth in place: a bottle, a Wellspring, and a bucket. */
+    private static void phials(SceneBuilder scene, SceneBuildingUtil util) {
+        EssencePonderText.Scene text = EssencePonderText.PHIALS;
+        BlockPos orb = util.grid().at(5, 5, 5);
+        BlockPos plinth = util.grid().at(5, 1, 5);
+        BlockPos[] stones = pillars(util);
+        infusionCircle(scene, util, text, orb, stones);
+        scene.world().showSection(util.select().position(plinth), Direction.DOWN);
         scene.idle(15);
+
         scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 30).rightClick()
                 .withItem(item("minecraft:glass_bottle"));
         scene.idle(10);
         plinthItems(scene, util, plinth, null, stackTag("minecraft:glass_bottle", 1), null);
         circle(scene, util, orb, stones, 0xFF, plinth, List.of(), true);
-        scene.idle(line(scene, text, 6, util.vector().topOf(plinth)) + 10);
+        scene.idle(line(scene, text, 0, util.vector().topOf(plinth)) + 10);
+        scene.idle(line(scene, text, 1, util.vector().centerOf(orb)) + 10);
         plinthItems(scene, util, plinth, null, null, stackTag("altered_aether:quintessence_phial", 1));
         circle(scene, util, orb, stones, 0xFF, plinth, List.of(), false);
+        scene.idle(20);
+
+        // a Wellspring in its place
+        scene.world().setBlock(orb, EssenceRegistries.ESSENCE_WELLSPRING.get().defaultBlockState(), true);
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), false);
         scene.idle(10);
-        scene.idle(line(scene, text, 7, util.vector().topOf(plinth)) + 10);
+        scene.idle(line(scene, text, 2, util.vector().centerOf(orb)) + 10);
+
+        takeBack(scene, util, plinth);
+        scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 30).rightClick()
+                .withItem(item("aether:skyroot_bucket"));
+        scene.idle(10);
+        plinthItems(scene, util, plinth, null, stackTag("aether:skyroot_bucket", 1), null);
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), true);
+        scene.idle(line(scene, text, 3, util.vector().topOf(plinth)) + 10);
+        plinthItems(scene, util, plinth, null, null, stackTag("altered_aether:skyroot_quintessence_bucket", 1));
+        circle(scene, util, orb, stones, 0xFF, plinth, List.of(), false);
+        scene.idle(10);
+        scene.idle(line(scene, text, 4, util.vector().topOf(plinth)) + 10);
+        scene.world().showSection(pillar(util, stones[7]), Direction.DOWN);
+        scene.idle(30);
+        scene.markAsFinished();
+    }
+
+    /** The infusion circle's capstones, from the north round by the east. */
+    private static BlockPos[] pillars(SceneBuildingUtil util) {
+        return new BlockPos[]{util.grid().at(5, 5, 1), util.grid().at(8, 5, 2), util.grid().at(9, 5, 5),
+                util.grid().at(8, 5, 8), util.grid().at(5, 5, 9), util.grid().at(2, 5, 8), util.grid().at(1, 5, 5),
+                util.grid().at(2, 5, 2)};
+    }
+
+    private static Selection pillar(SceneBuildingUtil util, BlockPos top) {
+        return util.select().fromTo(top.getX(), 1, top.getZ(), top.getX(), top.getY(), top.getZ());
+    }
+
+    /** Opens a scene on the infusion circle, all but the pillar in front of the plinth. */
+    private static void infusionCircle(SceneBuilder scene, SceneBuildingUtil util, EssencePonderText.Scene text,
+                                       BlockPos orb, BlockPos[] stones) {
+        scene.title(text.id(), text.header());
+        scene.configureBasePlate(0, 0, 11);
+        scene.scaleSceneView(0.75F);
+        scene.showBasePlate();
+        scene.idle(5);
+        circle(scene, util, orb, stones, 0xFF, null, List.of());
+        scene.world().showSection(util.select().position(orb), Direction.DOWN);
+        for (int point = 0; point < 7; point++) {
+            scene.world().showSection(pillar(util, stones[point]), Direction.DOWN);
+        }
+        scene.idle(20);
+    }
+
+    /** What lies on the plinth, taken by hand. */
+    private static void takeBack(SceneBuilder scene, SceneBuildingUtil util, BlockPos plinth) {
         scene.overlay().showControls(util.vector().topOf(plinth), Pointing.DOWN, 20).rightClick();
         scene.idle(10);
         plinthItems(scene, util, plinth, null, null, null);
-        scene.idle(line(scene, text, 8, util.vector().topOf(plinth)) + 10);
-        scene.world().showSection(frontSel, Direction.DOWN);
         scene.idle(15);
-        scene.idle(line(scene, text, 9, util.vector().centerOf(orb)) + 10);
-        scene.markAsFinished();
     }
 
     /**
@@ -373,7 +437,6 @@ public final class EssencePonder implements PonderPlugin {
                 under = util.grid().at(3, 0, 2), waterEnd = util.grid().at(4, 1, 2), spring = util.grid().at(5, 1, 2);
         ItemStack bucket = item("altered_aether:skyroot_quintessence_bucket");
         ItemStack waterBucket = item("aether:skyroot_water_bucket");
-        ItemStack emptyBucket = item("aether:skyroot_bucket");
 
         // the bucket poured: a source, and its flow down the channel
         scene.overlay().showControls(util.vector().topOf(source), Pointing.DOWN, 30).rightClick().withItem(bucket);
@@ -402,44 +465,73 @@ public final class EssencePonder implements PonderPlugin {
         reset(scene, set, AetherBlocks.HOLYSTONE.get().defaultBlockState());
         scene.idle(line(scene, text, 3, util.vector().topOf(set)) + 10);
 
-        // the block below chooses the stone
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "under", new AABB(under), reading(text, 4));
-        scene.idle(line(scene, text, 4, util.vector().centerOf(under)) + 10);
-        swap(scene, util, set, under, AetherBlocks.ENCHANTED_GRAVITITE.get().defaultBlockState(),
-                AARegistries.CELEZITE.natural.block().get().defaultBlockState());
-        scene.idle(line(scene, text, 5, util.vector().topOf(set)) + 10);
-        swap(scene, util, set, under, AetherBlocks.AMBROSIUM_BLOCK.get().defaultBlockState(),
-                AARegistries.SYLICITE.natural.block().get().defaultBlockState());
-        scene.idle(line(scene, text, 6, util.vector().topOf(set)) + 10);
-        swap(scene, util, set, under, Blocks.ICE.defaultBlockState(), AetherBlocks.ICESTONE.get().defaultBlockState());
-        scene.idle(line(scene, text, 7, util.vector().topOf(set)) + 10);
-
         // a source poured straight against the water sets itself
         scene.overlay().showControls(util.vector().topOf(waterEnd), Pointing.DOWN, 30).rightClick().withItem(bucket);
         scene.idle(10);
         scene.world().setBlock(waterEnd, quintessence(0), false);
         scene.idle(5);
         scene.world().setBlock(waterEnd, AARegistries.NADIRITE.natural.block().get().defaultBlockState(), true);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "nadirite", new AABB(waterEnd), reading(text, 8));
-        scene.idle(line(scene, text, 8, util.vector().topOf(waterEnd)) + 10);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, "nadirite", new AABB(waterEnd), reading(text, 4));
+        scene.idle(line(scene, text, 4, util.vector().topOf(waterEnd)) + 10);
 
-        // the source scooped up, the icestone mined and water poured in its place, over the ice
+        // the source scooped up
         scene.overlay().showControls(util.vector().topOf(source), Pointing.DOWN, 30).rightClick()
-                .withItem(emptyBucket);
+                .withItem(item("aether:skyroot_bucket"));
         scene.idle(10);
         scene.world().setBlock(source, Blocks.AIR.defaultBlockState(), false);
         scene.world().setBlock(middle, Blocks.AIR.defaultBlockState(), false);
-        scene.idle(line(scene, text, 9, util.vector().centerOf(source)) + 10);
+        scene.idle(line(scene, text, 5, util.vector().centerOf(source)) + 10);
+        scene.markAsFinished();
+    }
+
+    /** The generator's layout again, already running over plain blocks. */
+    private static void stones(SceneBuilder scene, SceneBuildingUtil util) {
+        EssencePonderText.Scene text = EssencePonderText.STONES;
+        scene.title(text.id(), text.header());
+        scene.configureBasePlate(0, 0, 7);
+        BlockPos source = util.grid().at(1, 1, 2), middle = util.grid().at(2, 1, 2), set = util.grid().at(3, 1, 2),
+                under = util.grid().at(3, 0, 2);
+        ItemStack bucket = item("altered_aether:skyroot_quintessence_bucket");
+        scene.world().setBlock(source, quintessence(0), false);
+        scene.world().setBlock(middle, quintessence(1), false);
+        scene.world().setBlock(set, AetherBlocks.HOLYSTONE.get().defaultBlockState(), false);
+        scene.world().setBlock(util.grid().at(4, 1, 2), water(1), false);
+        scene.world().setBlock(util.grid().at(5, 1, 2), water(0), false);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 1, 6), Direction.DOWN);
+        // the air the poured column falls through, shown now so the fluid set there later draws
+        scene.world().showSection(util.select().fromTo(3, 2, 2, 3, 3, 2), Direction.DOWN);
+        scene.idle(15);
+
+        // the block below chooses the stone
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "under", new AABB(under), reading(text, 0));
+        scene.idle(line(scene, text, 0, util.vector().centerOf(under)) + 10);
+        swap(scene, util, set, under, AetherBlocks.ENCHANTED_GRAVITITE.get().defaultBlockState(),
+                AARegistries.CELEZITE.natural.block().get().defaultBlockState());
+        scene.idle(line(scene, text, 1, util.vector().topOf(set)) + 10);
+        swap(scene, util, set, under, AetherBlocks.AMBROSIUM_BLOCK.get().defaultBlockState(),
+                AARegistries.SYLICITE.natural.block().get().defaultBlockState());
+        scene.idle(line(scene, text, 2, util.vector().topOf(set)) + 10);
+        swap(scene, util, set, under, Blocks.ICE.defaultBlockState(), AetherBlocks.ICESTONE.get().defaultBlockState());
+        scene.idle(line(scene, text, 3, util.vector().topOf(set)) + 10);
+
+        // the source scooped up and the icestone mined, so the water runs over the ice
+        scene.overlay().showControls(util.vector().topOf(source), Pointing.DOWN, 20).rightClick()
+                .withItem(item("aether:skyroot_bucket"));
+        scene.idle(10);
+        scene.world().setBlock(source, Blocks.AIR.defaultBlockState(), false);
+        scene.world().setBlock(middle, Blocks.AIR.defaultBlockState(), false);
+        scene.idle(10);
         scene.overlay().showControls(util.vector().topOf(set), Pointing.DOWN, 20).leftClick();
         scene.idle(10);
         scene.world().destroyBlock(set);
+        scene.idle(5);
+        scene.world().setBlock(set, water(2), false);
+        scene.idle(5);
+        scene.world().setBlock(middle, water(3), false);
+        scene.world().setBlock(source, water(4), false);
         scene.idle(10);
-        scene.overlay().showControls(util.vector().topOf(set), Pointing.DOWN, 30).rightClick().withItem(waterBucket);
-        scene.idle(10);
-        scene.world().setBlock(set, water(0), false);
-        scene.world().setBlock(middle, water(1), false);
-        scene.world().setBlock(source, water(2), false);
-        scene.idle(20);
 
         // poured from above, it sets the water below
         scene.world().showSection(util.select().fromTo(3, 2, 3, 3, 3, 3), Direction.DOWN);
@@ -452,8 +544,8 @@ public final class EssencePonder implements PonderPlugin {
         scene.world().setBlock(set.above(), quintessence(8), false);
         scene.idle(5);
         scene.world().setBlock(set, AetherBlocks.ICESTONE.get().defaultBlockState(), true);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "under", new AABB(under), reading(text, 10));
-        scene.idle(line(scene, text, 10, util.vector().centerOf(set)) + 10);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "under", new AABB(under), reading(text, 4));
+        scene.idle(line(scene, text, 4, util.vector().centerOf(set)) + 10);
         scene.markAsFinished();
     }
 

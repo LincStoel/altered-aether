@@ -35,12 +35,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The solar plant's Ponder scenes: building a receiver, fielding lenses about it, and running a boiler on its
+ * The solar plant's Ponder scenes: building a receiver, fielding lenses about it, how
+ * much sunlight they give, and running a boiler on its
  * steam. The schematics are tools/ponder/make_solar_scenes.py's; the words are {@link SolarPonderText}'s.
  */
 public final class SolarPonder implements PonderPlugin {
     private static final ResourceLocation RECEIVER = AlteredAether.id("solar_receiver");
     private static final ResourceLocation LENS = AlteredAether.id("zanite_lens");
+
+    /** The lens field's plain lenses, as x and z. */
+    private static final int[][] LENSES = {{3, 6}, {9, 6}, {6, 3}, {6, 9}, {4, 4}, {8, 8}, {4, 8}, {8, 4}, {2, 3},
+            {10, 9}, {3, 10}, {10, 2}};
 
     @Override
     public String getModId() {
@@ -52,10 +57,12 @@ public final class SolarPonder implements PonderPlugin {
         helper.forComponents(RECEIVER)
                 .addStoryBoard(SolarPonderText.RECEIVER.id(), SolarPonder::receiver, AllCreatePonderTags.FLUIDS)
                 .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS)
+                .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::power, AllCreatePonderTags.FLUIDS)
                 .addStoryBoard(SolarPonderText.BOILER.id(), SolarPonder::boiler, AllCreatePonderTags.FLUIDS);
         // a lens opens on its field
         helper.forComponents(LENS)
                 .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::field, AllCreatePonderTags.FLUIDS)
+                .addStoryBoard(SolarPonderText.LENS.id(), SolarPonder::power, AllCreatePonderTags.FLUIDS)
                 .addStoryBoard(SolarPonderText.RECEIVER.id(), SolarPonder::receiver, AllCreatePonderTags.FLUIDS);
     }
 
@@ -91,12 +98,7 @@ public final class SolarPonder implements PonderPlugin {
         scene.idle(10);
         scene.idle(line(scene, text, 4, util.vector().topOf(top)) + 10);
 
-        for (int step = 1; step <= 3; step++) {
-            int glow = step;
-            scene.world().modifyBlocks(body, state -> state.hasProperty(SolarReceiverBlock.GLOW)
-                    ? state.setValue(SolarReceiverBlock.GLOW, glow) : state, false);
-            scene.idle(15);
-        }
+        glow(scene, body);
         scene.idle(line(scene, text, 5, util.vector().topOf(top)) + 10);
         scene.markAsFinished();
     }
@@ -118,9 +120,7 @@ public final class SolarPonder implements PonderPlugin {
         Vec3 aim = util.vector().centerOf(top);
         scene.world().showSection(util.select().fromTo(6, 1, 6, 6, 6, 6), Direction.DOWN);
         scene.idle(10);
-        int[][] lenses = {{3, 6}, {9, 6}, {6, 3}, {6, 9}, {4, 4}, {8, 8}, {4, 8}, {8, 4}, {2, 3}, {10, 9}, {3, 10},
-                {10, 2}};
-        for (int[] lens : lenses) {
+        for (int[] lens : LENSES) {
             scene.world().showSection(util.select().position(lens[0], 1, lens[1]), Direction.DOWN);
             scene.idle(3);
         }
@@ -151,13 +151,49 @@ public final class SolarPonder implements PonderPlugin {
                 reading(text, 4));
         scene.idle(line(scene, text, 4, util.vector().centerOf(util.grid().at(10, 2, 6))) + 10);
 
-        scene.idle(line(scene, text, 5, util.vector().centerOf(top)) + 10);
-        scene.idle(line(scene, text, 6, util.vector().topOf(util.grid().at(9, 1, 6))) + 10);
-        scene.overlay().showControls(util.vector().blockSurface(top, Direction.WEST), Pointing.LEFT, reading(text, 7))
+        scene.markAsFinished();
+    }
+
+    /** The lens field's layout again, its lenses all standing and its receiver warming. */
+    private static void power(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        SolarPonderText.Scene text = SolarPonderText.POWER;
+        scene.title(text.id(), text.header());
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(0.7F);
+        scene.showBasePlate();
+        scene.idle(10);
+
+        BlockPos top = util.grid().at(6, 6, 6);
+        Selection receiver = util.select().fromTo(6, 1, 6, 6, 6, 6);
+        scene.world().showSection(receiver, Direction.DOWN);
+        scene.idle(5);
+        for (int[] lens : LENSES) {
+            scene.world().showSection(util.select().position(lens[0], 1, lens[1]), Direction.DOWN);
+            scene.idle(2);
+        }
+        scene.idle(10);
+        scene.idle(line(scene, text, 0, util.vector().topOf(util.grid().at(4, 1, 4))) + 10);
+        glow(scene, receiver);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.WHITE, "receiver", new AABB(6, 1, 6, 7, 7, 7),
+                reading(text, 1));
+        scene.idle(line(scene, text, 1, util.vector().centerOf(util.grid().at(6, 4, 6))) + 10);
+        scene.idle(line(scene, text, 2, util.vector().topOf(util.grid().at(6, 1, 3))) + 10);
+        scene.overlay().showControls(util.vector().blockSurface(top, Direction.WEST), Pointing.LEFT, reading(text, 3))
                 .withItem(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         ResourceLocation.fromNamespaceAndPath("create", "goggles"))));
-        scene.idle(line(scene, text, 7, util.vector().blockSurface(top, Direction.WEST)) + 20);
+        scene.idle(line(scene, text, 3, util.vector().blockSurface(top, Direction.WEST)) + 20);
         scene.markAsFinished();
+    }
+
+    /** Brightens a receiver a step at a time to its fullest. */
+    private static void glow(CreateSceneBuilder scene, Selection receiver) {
+        for (int step = 1; step <= 3; step++) {
+            int glow = step;
+            scene.world().modifyBlocks(receiver, state -> state.hasProperty(SolarReceiverBlock.GLOW)
+                    ? state.setValue(SolarReceiverBlock.GLOW, glow) : state, false);
+            scene.idle(15);
+        }
     }
 
     /**
