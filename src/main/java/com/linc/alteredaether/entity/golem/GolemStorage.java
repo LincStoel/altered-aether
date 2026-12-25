@@ -53,6 +53,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -118,7 +119,15 @@ public final class GolemStorage {
         if (create() && CreateFunnels.isSink(state)) {
             return CreateFunnels.sink(level, pos, state);
         }
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        if (handler != null && partner(level, pos) != null) {
+            // some mods' double chests (Ars Nouveau's archwood) offer only the half asked: the golem wants both
+            Container both = plainContainer(level, pos);
+            if (both != null && handler.getSlots() < both.getContainerSize()) {
+                return new InvWrapper(both);
+            }
+        }
+        return handler;
     }
 
     /** Whether the brass funnel at {@code pos} is held shut by redstone. */
