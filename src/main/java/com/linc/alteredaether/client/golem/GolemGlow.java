@@ -200,7 +200,8 @@ public final class GolemGlow {
         }
         float in = Math.clamp((now - glow.startTick()) / FADE_IN_TICKS, 0F, 1F);
         float out = Math.clamp((glow.endTick() - now) / glow.fadeOut(), 0F, 1F);
-        return in * out * glow.strength();
+        // eased, so a long fade (a picked item's) stays bright for most of it
+        return in * out * (2 - out) * glow.strength();
     }
 
     static void tick() {

@@ -95,7 +95,8 @@ public final class AAClientConfig {
         b.push("gravitite_golem");
         GOLEM_GLOW_COLOR = b.comment("Colour of the glow on linked storage and golems, as #RRGGBB.")
                 .define("glow_color", "#E072D7", o -> o instanceof String s && parseColor(s) >= 0);
-        GOLEM_GLOW_THROUGH_WALLS = b.comment("Show the glow through walls.").define("glow_through_walls", false);
+        // not the old "glow_through_walls": configs already written hold its old default, off
+        GOLEM_GLOW_THROUGH_WALLS = b.comment("Show glowing storage through walls.").define("glow_seen_through_walls", true);
         GOLEM_SHOW_FLIGHTS = b.comment("Draw items flying between chests.").define("show_flights", true);
         GOLEM_REDUCED_EFFECTS = b.comment("Fewer particles around golems, their range and their flights.")
                 .define("reduced_effects", false);

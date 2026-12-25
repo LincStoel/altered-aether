@@ -34,16 +34,24 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.OptionalDouble;
 
 /**
- * Draws {@link GolemGlow}'s glows: each face of a block bright at its edges and fading to faint in its middle, in its
- * network's colour (gravitite pink undyed), breathing softly (a picked item's glow beats with the network screen), hidden
- * by walls unless the client config says otherwise; and the faint outline of a held pebble's links, edges only and
- * never through walls. Drawn as Spectral Enchantments draws its bookshelf glow: after particles, into the
+ * Draws {@link GolemGlow}'s glows: a block lit from within, by shells of added light nested inside it that build to a
+ * bright core, in a tinted pane bright at its edges. In its network's colour (gravitite pink undyed), breathing softly
+ * (a picked item's glow beats with the network screen), and seen through walls unless the client config says otherwise,
+ * when the block hides the inner shells too and only its faces light up. Also the faint outline
+ * of a held pebble's links, edges only and never through walls. Drawn as Spectral Enchantments draws its bookshelf glow: after particles, into the
  * item-entity target, without depth writes.
  */
 final class GolemGlowRenderer {
     /** How opaque a glowing face is at its edges, and in its middle. */
     private static final float EDGE_ALPHA = 0.85F;
-    private static final float MIDDLE_ALPHA = 0.08F;
+    private static final float MIDDLE_ALPHA = 0.22F;
+    /** The light inside: shells at these scales of the block, each this bright mid-face and dark at its edges. */
+    private static final float[] CORE_SCALES = {1.0F, 0.75F, 0.5F};
+    private static final float CORE_ALPHA = 0.18F;
+    /** How far the light inside is whitened, which also lets a dark dye's show. */
+    private static final float CORE_WHITEN = 0.35F;
+    /** How dim a picked item's glow gets between beats, where it has no other colour to change to. */
+    private static final float PICKED_LOW = 0.5F;
     /** The fill is drawn in gravitite's deeper tone, the edges in the configured (lighter) one; a dye's is deepened. */
     private static final int FILL_COLOR = 0xBD42B2;
     /** The fill under a strictly pinned chest's yellow edge. */
@@ -51,18 +59,25 @@ final class GolemGlowRenderer {
     /** The fill under the red edge of storage no golem can get at. */
     private static final int BLOCKED_FILL_COLOR = 0xA82626;
 
-    private static final RenderType FILL_THROUGH = fill("golem_glow_fill_through", RenderStateShard.NO_DEPTH_TEST, ThroughWalls.SHARD);
-    private static final RenderType FILL = fill("golem_glow_fill", RenderStateShard.LEQUAL_DEPTH_TEST, RenderStateShard.NO_LAYERING);
+    private static final RenderType FILL_THROUGH = fill("golem_glow_fill_through", RenderStateShard.NO_DEPTH_TEST, ThroughWalls.SHARD,
+            RenderStateShard.TRANSLUCENT_TRANSPARENCY);
+    private static final RenderType FILL = fill("golem_glow_fill", RenderStateShard.LEQUAL_DEPTH_TEST, RenderStateShard.NO_LAYERING,
+            RenderStateShard.TRANSLUCENT_TRANSPARENCY);
+    private static final RenderType CORE_THROUGH = fill("golem_glow_core_through", RenderStateShard.NO_DEPTH_TEST, ThroughWalls.SHARD,
+            RenderStateShard.LIGHTNING_TRANSPARENCY);
+    private static final RenderType CORE = fill("golem_glow_core", RenderStateShard.LEQUAL_DEPTH_TEST, RenderStateShard.NO_LAYERING,
+            RenderStateShard.LIGHTNING_TRANSPARENCY);
     private static final RenderType EDGE = lines("golem_glow_edge", RenderStateShard.LEQUAL_DEPTH_TEST, RenderStateShard.NO_LAYERING);
 
     private GolemGlowRenderer() {
     }
 
-    private static RenderType fill(String name, RenderStateShard.DepthTestStateShard depth, RenderStateShard.LayeringStateShard layering) {
+    private static RenderType fill(String name, RenderStateShard.DepthTestStateShard depth, RenderStateShard.LayeringStateShard layering,
+                                   RenderStateShard.TransparencyStateShard transparency) {
         return RenderType.create(AlteredAether.MOD_ID + "_" + name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
                 1536, false, true, RenderType.CompositeState.builder()
                         .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                        .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                        .setTransparencyState(transparency)
                         .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
                         .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                         .setDepthTestState(depth)
@@ -106,23 +121,38 @@ final class GolemGlowRenderer {
 
         int own = AAClientConfig.golemGlowColor();
         float picked = GolemGlow.pulse();
-        RenderType fillType = through ? FILL_THROUGH : FILL;
-        VertexConsumer fill = buffers.getBuffer(fillType);
-        for (GolemGlow.Glow glow : GolemGlow.GLOWS) {
-            // a picked item's glow beats with the network screen's frames; the rest breathe
-            float beat = glow.kind() == GolemPayloads.SEARCH ? picked : pulse;
-            float alpha = beat * GolemGlow.fade(glow, now);
-            // a golem has no pane: it gives off motes instead (see GolemGlow)
-            AABB box = alpha > 0 && glow.entity() < 0 ? GolemGlow.box(mc.level, glow, partial) : null;
-            if (box != null) {
-                int edge = glow.color();
-                int middle = glow.color() == GolemGlow.STRICT_COLOR ? STRICT_FILL_COLOR
-                        : glow.color() == GolemGlow.BLOCKED_COLOR ? BLOCKED_FILL_COLOR
-                        : glow.color() == own ? FILL_COLOR : GolemGlow.deep(glow.color());
-                softBox(poseStack.last(), fill, box.move(-cam.x, -cam.y, -cam.z), edge, middle, alpha);
+        // the panes first, then the light in them: the two blend differently, so each is a batch of its own
+        for (boolean core : new boolean[]{false, true}) {
+            RenderType type = core ? through ? CORE_THROUGH : CORE : through ? FILL_THROUGH : FILL;
+            VertexConsumer consumer = buffers.getBuffer(type);
+            for (GolemGlow.Glow glow : GolemGlow.GLOWS) {
+                // a picked item's glow beats with the network screen's frames; the rest breathe.
+                // Only a block changing colour goes dark between beats
+                float beat = glow.kind() != GolemPayloads.SEARCH ? pulse
+                        : glow.phases() > 1 ? picked : Mth.lerp(picked, PICKED_LOW, 1);
+                float alpha = beat * GolemGlow.fade(glow, now);
+                // a golem has no pane: it gives off motes instead (see GolemGlow)
+                AABB box = alpha > 0 && glow.entity() < 0 ? GolemGlow.box(mc.level, glow, partial) : null;
+                if (box != null) {
+                    int edge = glow.color();
+                    int middle = glow.color() == GolemGlow.STRICT_COLOR ? STRICT_FILL_COLOR
+                            : glow.color() == GolemGlow.BLOCKED_COLOR ? BLOCKED_FILL_COLOR
+                            : glow.color() == own ? FILL_COLOR : GolemGlow.deep(glow.color());
+                    AABB at = box.move(-cam.x, -cam.y, -cam.z);
+                    if (core) {
+                        int light = FastColor.ARGB32.lerp(CORE_WHITEN, edge, 0xFFFFFF);
+                        for (float scale : CORE_SCALES) {
+                            double shrink = (scale - 1) / 2;
+                            softBox(poseStack.last(), consumer, at.inflate(at.getXsize() * shrink, at.getYsize() * shrink,
+                                    at.getZsize() * shrink), light, 0, light, alpha * CORE_ALPHA);
+                        }
+                    } else {
+                        softBox(poseStack.last(), consumer, at, edge, alpha * EDGE_ALPHA, middle, alpha * MIDDLE_ALPHA);
+                    }
+                }
             }
+            buffers.endBatch(type);
         }
-        buffers.endBatch(fillType);
 
         // a held pebble's links: thin edges only, hidden by walls whatever the setting
         if (!GolemGlow.HELD.isEmpty()) {
@@ -140,14 +170,15 @@ final class GolemGlowRenderer {
     }
 
     /**
-     * The box's six faces, each bright at its edges and fading to faint in its middle: a soft glow rather than a
-     * wireframe. Each face is four triangles (quads with the middle twice) from an edge to the face's middle.
+     * The box's six faces, each fading from one colour at its edges to another in its middle: a soft glow rather than
+     * a wireframe. Each face is four triangles (quads with the middle twice) from an edge to the face's middle.
      */
-    private static void softBox(PoseStack.Pose pose, VertexConsumer consumer, AABB box, int edge, int middle, float alpha) {
+    private static void softBox(PoseStack.Pose pose, VertexConsumer consumer, AABB box, int edge, float edgeAlpha,
+                                int middle, float middleAlpha) {
         float x0 = (float) box.minX, y0 = (float) box.minY, z0 = (float) box.minZ;
         float x1 = (float) box.maxX, y1 = (float) box.maxY, z1 = (float) box.maxZ;
-        int out = FastColor.ARGB32.color(Mth.floor(alpha * EDGE_ALPHA * 255F), edge);
-        int in = FastColor.ARGB32.color(Mth.floor(alpha * MIDDLE_ALPHA * 255F), middle);
+        int out = FastColor.ARGB32.color(Mth.floor(edgeAlpha * 255F), edge);
+        int in = FastColor.ARGB32.color(Mth.floor(middleAlpha * 255F), middle);
         float[][] faces = {
                 {x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
                 {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0},
