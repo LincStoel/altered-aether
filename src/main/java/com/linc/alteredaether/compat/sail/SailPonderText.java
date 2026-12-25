@@ -28,9 +28,9 @@ public final class SailPonderText {
     static final String HEADER = "Rigging Aether Sails";
     static final List<String> LINES = List.of(
             "In the Aether, sails catch essence currents and push your ship along",
-            "Join at least eight edge to edge, all facing the same way",
+            "Join sails edge to edge, facing the same way. With enough, the clear film turns cloudy",
             "The ship moves the way the cloudy side faces",
-            "Every full set of eight adds more thrust",
+            "Add more sails to the sheet for more thrust",
             "The push is stronger higher up, and near Essence Channels and Wellsprings",
             "A redstone signal stops the whole sheet");
 
