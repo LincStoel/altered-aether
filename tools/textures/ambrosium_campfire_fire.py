@@ -33,7 +33,7 @@ SIZE = 16
 OUT = pathlib.Path(__file__).resolve().parents[2] / "src/main/resources/assets/altered_aether/textures/block"
 
 # brightest to dimmest, from the ambrosium shard
-PALETTE = [(250, 249, 180), (244, 242, 96), (219, 212, 67), (184, 168, 40), (128, 106, 20)]
+PALETTE = [(250, 249, 180), (244, 242, 96), (219, 212, 67), (183, 166, 31), (128, 106, 20)]
 
 # (centre column, width at the base, height, sway, phase) of each tongue of flame
 TONGUES = [

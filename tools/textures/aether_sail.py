@@ -39,10 +39,10 @@ TEXTURES = REPO / "src/main/resources/assets/altered_aether/textures"
 BLOCK = TEXTURES / "block"
 ITEM = TEXTURES / "item"
 
-# skyroot wood, outer edge to inner
-FRAME_DARK = (104, 98, 80)
-FRAME_MID = (152, 145, 116)
-FRAME_LIGHT = (184, 177, 146)
+# skyroot wood, outer edge to inner: the Aether's skyroot plank colours
+FRAME_DARK = (79, 77, 54)
+FRAME_MID = (115, 117, 88)
+FRAME_LIGHT = (123, 126, 97)
 
 # Create's omnidirectional layout, read off its framed glass: per tile, the sides that keep a frame (T, B, L, R) and
 # the inner corners that do (top-left, top-right, bottom-left, bottom-right).
