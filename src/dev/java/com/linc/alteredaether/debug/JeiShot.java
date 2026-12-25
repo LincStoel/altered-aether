@@ -15,11 +15,17 @@
 package com.linc.alteredaether.debug;
 
 import com.linc.alteredaether.AlteredAether;
+import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.vanilla.IJeiIngredientInfoRecipe;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -29,7 +35,8 @@ import java.util.Optional;
 /**
  * A screenshot of a JEI page, without anyone at the keyboard: with the system property
  * {@code altered_aether.jei_shot} set to a recipe category's id (the client run's {@code -PaaJeiShot}), once in a
- * world it opens that page, saves {@code screenshots/tour/jei_<path>.png} and quits. Loaded only with JEI.
+ * world it opens that page, saves {@code screenshots/tour/jei_<path>.png} and quits. Set to {@code info=<item id>} it
+ * shoots each of that item's information pages instead ({@code jei_info_<path>_<n>.png}). Loaded only with JEI.
  */
 public final class JeiShot {
     public static final String PROPERTY = "altered_aether.jei_shot";
@@ -49,6 +56,10 @@ public final class JeiShot {
     public static void start(IJeiRuntime runtime) {
         String spec = System.getProperty(PROPERTY, "");
         if (spec.isEmpty()) {
+            return;
+        }
+        if (spec.startsWith("info=")) {
+            NeoForge.EVENT_BUS.addListener(new Info(runtime, ResourceLocation.parse(spec.substring(5)))::onTick);
             return;
         }
         ResourceLocation id = spec.contains(":") ? ResourceLocation.parse(spec) : AlteredAether.id(spec);
@@ -76,6 +87,45 @@ public final class JeiShot {
                     minecraft.getMainRenderTarget(), message -> AlteredAether.LOGGER.info("JEI shot: {}", message.getString()));
         } else if (ticks == ENTER + OPEN + 10) {
             minecraft.stop();
+        }
+    }
+
+    /** An item's information pages, one shot to a page. */
+    private static final class Info {
+        private final IJeiRuntime runtime;
+        private final ResourceLocation item;
+        private List<IJeiIngredientInfoRecipe> pages = List.of();
+        private int ticks;
+
+        private Info(IJeiRuntime runtime, ResourceLocation item) {
+            this.runtime = runtime;
+            this.item = item;
+        }
+
+        private void onTick(ClientTickEvent.Post event) {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.player == null || minecraft.level == null || ++ticks < ENTER) {
+                return;
+            }
+            var manager = runtime.getRecipeManager();
+            if (ticks == ENTER) {
+                var focus = runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT,
+                        VanillaTypes.ITEM_STACK, new ItemStack(BuiltInRegistries.ITEM.get(item)));
+                pages = manager.createRecipeLookup(RecipeTypes.INFORMATION).limitFocus(List.of(focus)).get().toList();
+                AlteredAether.LOGGER.info("JEI shot: {} information pages for {}", pages.size(), item);
+            }
+            int page = (ticks - ENTER) / OPEN, step = (ticks - ENTER) % OPEN;
+            if (page >= pages.size()) {
+                minecraft.stop();
+            } else if (step == 0) {
+                runtime.getRecipesGui().showRecipes(manager.getRecipeCategory(RecipeTypes.INFORMATION),
+                        List.of(pages.get(page)), List.of());
+            } else if (step == OPEN - 10) {
+                new java.io.File(minecraft.gameDirectory, "screenshots/tour").mkdirs();
+                Screenshot.grab(minecraft.gameDirectory, "tour/jei_info_" + item.getPath() + "_" + page + ".png",
+                        minecraft.getMainRenderTarget(),
+                        message -> AlteredAether.LOGGER.info("JEI shot: {}", message.getString()));
+            }
         }
     }
 }

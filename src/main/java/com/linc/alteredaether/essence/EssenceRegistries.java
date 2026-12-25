@@ -14,8 +14,8 @@
  */
 package com.linc.alteredaether.essence;
 
+import com.linc.alteredaether.AATooltips;
 import com.linc.alteredaether.AlteredAether;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -213,8 +213,7 @@ public final class EssenceRegistries {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-            tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + "."
-                    + BuiltInRegistries.BLOCK.getKey(getBlock()).getPath()).withStyle(ChatFormatting.GRAY));
+            AATooltips.add(tooltip, BuiltInRegistries.BLOCK.getKey(getBlock()).getPath());
         }
     }
 
@@ -226,8 +225,7 @@ public final class EssenceRegistries {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-            tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + "."
-                    + BuiltInRegistries.ITEM.getKey(this).getPath()).withStyle(ChatFormatting.GRAY));
+            AATooltips.add(tooltip, BuiltInRegistries.ITEM.getKey(this).getPath());
         }
     }
 

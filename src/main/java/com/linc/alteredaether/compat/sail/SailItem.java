@@ -14,8 +14,7 @@
  */
 package com.linc.alteredaether.compat.sail;
 
-import com.linc.alteredaether.AlteredAether;
-import net.minecraft.ChatFormatting;
+import com.linc.alteredaether.AATooltips;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +31,6 @@ public class SailItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + ".aether_sail", SailSheet.minSheet())
-                .withStyle(ChatFormatting.GRAY));
+        AATooltips.add(tooltip, "aether_sail", SailSheet.minSheet());
     }
 }

@@ -16,8 +16,7 @@ package com.linc.alteredaether.essence;
 
 import com.aetherteam.aether.item.AetherItems;
 import com.aetherteam.aether.item.miscellaneous.bucket.SkyrootBucketItem;
-import com.linc.alteredaether.AlteredAether;
-import net.minecraft.ChatFormatting;
+import com.linc.alteredaether.AATooltips;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -54,7 +53,6 @@ public class SkyrootQuintessenceBucketItem extends SkyrootBucketItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + ".quintessence_bucket")
-                .withStyle(ChatFormatting.GRAY));
+        AATooltips.add(tooltip, "quintessence_bucket");
     }
 }

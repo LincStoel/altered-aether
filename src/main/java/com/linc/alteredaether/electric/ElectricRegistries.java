@@ -14,10 +14,10 @@
  */
 package com.linc.alteredaether.electric;
 
+import com.linc.alteredaether.AATooltips;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.CreateElectric;
 import com.mojang.serialization.Codec;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -135,8 +135,7 @@ public final class ElectricRegistries {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-            tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + ".squall_generator")
-                    .withStyle(ChatFormatting.GRAY));
+            AATooltips.add(tooltip, "squall_generator");
         }
     }
 

@@ -48,7 +48,8 @@ neoForge {
             // -PaaTour=stop,stop,... quick-plays the world run/saves/tour and takes the camera tour in debug/Tour.
             val tour = findProperty("aaTour") as String?
             systemProperty("altered_aether.tour", tour ?: "")
-            // -PaaJeiShot=<category id> quick-plays it too, opens that JEI page, screenshots it and quits (debug/JeiShot).
+            // -PaaJeiShot=<category id> quick-plays it too, opens that JEI page, screenshots it and quits
+            // (debug/JeiShot); info=<item id> shoots that item's information pages.
             val jeiShot = findProperty("aaJeiShot") as String?
             systemProperty("altered_aether.jei_shot", jeiShot ?: "")
             // -PaaGolemTour=<label> quick-plays it too and runs the scripted gravitite golem check in debug/GolemTour.

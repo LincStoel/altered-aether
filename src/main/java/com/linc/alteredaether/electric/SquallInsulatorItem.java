@@ -14,9 +14,8 @@
  */
 package com.linc.alteredaether.electric;
 
-import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.AATooltips;
 import com.linc.alteredaether.entity.Squall;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -61,7 +60,6 @@ public class SquallInsulatorItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + ".squall_insulator")
-                .withStyle(ChatFormatting.GRAY));
+        AATooltips.add(tooltip, "squall_insulator");
     }
 }

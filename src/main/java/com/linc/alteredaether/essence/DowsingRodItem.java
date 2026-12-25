@@ -14,9 +14,8 @@
  */
 package com.linc.alteredaether.essence;
 
-import com.linc.alteredaether.AlteredAether;
+import com.linc.alteredaether.AATooltips;
 import com.linc.alteredaether.config.AAServerConfig;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
@@ -88,8 +87,7 @@ public class DowsingRodItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + ".dowsing_rod")
-                .withStyle(ChatFormatting.GRAY));
+        AATooltips.add(tooltip, "dowsing_rod");
     }
 
     @Override

@@ -14,13 +14,13 @@
  */
 package com.linc.alteredaether.compat;
 
+import com.linc.alteredaether.AATooltips;
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.compat.create.AerogelWheelBlock;
 import com.linc.alteredaether.compat.create.AerogelWheelBlockEntity;
 import com.linc.alteredaether.compat.create.CreateElectricClient;
 import com.linc.alteredaether.compat.create.CreateSquallGeneratorBlockEntity;
 import com.simibubi.create.api.stress.BlockStressValues;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -103,8 +103,7 @@ public final class CreateElectric {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-            tooltip.add(Component.translatable("tooltip." + AlteredAether.MOD_ID + ".aerogel_wheel")
-                    .withStyle(ChatFormatting.GRAY));
+            AATooltips.add(tooltip, "aerogel_wheel");
         }
     }
 

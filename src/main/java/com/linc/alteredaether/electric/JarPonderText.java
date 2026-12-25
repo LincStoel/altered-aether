@@ -31,33 +31,33 @@ public final class JarPonderText {
     }
 
     public static final Scene LIGHTNING = new Scene("aether_jar_lightning", "Charging Aether Jars with Lightning", List.of(
-            "An Aether Jar stores Æ, and lightning is the way to fill it",
-            "Lightning striking the jar, or a lightning rod standing on its top, charges it",
-            "Each bolt fills a quarter of the jar: the copper band glows brighter the fuller it is",
-            "Cables can feed it Æ through its bottom too, and draw it out of its top",
+            "Aether Jars store Æ, and lightning fills them",
+            "Lightning charges a jar when it strikes the jar, or a lightning rod on top",
+            "Each bolt fills a quarter of the jar. The fuller it is, the brighter its copper glows",
+            "Cables put Æ in through the bottom and take it out of the top",
             "A broken jar keeps its charge"));
     public static final Scene COPPER = new Scene("aether_jar_copper", "Electrifying Copper", List.of(
-            "A charged Aether Jar standing on copper electrifies it",
-            "The copper under the jar and up to 64 blocks joined to it go live: blocks, cut copper, stairs, slabs, grates and bulbs, waxed or weathered",
-            "Anything walking onto live copper is shocked and thrown back the way it came",
-            "Each live block slowly drains the jar; once the jar runs dry the copper goes dead",
-            "Leather and gem boots insulate their wearer"));
+            "A charged Aether Jar electrifies the copper it stands on",
+            "The charge spreads to 64 connected blocks. Copper blocks, stairs, slabs, grates, and bulbs all work",
+            "Anything that walks onto live copper gets shocked and thrown back",
+            "Each live block slowly drains the jar. Once it's empty, the copper is safe again",
+            "Leather and gem boots protect you"));
     public static final Scene LIVE_ROD = new Scene("aether_jar_live_rod", "Live Lightning Rods", List.of(
-            "A lightning rod standing on a charged Aether Jar's top is live",
-            "Whatever touches it is shocked now and then",
-            "Its shocks cost the jar nothing"));
+            "A lightning rod on top of a charged Aether Jar is live",
+            "Anything touching it gets shocked now and then",
+            "These shocks don't drain the jar"));
     public static final Scene LARGE = new Scene("aether_jar_large", "Large Aether Jars", List.of(
-            "Aether Jars facing the same way join into large jars, as fluid tanks do",
-            "Up to 3 blocks across and 32 long. A large jar holds as much as all its jars together, and takes in and gives out as fast as all of them",
-            "Each block of its top layer gives out Æ at its own top, and takes a lightning rod",
-            "Each block of its bottom layer takes Æ in at its own bottom, and can stand on copper",
-            "A block broken out of it takes its even share of the charge, and the jars left re-form as best they can"));
+            "Aether Jars facing the same way join up, like fluid tanks",
+            "A large jar can be 3 blocks wide and 32 long. It holds as much, and charges and drains as fast, as all of its jars combined",
+            "Take Æ from any block on the top, or put lightning rods there",
+            "Put Æ into any block on the bottom, or stand it on copper",
+            "Break a block off and it keeps its share of the charge. The rest join back up as best they can"));
     public static final Scene GENERATOR = new Scene("squall_generator_charging", "Charging Jars with a Squall Generator", List.of(
-            "A Squall Generator shocks whatever its open top faces",
-            "Feed it aerclouds, or power it with Æ, and it sparks once a second",
-            "A lightning rod up to 8 blocks straight out from its face, with open space between, draws the arc",
-            "If that rod stands on an Aether Jar's top, every shock charges the jar",
-            "Each shock gives 900 Æ: a blue aercloud's worth is 36,000, a golden aercloud's 216,000"));
+            "Squall Generators shock whatever their open top faces",
+            "Give it aerclouds or Æ, and it sparks once a second",
+            "A lightning rod up to 8 blocks straight ahead draws the arc, as long as nothing is in the way",
+            "Put that rod on an Aether Jar, and every shock charges the jar",
+            "Each shock gives 900 Æ. A blue aercloud makes 36,000 in all, and a golden one 216,000"));
     public static final List<Scene> ALL = List.of(LIGHTNING, COPPER, LIVE_ROD, LARGE, GENERATOR);
 
     /** The scenes' lines in the language file, as Ponder names them. */

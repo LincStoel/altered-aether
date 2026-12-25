@@ -29,6 +29,7 @@ import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import com.linc.alteredaether.registry.AARegistries;
 import net.minecraft.ChatFormatting;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +49,8 @@ import java.util.List;
  */
 @JeiPlugin
 public final class AAJeiPlugin implements IModPlugin {
-    private static final String GUIDE = "jei." + AlteredAether.MOD_ID + ".golem.guide.";
+    private static final String GOLEM = "jei." + AlteredAether.MOD_ID + ".golem.guide.";
+    private static final String TABLET = "jei." + AlteredAether.MOD_ID + ".golem_tablet.guide.";
     @Nullable
     private IRecipeCategory<?> fanEnchanting;
     @Nullable
@@ -93,44 +95,43 @@ public final class AAJeiPlugin implements IModPlugin {
         FlashBlastingCategory.registerRecipes(registration);
         EssenceInfusionCategory.registerRecipes(registration);
         QuintessenceFillJei.registerRecipes(registration);
-        // the gravitite golem guide, on its pebble and spawn egg: everything a golem answers to
-        registration.addItemStackInfo(List.of(new ItemStack(AARegistries.STORAGE_PEBBLE.get()),
-                new ItemStack(AARegistries.GRAVITITE_GOLEM_SPAWN_EGG.get())), golemGuide());
-        // the golem tablet's own page
-        List<Component> tablet = new ArrayList<>();
-        for (String key : List.of("link", "screen", "order", "comparator")) {
-            tablet.add(Component.translatable("jei." + AlteredAether.MOD_ID + ".golem_tablet." + key));
-        }
-        registration.addItemStackInfo(new ItemStack(AARegistries.GOLEM_TABLET_ITEM.get()), tablet.toArray(Component[]::new));
+        // the gravitite golem guide, on its pebble and spawn egg, and the golem tablet's: a page of JEI's to each topic
+        List<ItemStack> golem = List.of(new ItemStack(AARegistries.STORAGE_PEBBLE.get()),
+                new ItemStack(AARegistries.GRAVITITE_GOLEM_SPAWN_EGG.get()));
+        page(registration, golem, GOLEM, "start", "build", "deep_aether?build.squash", "link", "link_all", "sort");
+        page(registration, golem, GOLEM, "controls", "hand", "sneak_hand", "send", "dye", "heal", "trade");
+        page(registration, golem, GOLEM, "modes", "compact", "tidy", "chests", "spare", "equipment", "leftovers");
+        page(registration, golem, GOLEM, "reserve", "frame", "supplementaries?shelf", "create?placard", "create?filter");
+        page(registration, golem, GOLEM, "find", "open", "glow", "recipe", "jade?jade", "tablet");
+        page(registration, golem, GOLEM, "network", "team", "redstone", "comparator", "hit");
+        page(registration, golem, GOLEM, "storage", "hoppers", "create?depots", "drawers", "quark?crates", "create?funnels",
+                "blocked");
+        List<ItemStack> tablet = List.of(new ItemStack(AARegistries.GOLEM_TABLET_ITEM.get()));
+        page(registration, tablet, TABLET, "start", "what", "link", "open", "comparator");
+        page(registration, tablet, TABLET, "cards", "drag", "click", "ctrl_click", "hover", "undo");
+        page(registration, tablet, TABLET, "order", "tidy", "compact", "chained");
     }
 
-    /** The guide: a line of what a golem is, then one entry for each thing it answers to, a heading and what it does. */
-    private static Component[] golemGuide() {
+    /**
+     * One page of a guide: its title, then for each entry a heading (if the language file has one) and what it does
+     * under it. An entry written {@code mod?entry} is there only with that mod.
+     */
+    private static void page(IRecipeRegistration registration, List<ItemStack> items, String guide, String page,
+                             String... entries) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(GUIDE + "intro"));
-        boolean create = ModList.get().isLoaded(CreateCompat.MOD);
-        List<String> keys = new ArrayList<>(List.of("build", "hand", "pebble.take", "tidy", "pebble.storage", "pebble.golem",
-                "pebble.send", "search", "tablet", "sorting", "dye", "frames"));
-        if (ModList.get().isLoaded("supplementaries")) {
-            keys.add("frames.shelf");
+        lines.add(Component.translatable(guide + page + ".title").withStyle(ChatFormatting.BOLD));
+        for (String entry : entries) {
+            int mod = entry.indexOf('?');
+            if (mod >= 0 && !ModList.get().isLoaded(entry.substring(0, mod))) {
+                continue;
+            }
+            String key = guide + page + "." + entry.substring(mod + 1);
+            if (Language.getInstance().has(key + ".title")) {
+                lines.add(Component.translatable(key + ".title").withStyle(ChatFormatting.DARK_PURPLE));
+            }
+            lines.add(Component.translatable(key, AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK)));
         }
-        if (create) {
-            keys.add("frames.create");
-        }
-        keys.add("drawers");
-        if (ModList.get().isLoaded("quark")) {
-            keys.add("crate");
-        }
-        if (create) {
-            keys.add("funnels");
-        }
-        keys.addAll(List.of("redstone", "comparator", "source", "health"));
-        for (String key : keys) {
-            // heading and text side by side, so the text keeps the page's own colour
-            lines.add(Component.empty().append(Component.translatable(GUIDE + key + ".title").withStyle(ChatFormatting.DARK_PURPLE))
-                    .append(Component.translatable(GUIDE + key, AAServerConfig.get(AAServerConfig.GOLEM_MAX_NETWORK))));
-        }
-        return lines.toArray(Component[]::new);
+        registration.addItemStackInfo(items, lines.toArray(Component[]::new));
     }
 
     @Override

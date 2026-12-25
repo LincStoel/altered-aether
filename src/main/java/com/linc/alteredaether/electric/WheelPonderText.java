@@ -27,12 +27,12 @@ public final class WheelPonderText {
     public static final String SCENE = "aerogel_wheel";
     public static final String HEADER = "Spinning the Aerogel Wheel";
     public static final List<String> LINES = List.of(
-            "The Aerogel Wheel is turned by the charge of two Aether Jars",
-            "Set a lightning rod level with it two blocks out on each side, each on top of a jar",
-            "Lightning rods can be placed in any direction so long as they are connected to the top of a charged aether jar.",
-            "Lightning striking the rods charges the jars, as do Squall Generators sparking at them and cables into the jars' bottoms",
-            "It turns at a steady 12 RPM and gives 1024 stress units, drawing on both jars as it runs",
-            "When either jar runs dry, or it has a redstone signal, it stops");
+            "The Aerogel Wheel runs on the charge of two Aether Jars",
+            "Put a jar on each side, two blocks out, with a lightning rod on top level with the wheel",
+            "The rods can point in any direction, as long as they're attached to the top of a charged jar",
+            "Charge the jars with lightning, Squall Generators aimed at the rods, or cables into the bottom",
+            "It turns at 12 RPM and gives 1024 stress units, draining both jars as it runs",
+            "It stops if either jar runs out, or if it gets a redstone signal");
 
     /** The scene's lines in the language file, as Ponder names them. */
     public static void language(Map<String, String> lang) {

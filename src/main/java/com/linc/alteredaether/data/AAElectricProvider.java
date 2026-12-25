@@ -84,9 +84,9 @@ public final class AAElectricProvider extends JsonDataProvider {
         lang.put(block + "squall_generator", "Squall Generator");
         lang.put(block + "aerogel_wheel", "Aerogel Wheel");
         lang.put(tip + "energy", "%s / %s Æ");
-        lang.put(tip + "squall_insulator", "Catch a squall: let its lightning strike the bowl, or use this on it");
-        lang.put(tip + "squall_generator", "Burns aerclouds or takes Æ; shocks what it faces, and charges a jar through a lightning rod on its top");
-        lang.put(tip + "aerogel_wheel", "Spun by two charged Aether Jars through lightning rods on their tops, two blocks either side");
+        lang.put(tip + "squall_insulator", "Catches a squall in its bowl\nUse it on one, or let one strike it");
+        lang.put(tip + "squall_generator", "Shocks whatever its open top faces\nRuns on aerclouds or Æ\nCharges Aether Jars through lightning rods");
+        lang.put(tip + "aerogel_wheel", "Turns on the charge of two Aether Jars\nNeeds one on each side, two blocks out,\nwith lightning rods on top");
         lang.put("death.attack." + AlteredAether.MOD_ID + "_electrocution", "%1$s was electrocuted");
         lang.put("death.attack." + AlteredAether.MOD_ID + "_electrocution.player",
                 "%1$s was electrocuted while fighting %2$s");

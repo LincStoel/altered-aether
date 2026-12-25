@@ -58,9 +58,9 @@ public final class AASolarProvider extends JsonDataProvider {
         com.linc.alteredaether.compat.create.solar.SolarGoggles.language(lang);
         com.linc.alteredaether.compat.create.solar.SolarPonderText.language(lang);
         lang.put("tooltip." + AlteredAether.MOD_ID + ".zanite_lens",
-                "Aims sunlight at the nearest solar receiver; 64 heat a full boiler");
+                "Aims sunlight at the nearest Solar Receiver\nNeeds open sky and a clear view of it");
         lang.put("tooltip." + AlteredAether.MOD_ID + ".solar_receiver",
-                "Boils water into steam with focused sunlight. Merges like a fluid tank; pipe in and out at top and bottom");
+                "Boils water into steam with Zanite Lenses\nMerges like a fluid tank\nPipes connect at the top and bottom");
         lang.put("fluid_type." + AlteredAether.MOD_ID + ".steam", "Steam");
     }
 
