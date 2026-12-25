@@ -16,12 +16,12 @@ package com.linc.alteredaether.client.golem;
 
 import com.linc.alteredaether.AlteredAether;
 import com.linc.alteredaether.config.AAClientConfig;
-import com.linc.alteredaether.entity.golem.GolemPayloads;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -34,18 +34,21 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.OptionalDouble;
 
 /**
- * Draws {@link GolemGlow}'s glows: a block lit from within, by shells of added light nested inside it that build to a
- * bright core, in a tinted pane bright at its edges. In its network's colour (gravitite pink undyed), breathing softly
- * (a picked item's glow beats with the network screen), and seen through walls unless the client config says otherwise,
- * when the block hides the inner shells too and only its faces light up. Also the faint outline
- * of a held pebble's links, edges only and never through walls. Drawn as Spectral Enchantments draws its bookshelf glow: after particles, into the
- * item-entity target, without depth writes.
+ * Draws {@link GolemGlow}'s glows, each in its network's colour (gravitite pink undyed). Most are a pane on each face of
+ * a block, bright at its edges and faint in its middle, breathing softly and hidden by walls unless the client config
+ * says otherwise. Storage holding what was picked in the network screen is lit from within instead: shells of added light
+ * nested inside it build to a bright core in a stronger pane, beating with the screen's frames and seen through walls
+ * unless the config says otherwise (when the block hides the inner shells too, and only its faces light up). Also the
+ * faint outline of a held pebble's links, edges only and never through walls. Drawn as Spectral Enchantments draws its
+ * bookshelf glow: after particles, into the item-entity target, without depth writes.
  */
 final class GolemGlowRenderer {
     /** How opaque a glowing face is at its edges, and in its middle. */
     private static final float EDGE_ALPHA = 0.85F;
-    private static final float MIDDLE_ALPHA = 0.22F;
-    /** The light inside: shells at these scales of the block, each this bright mid-face and dark at its edges. */
+    private static final float MIDDLE_ALPHA = 0.08F;
+    /** The same in its middle for picked storage. */
+    private static final float PICKED_MIDDLE_ALPHA = 0.22F;
+    /** The light inside picked storage: shells at these scales of the block, each this bright mid-face and dark at its edges. */
     private static final float[] CORE_SCALES = {1.0F, 0.75F, 0.5F};
     private static final float CORE_ALPHA = 0.18F;
     /** How far the light inside is whitened, which also lets a dark dye's show. */
@@ -110,49 +113,17 @@ final class GolemGlowRenderer {
         if (mc.level == null) {
             return;
         }
-        boolean through = AAClientConfig.GOLEM_GLOW_THROUGH_WALLS.get();
         PoseStack poseStack = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float now = GolemGlow.ticks + partial;
-        // a slow breath, so the glow catches the eye without flashing
-        float pulse = 0.7F + 0.3F * Mth.sin(now * 0.2F);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 
-        int own = AAClientConfig.golemGlowColor();
-        float picked = GolemGlow.pulse();
-        // the panes first, then the light in them: the two blend differently, so each is a batch of its own
-        for (boolean core : new boolean[]{false, true}) {
-            RenderType type = core ? through ? CORE_THROUGH : CORE : through ? FILL_THROUGH : FILL;
-            VertexConsumer consumer = buffers.getBuffer(type);
-            for (GolemGlow.Glow glow : GolemGlow.GLOWS) {
-                // a picked item's glow beats with the network screen's frames; the rest breathe.
-                // Only a block changing colour goes dark between beats
-                float beat = glow.kind() != GolemPayloads.SEARCH ? pulse
-                        : glow.phases() > 1 ? picked : Mth.lerp(picked, PICKED_LOW, 1);
-                float alpha = beat * GolemGlow.fade(glow, now);
-                // a golem has no pane: it gives off motes instead (see GolemGlow)
-                AABB box = alpha > 0 && glow.entity() < 0 ? GolemGlow.box(mc.level, glow, partial) : null;
-                if (box != null) {
-                    int edge = glow.color();
-                    int middle = glow.color() == GolemGlow.STRICT_COLOR ? STRICT_FILL_COLOR
-                            : glow.color() == GolemGlow.BLOCKED_COLOR ? BLOCKED_FILL_COLOR
-                            : glow.color() == own ? FILL_COLOR : GolemGlow.deep(glow.color());
-                    AABB at = box.move(-cam.x, -cam.y, -cam.z);
-                    if (core) {
-                        int light = FastColor.ARGB32.lerp(CORE_WHITEN, edge, 0xFFFFFF);
-                        for (float scale : CORE_SCALES) {
-                            double shrink = (scale - 1) / 2;
-                            softBox(poseStack.last(), consumer, at.inflate(at.getXsize() * shrink, at.getYsize() * shrink,
-                                    at.getZsize() * shrink), light, 0, light, alpha * CORE_ALPHA);
-                        }
-                    } else {
-                        softBox(poseStack.last(), consumer, at, edge, alpha * EDGE_ALPHA, middle, alpha * MIDDLE_ALPHA);
-                    }
-                }
-            }
-            buffers.endBatch(type);
-        }
+        boolean through = AAClientConfig.GOLEM_GLOW_THROUGH_WALLS.get();
+        boolean pickedThrough = AAClientConfig.GOLEM_PICKED_THROUGH_WALLS.get();
+        glows(mc.level, poseStack.last(), buffers, through ? FILL_THROUGH : FILL, cam, partial, false, false);
+        // picked storage: its panes, then the light in them, which blends differently and so is a batch of its own
+        glows(mc.level, poseStack.last(), buffers, pickedThrough ? FILL_THROUGH : FILL, cam, partial, true, false);
+        glows(mc.level, poseStack.last(), buffers, pickedThrough ? CORE_THROUGH : CORE, cam, partial, true, true);
 
         // a held pebble's links: thin edges only, hidden by walls whatever the setting
         if (!GolemGlow.HELD.isEmpty()) {
@@ -167,6 +138,43 @@ final class GolemGlowRenderer {
             }
             buffers.endBatch(EDGE);
         }
+    }
+
+    /** Draws the panes of the glows that are {@code picked} or aren't, or with {@code core} the light inside them. */
+    private static void glows(ClientLevel level, PoseStack.Pose pose, MultiBufferSource.BufferSource buffers, RenderType type,
+                              Vec3 cam, float partial, boolean picked, boolean core) {
+        float now = GolemGlow.ticks + partial;
+        // a slow breath, so the glow catches the eye without flashing; a picked item's beats with the network screen
+        float beat = picked ? GolemGlow.pulse() : 0.7F + 0.3F * Mth.sin(now * 0.2F);
+        int own = AAClientConfig.golemGlowColor();
+        VertexConsumer consumer = buffers.getBuffer(type);
+        for (GolemGlow.Glow glow : GolemGlow.GLOWS) {
+            // a golem has no pane: it gives off motes instead (see GolemGlow)
+            if (glow.picked() != picked || glow.entity() >= 0) {
+                continue;
+            }
+            // only a block changing colour goes dark between beats
+            float alpha = GolemGlow.fade(glow, now) * (picked && glow.phases() <= 1 ? Mth.lerp(beat, PICKED_LOW, 1) : beat);
+            AABB box = alpha > 0 ? GolemGlow.box(level, glow, partial) : null;
+            if (box == null) {
+                continue;
+            }
+            AABB at = box.move(-cam.x, -cam.y, -cam.z);
+            int edge = glow.color();
+            if (core) {
+                int light = FastColor.ARGB32.lerp(CORE_WHITEN, edge, 0xFFFFFF);
+                for (float scale : CORE_SCALES) {
+                    double shrink = (scale - 1) / 2;
+                    softBox(pose, consumer, at.inflate(at.getXsize() * shrink, at.getYsize() * shrink,
+                            at.getZsize() * shrink), light, 0, light, alpha * CORE_ALPHA);
+                }
+                continue;
+            }
+            int middle = edge == GolemGlow.STRICT_COLOR ? STRICT_FILL_COLOR : edge == GolemGlow.BLOCKED_COLOR ? BLOCKED_FILL_COLOR
+                    : edge == own ? FILL_COLOR : GolemGlow.deep(edge);
+            softBox(pose, consumer, at, edge, alpha * EDGE_ALPHA, middle, alpha * (picked ? PICKED_MIDDLE_ALPHA : MIDDLE_ALPHA));
+        }
+        buffers.endBatch(type);
     }
 
     /**

@@ -34,6 +34,7 @@ public final class AAClientConfig {
     public static final BooleanValue GLEAM_VINE_LEAF_TINT;
     public static final ModConfigSpec.ConfigValue<String> GOLEM_GLOW_COLOR;
     public static final BooleanValue GOLEM_GLOW_THROUGH_WALLS;
+    public static final BooleanValue GOLEM_PICKED_THROUGH_WALLS;
     public static final BooleanValue GOLEM_SHOW_FLIGHTS;
     public static final BooleanValue GOLEM_REDUCED_EFFECTS;
     public static final IntValue GOLEM_LINK_GLOW_SECONDS;
@@ -95,8 +96,12 @@ public final class AAClientConfig {
         b.push("gravitite_golem");
         GOLEM_GLOW_COLOR = b.comment("Colour of the glow on linked storage and golems, as #RRGGBB.")
                 .define("glow_color", "#E072D7", o -> o instanceof String s && parseColor(s) >= 0);
-        // not the old "glow_through_walls": configs already written hold its old default, off
-        GOLEM_GLOW_THROUGH_WALLS = b.comment("Show glowing storage through walls.").define("glow_seen_through_walls", true);
+        GOLEM_GLOW_THROUGH_WALLS = b.comment("Show the glow through walls. Storage picked in the Golem Chest Network screen",
+                        "has its own setting, below.")
+                .define("glow_through_walls", false);
+        GOLEM_PICKED_THROUGH_WALLS = b.comment("Show through walls the glow on storage holding what you picked in the Golem",
+                        "Chest Network screen.")
+                .define("picked_glow_through_walls", true);
         GOLEM_SHOW_FLIGHTS = b.comment("Draw items flying between chests.").define("show_flights", true);
         GOLEM_REDUCED_EFFECTS = b.comment("Fewer particles around golems, their range and their flights.")
                 .define("reduced_effects", false);

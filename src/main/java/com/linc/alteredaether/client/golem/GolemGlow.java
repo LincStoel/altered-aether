@@ -77,6 +77,11 @@ public final class GolemGlow {
             this(kind, pos, entity, color, strength, startTick, endTick, fadeOut, 0, 1);
         }
 
+        /** Whether this is storage holding what was picked in the network screen, which glows from within. */
+        boolean picked() {
+            return kind == GolemPayloads.SEARCH;
+        }
+
         /** Whether this colour's turn is now (see {@link #PULSE_MILLIS}). */
         boolean shown() {
             return phases <= 1 || Math.floorMod(Util.getMillis() / PULSE_MILLIS, phases) == phase;
@@ -200,8 +205,11 @@ public final class GolemGlow {
         }
         float in = Math.clamp((now - glow.startTick()) / FADE_IN_TICKS, 0F, 1F);
         float out = Math.clamp((glow.endTick() - now) / glow.fadeOut(), 0F, 1F);
-        // eased, so a long fade (a picked item's) stays bright for most of it
-        return in * out * (2 - out) * glow.strength();
+        if (glow.picked()) {
+            // eased, so its long fade stays bright for most of it
+            out *= 2 - out;
+        }
+        return in * out * glow.strength();
     }
 
     static void tick() {
