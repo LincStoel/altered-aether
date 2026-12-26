@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-01T22:24:00.2586395	Altered Aether essence
+// 1.21.1	2026-12-25T19:16:27.6475728	Altered Aether essence
 a40c7e722822918e7f9799e7147a937aa92b1f7c assets/altered_aether/blockstates/essence_capstone.json
 68331af23871bcb9eeaa39caefa5c943b4a85199 assets/altered_aether/blockstates/essence_channel.json
 476de07e2f435356c20d6f494d7a084843cd262c assets/altered_aether/blockstates/essence_plinth.json
@@ -8,7 +8,7 @@ a1508d729b6ad7ab87c517bd0f4ee3c22d61dd8a assets/altered_aether/blockstates/quint
 81d24fe9235abf3660a76676010a0e5bba0b5846 assets/altered_aether/models/block/essence_capstone_gem.json
 e902005b9126765f6b77e99665f54c2568af4f21 assets/altered_aether/models/block/essence_capstone_gem_lit.json
 d5efc7d9d2565fa015e903fb51f59ca285ce5b72 assets/altered_aether/models/block/essence_orb.json
-6f825c30428c0345d614866597d05d6d23d8d7b2 assets/altered_aether/models/block/essence_plinth.json
+ee14fd50f2f897dbe49c923ce228c34a6dae84da assets/altered_aether/models/block/essence_plinth.json
 288a728d82321a7a9ef5dd268a30ca517b1d03e5 assets/altered_aether/models/block/quintessence.json
 522a82928d4fead3c1cbf57d1aa9b11ae774e664 assets/altered_aether/models/item/dowsing_rod.json
 dccd574e5d0d53f3f5364de01e3baebbe6b22514 assets/altered_aether/models/item/dowsing_rod_glow_1.json

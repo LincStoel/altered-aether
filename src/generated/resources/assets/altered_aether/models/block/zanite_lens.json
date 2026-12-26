@@ -71,15 +71,6 @@
     },
     {
       "faces": {
-        "down": {
-          "texture": "#base",
-          "uv": [
-            6.0,
-            6.0,
-            10.0,
-            10.0
-          ]
-        },
         "east": {
           "texture": "#base",
           "uv": [

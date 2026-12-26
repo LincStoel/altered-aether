@@ -33,7 +33,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.Set;
 
 /**
  * A saddle on a tamed aerwhale's back: a blanket with gold trim, a leather seat with pommel and cantle, and a girth
@@ -48,6 +51,14 @@ public final class AerwhaleSaddleLayer extends RenderLayer<Aerwhale, EntityModel
     public static final ModelLayerLocation CLASSIC_SADDLE =
             new ModelLayerLocation(AlteredAether.id("aerwhale"), "classic_saddle");
     private static final ResourceLocation TEXTURE = AlteredAether.id("textures/entity/aerwhale_saddle.png");
+
+    /**
+     * The straps are flat: a box round the body with only these sides drawn, never its open ends, lying close on its
+     * top and belly so no gap shows under them edge-on. A model's y runs
+     * downward, so DOWN is its top.
+     */
+    private static final Set<Direction> OVER = Set.of(Direction.DOWN, Direction.WEST, Direction.EAST);
+    private static final Set<Direction> AROUND = Set.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.EAST);
 
     private final ModelPart saddle;
     private final ModelPart classicSaddle;
@@ -77,17 +88,9 @@ public final class AerwhaleSaddleLayer extends RenderLayer<Aerwhale, EntityModel
                         .texOffs(0, 17).addBox(-5, -22, -19, 10, 2, 10)       // seat
                         .texOffs(40, 17).addBox(-5, -24, -11, 10, 2, 2)       // cantle
                         .texOffs(40, 21).addBox(-1.5F, -25, -19, 3, 3, 2)     // pommel
-                        // girth strap: over the top, down the sides, out over the base and under the belly
-                        .texOffs(0, 32).addBox(-12.5F, -19.5F, -15, 25, 0.5F, 2)
-                        .texOffs(0, 32).addBox(-12.5F, -19.5F, -15, 0.5F, 13, 2)
-                        .texOffs(0, 32).addBox(12, -19.5F, -15, 0.5F, 13, 2)
-                        .texOffs(0, 32).addBox(-13.5F, -6.5F, -15, 1.5F, 0.5F, 2)
-                        .texOffs(0, 32).addBox(12, -6.5F, -15, 1.5F, 0.5F, 2)
-                        .texOffs(0, 32).addBox(-13.5F, -6.5F, -15, 0.5F, 7, 2)
-                        .texOffs(0, 32).addBox(13, -6.5F, -15, 0.5F, 7, 2)
-                        .texOffs(0, 32).addBox(-13.5F, 0, -15, 27, 0.5F, 2)
-                        .texOffs(64, 32).addBox(-12.75F, -14, -15.5F, 0.5F, 2, 3) // buckles
-                        .texOffs(64, 32).addBox(12.25F, -14, -15.5F, 0.5F, 2, 3),
+                        // girth: over the top and down the sides, then out over the base and under the belly
+                        .texOffs(0, 32).addBox(-12.5F, -19.2F, -15, 25, 13, 2, OVER)
+                        .texOffs(0, 47).addBox(-13.5F, -6.2F, -15, 27, 6.4F, 2, AROUND),
                 PartPose.offsetAndRotation(0, 24, 0, -0.0436F, 0, 0));
         saddle.addOrReplaceChild("passenger_seats", CubeListBuilder.create()
                         .texOffs(0, 17).addBox(1.5F, 0, 3, 10, 2, 10)
@@ -100,11 +103,7 @@ public final class AerwhaleSaddleLayer extends RenderLayer<Aerwhale, EntityModel
                         .texOffs(72, 0).addBox(12, -16, -11, 3, 8, 7)
                         .texOffs(72, 16).addBox(-15.5F, -17, -11.5F, 4, 3, 8)
                         .texOffs(72, 16).addBox(11.5F, -17, -11.5F, 4, 3, 8)
-                        .texOffs(64, 32).addBox(-15.75F, -15, -9, 0.5F, 2, 3)
-                        .texOffs(64, 32).addBox(15.25F, -15, -9, 0.5F, 2, 3)
-                        .texOffs(0, 32).addBox(-12.5F, -19.5F, -8.25F, 25, 0.5F, 1.5F)
-                        .texOffs(0, 32).addBox(-12.5F, -19.5F, -8.25F, 0.5F, 3.5F, 1.5F)
-                        .texOffs(0, 32).addBox(12, -19.5F, -8.25F, 0.5F, 3.5F, 1.5F),
+                        .texOffs(0, 56).addBox(-12.5F, -19.2F, -8.5F, 25, 4, 2, OVER),
                 PartPose.offsetAndRotation(0, 24, 0, -0.0436F, 0, 0));
         return LayerDefinition.create(mesh, 128, 64);
     }
@@ -120,12 +119,7 @@ public final class AerwhaleSaddleLayer extends RenderLayer<Aerwhale, EntityModel
                         .texOffs(0, 17).addBox(-6.5F, -12, -5, 10, 2, 10)
                         .texOffs(40, 17).addBox(-6.5F, -14, 3, 10, 2, 2)
                         .texOffs(40, 21).addBox(-3, -15, -5, 3, 3, 2)
-                        .texOffs(0, 32).addBox(-12.5F, -9.5F, -1, 22, 0.5F, 2)
-                        .texOffs(0, 32).addBox(-12.5F, -9.5F, -1, 0.5F, 19, 2)
-                        .texOffs(0, 32).addBox(9, -9.5F, -1, 0.5F, 19, 2)
-                        .texOffs(0, 32).addBox(-12.5F, 9, -1, 22, 0.5F, 2)
-                        .texOffs(64, 32).addBox(-12.75F, -2, -1.5F, 0.5F, 2, 3)
-                        .texOffs(64, 32).addBox(9.25F, -2, -1.5F, 0.5F, 2, 3)
+                        .texOffs(64, 32).addBox(-12.5F, -9.2F, -1, 22, 18.4F, 2, AROUND)
                         .texOffs(0, 17).addBox(-12, -11, 6, 10, 2, 10)
                         .texOffs(0, 17).addBox(-1, -11, 6, 10, 2, 10)
                         .texOffs(0, 17).addBox(-6.5F, -11, -15, 10, 2, 10),
@@ -135,11 +129,7 @@ public final class AerwhaleSaddleLayer extends RenderLayer<Aerwhale, EntityModel
                         .texOffs(72, 0).addBox(9, -4, 3, 3, 8, 7)
                         .texOffs(72, 16).addBox(-15.5F, -5, 2.5F, 4, 3, 8)
                         .texOffs(72, 16).addBox(8.5F, -5, 2.5F, 4, 3, 8)
-                        .texOffs(64, 32).addBox(-15.75F, -3, 5, 0.5F, 2, 3)
-                        .texOffs(64, 32).addBox(11.25F, -3, 5, 0.5F, 2, 3)
-                        .texOffs(0, 32).addBox(-12.5F, -9.5F, 5.75F, 22, 0.5F, 1.5F)
-                        .texOffs(0, 32).addBox(-12.5F, -9.5F, 5.75F, 0.5F, 4.5F, 1.5F)
-                        .texOffs(0, 32).addBox(9, -9.5F, 5.75F, 0.5F, 4.5F, 1.5F),
+                        .texOffs(64, 53).addBox(-12.5F, -9.2F, 5.5F, 22, 5, 2, OVER),
                 PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 64);
     }

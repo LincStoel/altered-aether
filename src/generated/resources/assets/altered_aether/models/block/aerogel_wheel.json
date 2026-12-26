@@ -76,35 +76,35 @@
           "uv": [
             0.0,
             0.0,
-            16.0,
-            16.0
+            12.0,
+            12.0
           ]
         },
         "east": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.0,
-            16.0,
-            14.0
+            3.0,
+            12.0,
+            9.0
           ]
         },
         "north": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.0,
-            16.0,
-            14.0
+            3.0,
+            12.0,
+            9.0
           ]
         },
         "south": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.0,
-            16.0,
-            14.0
+            3.0,
+            12.0,
+            9.0
           ]
         },
         "up": {
@@ -112,17 +112,17 @@
           "uv": [
             0.0,
             0.0,
-            16.0,
-            16.0
+            12.0,
+            12.0
           ]
         },
         "west": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.0,
-            16.0,
-            14.0
+            3.0,
+            12.0,
+            9.0
           ]
         }
       },
@@ -144,35 +144,35 @@
           "uv": [
             0.0,
             0.0,
-            16.0,
-            16.0
+            12.0,
+            12.0
           ]
         },
         "east": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.01,
-            16.0,
-            13.99
+            3.0,
+            12.0,
+            9.0
           ]
         },
         "north": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.01,
-            16.0,
-            13.99
+            3.0,
+            12.0,
+            9.0
           ]
         },
         "south": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.01,
-            16.0,
-            13.99
+            3.0,
+            12.0,
+            9.0
           ]
         },
         "up": {
@@ -180,17 +180,17 @@
           "uv": [
             0.0,
             0.0,
-            16.0,
-            16.0
+            12.0,
+            12.0
           ]
         },
         "west": {
           "texture": "#glass",
           "uv": [
             0.0,
-            2.01,
-            16.0,
-            13.99
+            3.0,
+            12.0,
+            9.0
           ]
         }
       },
@@ -285,7 +285,7 @@
   ],
   "render_type": "minecraft:translucent",
   "textures": {
-    "glass": "aether:block/construction/aerogel",
+    "glass": "altered_aether:block/aerogel_wheel",
     "hub": "aether:block/natural/skyroot_log",
     "particle": "aether:block/natural/skyroot_log_top"
   }

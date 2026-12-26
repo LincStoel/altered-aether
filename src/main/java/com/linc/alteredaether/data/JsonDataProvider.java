@@ -63,6 +63,56 @@ public abstract class JsonDataProvider implements DataProvider {
         }
     }
 
+    /**
+     * Drops each face of a model's boxes that lies wholly against or inside another box, so it can never be seen.
+     * {@code clear} names the textures ("#glass") that can be seen through: a box drawn with one hides nothing. Turned
+     * boxes are left alone.
+     */
+    protected static void dropBuried(JsonArray elements, String... clear) {
+        List<Runnable> drops = new ArrayList<>();
+        for (JsonElement a : elements) {
+            JsonObject box = a.getAsJsonObject();
+            if (box.has("rotation")) {
+                continue;
+            }
+            JsonObject faces = box.getAsJsonObject("faces");
+            for (String side : List.copyOf(faces.keySet())) {
+                int axis = side.equals("west") || side.equals("east") ? 0 : side.equals("down") || side.equals("up") ? 1 : 2;
+                boolean high = side.equals("east") || side.equals("up") || side.equals("south");
+                for (JsonElement b : elements) {
+                    JsonObject other = b.getAsJsonObject();
+                    if (a != b && !other.has("rotation") && !seenThrough(other, clear) && buries(other, box, axis, high)) {
+                        drops.add(() -> faces.remove(side));
+                        break;
+                    }
+                }
+            }
+        }
+        drops.forEach(Runnable::run);
+    }
+
+    private static boolean seenThrough(JsonObject box, String... clear) {
+        for (Map.Entry<String, JsonElement> face : box.getAsJsonObject("faces").entrySet()) {
+            if (List.of(clear).contains(face.getValue().getAsJsonObject().get("texture").getAsString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean buries(JsonObject other, JsonObject box, int axis, boolean high) {
+        for (int i = 0; i < 3; i++) {
+            double from = other.getAsJsonArray("from").get(i).getAsDouble();
+            double to = other.getAsJsonArray("to").get(i).getAsDouble();
+            double low = box.getAsJsonArray("from").get(i).getAsDouble();
+            double top = box.getAsJsonArray("to").get(i).getAsDouble();
+            if (i == axis ? (high ? !(from <= top && top < to) : !(from < low && low <= to)) : from > low || to < top) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     protected void asset(String folder, ResourceLocation id, JsonObject json) {
         add(PackOutput.Target.RESOURCE_PACK, folder, id, json);
     }

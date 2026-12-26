@@ -18,6 +18,7 @@ aerogel, skyroot and the vanilla lightning rod for most of their look; these are
 - block/aether_jar_foil_0..4: the copper foil round the jar's lower half, as on a real Leyden jar: plain copper when
   empty, then blending toward a glowing blue-white with more sparks at each quarter of charge (drawn full bright).
 - block/creative_aether_jar_foil: the full foil, its band purple, for the creative jar.
+- block/aerogel_wheel: the aerogel wheel's 24 px disc on a 32 px sheet, so its pixels are the size of any block's.
 
 Usage:  python tools/textures/electricity.py   (overwrites all of them)
 """
@@ -79,6 +80,31 @@ def creative_foil():
     return img
 
 
+# the Aether's aerogel, dark to light, and its see-through alpha
+AEROGEL = [(180, 188, 219), (184, 193, 225), (192, 193, 225), (196, 203, 226), (200, 208, 231), (207, 208, 231)]
+AEROGEL_ALPHA = 188
+
+
+def wheel():
+    """Aerogel in soft clumps, as the Aether's block, but 24 px across instead of that 16 px one stretched."""
+    rng = random.Random(24)
+    cells = 32 // 4
+    lattice = [[rng.random() for _ in range(cells)] for _ in range(cells)]
+    values = {}
+    for y in range(32):
+        for x in range(32):
+            gx, gy = x // 4, y // 4
+            tx, ty = (x % 4 + 0.5) / 4, (y % 4 + 0.5) / 4
+            a, b = lattice[gy][gx], lattice[gy][(gx + 1) % cells]
+            c, d = lattice[(gy + 1) % cells][gx], lattice[(gy + 1) % cells][(gx + 1) % cells]
+            values[x, y] = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty + rng.uniform(-0.12, 0.12)
+    order = sorted(values, key=values.get)
+    img = Image.new("RGBA", (32, 32))
+    for rank, at in enumerate(order):
+        img.putpixel(at, AEROGEL[rank * len(AEROGEL) // len(order)] + (AEROGEL_ALPHA,))
+    return img
+
+
 def main():
     for step in range(1, 5):
         old = ROOT / f"block/aether_jar_charge_{step}.png"
@@ -87,6 +113,7 @@ def main():
     for step in range(0, 5):
         save(jar_foil(step), ROOT / f"block/aether_jar_foil_{step}.png")
     save(creative_foil(), ROOT / "block/creative_aether_jar_foil.png")
+    save(wheel(), ROOT / "block/aerogel_wheel.png")
 
 
 if __name__ == "__main__":

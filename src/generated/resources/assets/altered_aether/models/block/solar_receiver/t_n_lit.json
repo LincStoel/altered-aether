@@ -167,15 +167,6 @@
             16.0
           ]
         },
-        "south": {
-          "texture": "#tube",
-          "uv": [
-            0.0,
-            2.0,
-            3.0,
-            16.0
-          ]
-        },
         "west": {
           "texture": "#tube",
           "uv": [
@@ -232,15 +223,6 @@
             16.0
           ]
         },
-        "south": {
-          "texture": "#tube",
-          "uv": [
-            0.0,
-            2.0,
-            3.0,
-            16.0
-          ]
-        },
         "west": {
           "texture": "#tube",
           "uv": [
@@ -289,15 +271,6 @@
           ]
         },
         "north": {
-          "texture": "#tube",
-          "uv": [
-            4.0,
-            2.0,
-            8.0,
-            16.0
-          ]
-        },
-        "south": {
           "texture": "#tube",
           "uv": [
             4.0,

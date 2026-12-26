@@ -43,15 +43,6 @@
             16.0
           ]
         },
-        "up": {
-          "texture": "#plate_up",
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ]
-        },
         "west": {
           "cullface": "west",
           "texture": "#plate_side",

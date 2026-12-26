@@ -183,6 +183,7 @@ public final class AAEssenceProvider extends JsonDataProvider {
         elements.add(box(new double[]{1, 0, 14}, new double[]{15, 2, 15}, "#frame", "#frame", "#frame"));
         elements.add(box(new double[]{1, 0, 2}, new double[]{2, 2, 14}, "#frame", "#frame", "#frame"));
         elements.add(box(new double[]{14, 0, 2}, new double[]{15, 2, 14}, "#frame", "#frame", "#frame"));
+        dropBuried(elements);
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
         JsonObject textures = new JsonObject();

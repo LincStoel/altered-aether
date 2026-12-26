@@ -3,15 +3,6 @@
   "elements": [
     {
       "faces": {
-        "down": {
-          "texture": "#plate_down",
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ]
-        },
         "east": {
           "cullface": "east",
           "texture": "#plate_side",

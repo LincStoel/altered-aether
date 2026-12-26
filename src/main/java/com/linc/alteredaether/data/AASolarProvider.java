@@ -251,6 +251,7 @@ public final class AASolarProvider extends JsonDataProvider {
             }
             elements.add(element);
         }
+        dropBuried(elements);
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
         model.addProperty("render_type", "minecraft:cutout");
@@ -374,6 +375,9 @@ public final class AASolarProvider extends JsonDataProvider {
         JsonArray glass = new JsonArray();
         double[] pane = {3, 3, 13, 13}, paneEdge = {3, 3, 13, 4};
         glass.add(sheetBox(new double[]{3, 7.5, 3}, new double[]{13, 8.5, 13}, "#lens", pane, paneEdge, paneEdge));
+        // each on its own, as the frame turns on the base
+        dropBuried(base);
+        dropBuried(frame);
         JsonArray all = new JsonArray();
         all.addAll(base);
         all.addAll(frame);

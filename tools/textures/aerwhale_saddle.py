@@ -18,8 +18,8 @@ girth strap and gold buckles, in the Aether's blue-and-gold palette; and the sad
 with stitched seams under darker flaps edged in gold.
 
 Each box's UV region follows Minecraft's cube layout: for a box w x h x d at (u, v), the top face is at (u+d, v) and
-the bottom at (u+d+w, v), both w x d; the four sides run along the row below, from (u, v+d), h tall. All the strap
-boxes share one region of plain strap leather, and the buckles another of gold.
+the bottom at (u+d+w, v), both w x d; the four sides run along the row below, from (u, v+d), h tall. The straps
+are flat, boxes with only their outer sides drawn, and the buckles are painted on them.
 
 Usage:  python tools/textures/aerwhale_saddle.py
 """
@@ -116,13 +116,16 @@ x0, y0, w, h = sides
 fill(x0, y0, w, 1, GOLD_LIGHT, amount=4)
 fill(x0, y0 + 1, w, h - 1, GOLD, GOLD_DARK, 0.35)
 
-# Straps: every strap box samples this one region, so it's plain leather with faint grain, no edges to misalign.
-fill(0, 32, 64, 22, STRAP, STRAP_LIGHT, 0.18, amount=4)
+# Straps: the girth's two boxes and the bags' one on the left, and the b1.7.3 model's girth and bag strap on the right.
+# Plain leather with faint grain, no edges to misalign.
+fill(0, 32, 64, 30, STRAP, STRAP_LIGHT, 0.18, amount=4)
+fill(64, 32, 48, 28, STRAP, STRAP_LIGHT, 0.18, amount=4)
 
-# Buckles: gold, with a dark pin across the middle.
-fill(64, 32, 8, 6, GOLD, GOLD_LIGHT, 0.25)
-for x in range(64, 72):
-    img.putpixel((x, 35), jitter(GOLD_DARK, 4))
+# Buckles, painted where each girth's broad sides (its west and east faces) cross the flanks: gold, a dark pin across.
+for u, v, w, d, down in ((0, 32, 25, 2, 5), (64, 32, 22, 2, 7)):
+    for x in (u, u + d + w):
+        fill(x, v + d + down, d, 3, GOLD_LIGHT, GOLD, 0.25)
+        fill(x, v + d + down + 1, d, 1, GOLD_DARK)
 
 # Saddlebags, 3 x 8 x 7: leather pouches with a stitched seam round each broad side.
 top, bottom, sides = cube(72, 0, 3, 8, 7)
@@ -146,6 +149,10 @@ fill(*bottom, STRAP)
 x0, y0, w, h = sides
 fill(x0, y0, w, h - 1, LEATHER_DARK, LEATHER, 0.15)
 fill(x0, y0 + h - 1, w, 1, GOLD, GOLD_DARK, 0.3)
+# a buckle in the middle of each broad side
+for x in (x0 + 3, x0 + 8 + 4 + 3):
+    fill(x, y0 + 1, 2, 1, GOLD_LIGHT, amount=4)
+    fill(x, y0 + 2, 2, 1, GOLD_DARK, amount=4)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 img.save(OUT)

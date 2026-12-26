@@ -195,13 +195,11 @@ public final class AAElectricProvider extends JsonDataProvider {
         // the copper down a column under a rod; its foot is a pixel up in the bottom layer, as in the single jar
         for (boolean bottom : new boolean[]{false, true}) {
             JsonArray rod = new JsonArray();
-            rod.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, 16, 8.5}, "#rod",
-                    new double[]{0, 4, 2, 16}));
+            thinRod(rod, bottom ? 1 : 0, 16);
             asset("models/block", AlteredAether.id(LARGE + "rod" + (bottom ? "_bottom" : "")), largeModel(rod));
             // the top layer under a rod: the copper up through the lid, its tip a lightning rod's 2x2 to meet the rod
             JsonArray top = new JsonArray();
-            top.add(element(new double[]{7.5, bottom ? 1 : 0, 7.5}, new double[]{8.5, lid, 8.5}, "#rod",
-                    new double[]{0, 4, 2, 16}));
+            thinRod(top, bottom ? 1 : 0, lid);
             JsonObject tip = element(new double[]{7, lid, 7}, new double[]{9, 16, 9}, "#rod", new double[]{0, 4, 2, 8});
             for (String end : new String[]{"up", "down"}) {
                 tip.getAsJsonObject("faces").getAsJsonObject(end).add("uv", numbers(0, 4, 2, 6));
@@ -428,9 +426,31 @@ public final class AAElectricProvider extends JsonDataProvider {
         return model;
     }
 
+    /**
+     * The jar's copper inside the glass, one pixel thick, from the lightning rod's lit column: its shaft is 12 rows
+     * (4-16), so a longer rod is drawn in two lengths.
+     */
+    private static void thinRod(JsonArray elements, double y0, double y1) {
+        for (double foot = y0; foot < y1; foot += 12) {
+            double head = Math.min(foot + 12, y1);
+            JsonObject length = element(new double[]{7.5, foot, 7.5}, new double[]{8.5, head, 8.5}, "#rod",
+                    new double[]{0, 16 - (head - foot), 1, 16});
+            JsonObject faces = length.getAsJsonObject("faces");
+            faces.getAsJsonObject("up").add("uv", numbers(0, 4, 1, 5));
+            faces.getAsJsonObject("down").add("uv", numbers(0, 15, 1, 16));
+            if (foot > y0) {
+                faces.remove("down");
+            }
+            if (head < y1) {
+                faces.remove("up");
+            }
+            elements.add(length);
+        }
+    }
+
     private static JsonObject jarModel(String foilTexture, boolean lit) {
         JsonArray elements = new JsonArray();
-        elements.add(element(new double[]{7.5, 1, 7.5}, new double[]{8.5, 13, 8.5}, "#rod", new double[]{0, 4, 2, 16}));
+        thinRod(elements, 1, 13);
         JsonObject tip = element(new double[]{7, 13, 7}, new double[]{9, 16, 9}, "#rod", new double[]{0, 4, 2, 7});
         for (String end : new String[]{"up", "down"}) {
             tip.getAsJsonObject("faces").getAsJsonObject(end).add("uv", numbers(0, 4, 2, 6));
@@ -513,7 +533,17 @@ public final class AAElectricProvider extends JsonDataProvider {
         elements.add(element(new double[]{1, 9, 13}, new double[]{15, 10, 15}, "#wood", null));
         elements.add(element(new double[]{1, 9, 3}, new double[]{3, 10, 13}, "#wood", null));
         elements.add(element(new double[]{13, 9, 3}, new double[]{15, 10, 13}, "#wood", null));
+        dropBuried(elements, "#glass");
         return elements;
+    }
+
+    /** A 24 px square of the wheel's glass; its texture is 32 px, so 24 px are 12 of its uv units, its rim the middle 12 rows. */
+    private static JsonObject wheelGlass(double y0, double y1) {
+        JsonObject glass = element(new double[]{-4, y0, -4}, new double[]{20, y1, 20}, "#glass", new double[]{0, 3, 12, 9});
+        for (String end : new String[]{"up", "down"}) {
+            glass.getAsJsonObject("faces").getAsJsonObject(end).add("uv", numbers(0, 0, 12, 12));
+        }
+        return glass;
     }
 
     /**
@@ -524,8 +554,8 @@ public final class AAElectricProvider extends JsonDataProvider {
     private void wheel() {
         JsonArray elements = new JsonArray();
         elements.add(element(new double[]{6, 0, 6}, new double[]{10, 16, 10}, "#hub", null));
-        elements.add(element(new double[]{-4, 2, -4}, new double[]{20, 14, 20}, "#glass", null));
-        JsonObject diagonal = element(new double[]{-4, 2.01, -4}, new double[]{20, 13.99, 20}, "#glass", null);
+        elements.add(wheelGlass(2, 14));
+        JsonObject diagonal = wheelGlass(2.01, 13.99);
         JsonObject rotation = new JsonObject();
         rotation.addProperty("angle", 45);
         rotation.addProperty("axis", "y");
@@ -534,7 +564,7 @@ public final class AAElectricProvider extends JsonDataProvider {
         elements.add(diagonal);
         elements.add(element(new double[]{4, 1, 4}, new double[]{12, 15, 12}, "#hub", null));
         Map<String, String> textures = new LinkedHashMap<>();
-        textures.put("glass", AEROGEL);
+        textures.put("glass", M + "block/aerogel_wheel");
         textures.put("hub", LOG);
         textures.put("particle", LOG_TOP);
         asset("models/block", AlteredAether.id("aerogel_wheel"), elementModel(elements, textures, true));
