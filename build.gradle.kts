@@ -67,6 +67,8 @@ neoForge {
             // -PaaSolarTour=<label> quick-plays it too and runs the scripted solar plant check in debug/SolarTour (Create).
             val solarTour = findProperty("aaSolarTour") as String?
             systemProperty("altered_aether.solar_tour", solarTour ?: "")
+            // -PaaSolarLooks=true (with it) shoots how the textures look instead, with the shaderpack on and then off.
+            systemProperty("altered_aether.solar_looks", (findProperty("aaSolarLooks") as String?) ?: "false")
             // -PaaEssenceTour=<label> quick-plays it too and runs the scripted essence source check in debug/EssenceTour.
             val essenceTour = findProperty("aaEssenceTour") as String?
             systemProperty("altered_aether.essence_tour", essenceTour ?: "")

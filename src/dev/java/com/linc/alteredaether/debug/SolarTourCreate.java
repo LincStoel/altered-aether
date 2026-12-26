@@ -93,6 +93,29 @@ final class SolarTourCreate {
                 ResourceLocation.fromNamespaceAndPath("create", "goggles"))));
     }
 
+    /**
+     * The extra blocks for the looks tour: an idle 3x3x3 receiver up off the ground to the east, past every lens's
+     * nearest receiver; to the west a sheet of sails showing its front, one showing its back, a lone sail and a campfire.
+     */
+    static void looksStage(ServerLevel level, BlockPos o, ServerPlayer player) {
+        for (BlockPos pos : BlockPos.betweenClosed(o.offset(34, 4, 0), o.offset(36, 6, 2))) {
+            level.setBlockAndUpdate(pos, CreateSolar.SOLAR_RECEIVER.get().defaultBlockState());
+        }
+        var sail = BuiltInRegistries.BLOCK.get(AlteredAether.id("aether_sail")).defaultBlockState();
+        for (BlockPos pos : BlockPos.betweenClosed(o.offset(-26, 1, 0), o.offset(-23, 4, 0))) {
+            level.setBlockAndUpdate(pos, sail.setValue(BlockStateProperties.FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(pos.west(6), sail.setValue(BlockStateProperties.FACING, Direction.NORTH));
+        }
+        level.setBlockAndUpdate(o.offset(-20, 2, 0), sail.setValue(BlockStateProperties.FACING, Direction.SOUTH));
+        level.setBlockAndUpdate(o.offset(-20, 0, 5), AetherBlocks.HOLYSTONE_BRICKS.get().defaultBlockState());
+        level.setBlockAndUpdate(o.offset(-20, 1, 5),
+                BuiltInRegistries.BLOCK.get(AlteredAether.id("ambrosium_campfire")).defaultBlockState());
+        for (String item : List.of("solar_receiver", "zanite_lens", "aether_sail", "zanite_crystal_glass",
+                "ambrosium_campfire")) {
+            player.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(AlteredAether.id(item))));
+        }
+    }
+
     /** Waters the receiver (formed a tick after it was built, so long before the tour's first step), then logs it. */
     static void water(ServerLevel level) {
         BlockPos o = SolarTour.origin();

@@ -50,9 +50,14 @@ import java.util.function.Consumer;
  * a boiler beside it fed steam, and shoots {@code screenshots/solar_<label>/NN_name.png}: the field, lenses close
  * up, the receiver's glow and joined casings, the goggles on it, the steam-fed boiler, and the three Ponder scenes. Then
  * it quits.
+ *
+ * <p>With {@code altered_aether.solar_looks} true ({@code -PaaSolarLooks=true}) it shoots how the textures look
+ * instead: that receiver and its lenses, an idle 3x3 receiver, sheets of Aether sails, the ambrosium campfire and the
+ * items in the hotbar, all with the shaderpack on (names in {@code _shaders}) and again with it off.
  */
 public final class SolarTour {
     private static final String LABEL = System.getProperty("altered_aether.solar_tour", "");
+    private static final boolean LOOKS = Boolean.getBoolean("altered_aether.solar_looks");
     private static final ResourceKey<Level> THE_AETHER =
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("aether", "the_aether"));
     private static final int STAGE_Y = 285, STAGE_OFFSET = 1300;
@@ -101,6 +106,9 @@ public final class SolarTour {
             clear(aether, o);
             aether.setBlockAndUpdate(o.below(), AetherBlocks.HOLYSTONE_BRICKS.get().defaultBlockState());
             SolarTourCreate.stage(aether, o, player);
+            if (LOOKS) {
+                SolarTourCreate.looksStage(aether, o, player);
+            }
             origin = o;
             log("stage at {}", o.toShortString());
         }
@@ -115,6 +123,47 @@ public final class SolarTour {
             if (!level.getBlockState(pos).isAir()) {
                 level.setBlock(pos, air, 2 | 16);
             }
+        }
+    }
+
+    private static List<Step> looks() {
+        List<Step> steps = new ArrayList<>();
+        steps.add(new Step("start", SolarTourCreate::water, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 60, false,
+                () -> shaders(true)));
+        for (String pass : List.of("shaders", "plain")) {
+            if (pass.equals("plain")) {
+                steps.add(new Step("switch", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 5, false,
+                        () -> shaders(false)));
+            }
+            look(steps, "lit_" + pass, new Vec3(-3.5, 5.5, 6), new Vec3(1, 5, 1));
+            look(steps, "lit_top_" + pass, new Vec3(-2.5, 11, 4.5), new Vec3(1, 7.5, 1));
+            look(steps, "idle_" + pass, new Vec3(30, 9.5, 7), new Vec3(35.5, 5.5, 1.5));
+            look(steps, "idle_under_" + pass, new Vec3(31, 0.5, 6), new Vec3(35.5, 4.5, 1.5));
+            look(steps, "lens_near_" + pass, new Vec3(5.6, 1.9, 8), new Vec3(4.5, 0.5, 5));
+            look(steps, "lens_few_blocks_" + pass, new Vec3(-7, 3, 15.5), new Vec3(-4, 0.5, 9));
+            look(steps, "sail_front_" + pass, new Vec3(-23, 4, 6), new Vec3(-24, 3, 0.5));
+            look(steps, "sail_back_" + pass, new Vec3(-29, 4, 6), new Vec3(-30, 3, 0.5));
+            look(steps, "sail_edge_" + pass, new Vec3(-18.4, 3.2, 2.2), new Vec3(-19.5, 2.5, 0.5));
+            look(steps, "campfire_" + pass, new Vec3(-18, 2.2, 7.5), new Vec3(-19.5, 1.3, 5.5));
+        }
+        steps.add(new Step("hotbar", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 60, true, null));
+        return steps;
+    }
+
+    private static void look(List<Step> steps, String name, Vec3 cam, Vec3 look) {
+        steps.add(new Step(name, SolarTourCreate::log, cam, look, 40, false, null));
+    }
+
+    /** Turns Iris's shaderpack on or off, by reflection as Iris isn't on the compile classpath. */
+    private static void shaders(boolean on) {
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Object config = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+            Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
+                    .getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, on);
+            log("shaders {}", on);
+        } catch (ReflectiveOperationException e) {
+            AlteredAether.LOGGER.error("Solar tour: couldn't switch shaders", e);
         }
     }
 
@@ -167,7 +216,7 @@ public final class SolarTour {
             }
             MinecraftServer server = mc.getSingleplayerServer();
             if (steps == null) {
-                steps = script();
+                steps = LOOKS ? looks() : script();
             }
             if (index < 0) {
                 boolean ready = mc.levelRenderer.hasRenderedAllSections() && mc.level.getBlockState(o.below()).isSolid();
@@ -218,6 +267,9 @@ public final class SolarTour {
             index++;
             waited = 0;
             if (index >= steps.size()) {
+                if (LOOKS) {
+                    shaders(true);
+                }
                 log("done");
                 origin = null;
                 mc.stop();
