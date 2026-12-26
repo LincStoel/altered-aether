@@ -116,6 +116,47 @@ final class SolarTourCreate {
         }
     }
 
+    /**
+     * The models tour's row, up south of the field: the aerogel wheel on edge, a jar and a two-high jar under a rod, the
+     * insulator and generator, the plinth, a lens and a lone receiver; and past it a saddled aerwhale with bags.
+     */
+    static void modelsStage(ServerLevel level, BlockPos o, ServerPlayer player) {
+        BlockPos row = o.offset(0, 20, 30);
+        for (BlockPos pos : BlockPos.betweenClosed(row.offset(-5, 0, 0), row.offset(9, 3, 0))) {
+            level.removeBlock(pos, false);
+        }
+        level.setBlockAndUpdate(row.offset(-8, 1, 0), ours("aerogel_wheel").defaultBlockState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        level.setBlockAndUpdate(row.offset(-5, 0, 0), ours("aether_jar").defaultBlockState());
+        level.setBlockAndUpdate(row.offset(-3, 0, 0), ours("aether_jar").defaultBlockState());
+        level.setBlockAndUpdate(row.offset(-3, 1, 0), ours("aether_jar").defaultBlockState());
+        level.setBlockAndUpdate(row.offset(-3, 2, 0),
+                net.minecraft.world.level.block.Blocks.LIGHTNING_ROD.defaultBlockState());
+        level.setBlockAndUpdate(row.offset(-1, 0, 0), ours("squall_insulator").defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        level.setBlockAndUpdate(row.offset(1, 0, 0), ours("squall_generator").defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        level.setBlockAndUpdate(row.offset(4, 0, 0), ours("essence_plinth").defaultBlockState());
+        level.setBlockAndUpdate(row.offset(6, 0, 0), CreateSolar.ZANITE_LENS.get().defaultBlockState());
+        level.setBlockAndUpdate(row.offset(8, 0, 0), CreateSolar.SOLAR_RECEIVER.get().defaultBlockState());
+
+        var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(o.offset(-7, 22, 50));
+        level.getEntitiesOfClass(com.linc.alteredaether.entity.TamedAerwhale.class,
+                new net.minecraft.world.phys.AABB(o).inflate(96)).forEach(net.minecraft.world.entity.Entity::discard);
+        var whale = com.linc.alteredaether.registry.AARegistries.TAMED_AERWHALE.get().create(level);
+        whale.moveTo(at.x, at.y, at.z, 0, 0);
+        whale.setYRotData(0);
+        whale.setNoAi(true);
+        whale.setOwnerUUID(player.getUUID());
+        whale.equipSaddle(new ItemStack(net.minecraft.world.item.Items.SADDLE), null);
+        whale.setChest(true);
+        level.addFreshEntity(whale);
+    }
+
+    private static Block ours(String name) {
+        return BuiltInRegistries.BLOCK.get(AlteredAether.id(name));
+    }
+
     /** Waters the receiver (formed a tick after it was built, so long before the tour's first step), then logs it. */
     static void water(ServerLevel level) {
         BlockPos o = SolarTour.origin();

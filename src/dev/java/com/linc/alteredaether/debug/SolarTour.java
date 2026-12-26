@@ -53,11 +53,14 @@ import java.util.function.Consumer;
  *
  * <p>With {@code altered_aether.solar_looks} true ({@code -PaaSolarLooks=true}) it shoots how the textures look
  * instead: that receiver and its lenses, an idle 3x3 receiver, sheets of Aether sails, the ambrosium campfire and the
- * items in the hotbar, all with the shaderpack on (names in {@code _shaders}) and again with it off.
+ * items in the hotbar, all with the shaderpack on (names in {@code _shaders}) and again with it off. Set to
+ * {@code models}, it shoots the electric machines, the plinth, a lens and a receiver close up and a saddled aerwhale with
+ * bags in both the Aether's model settings, from the same cameras each run, to compare two versions of the models.
  */
 public final class SolarTour {
     private static final String LABEL = System.getProperty("altered_aether.solar_tour", "");
-    private static final boolean LOOKS = Boolean.getBoolean("altered_aether.solar_looks");
+    private static final String LOOK = System.getProperty("altered_aether.solar_looks", "false");
+    private static final boolean MODELS = LOOK.equals("models"), LOOKS = MODELS || LOOK.equals("true");
     private static final ResourceKey<Level> THE_AETHER =
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("aether", "the_aether"));
     private static final int STAGE_Y = 285, STAGE_OFFSET = 1300;
@@ -106,7 +109,9 @@ public final class SolarTour {
             clear(aether, o);
             aether.setBlockAndUpdate(o.below(), AetherBlocks.HOLYSTONE_BRICKS.get().defaultBlockState());
             SolarTourCreate.stage(aether, o, player);
-            if (LOOKS) {
+            if (MODELS) {
+                SolarTourCreate.modelsStage(aether, o, player);
+            } else if (LOOKS) {
                 SolarTourCreate.looksStage(aether, o, player);
             }
             origin = o;
@@ -147,6 +152,32 @@ public final class SolarTour {
             look(steps, "campfire_" + pass, new Vec3(-18, 2.2, 7.5), new Vec3(-19.5, 1.3, 5.5));
         }
         steps.add(new Step("hotbar", level -> { }, new Vec3(1, 14, 22), new Vec3(1, 2, 1), 60, true, null));
+        return steps;
+    }
+
+    private static List<Step> models() {
+        List<Step> steps = new ArrayList<>();
+        steps.add(new Step("start", level -> { }, new Vec3(0, 24, 38), new Vec3(0, 21, 30), 60, false,
+                () -> shaders(false)));
+        look(steps, "wheel", new Vec3(-7, 22.2, 33.4), new Vec3(-7.5, 21.5, 30.5));
+        look(steps, "jar", new Vec3(-3.7, 21.4, 32.2), new Vec3(-4, 20.8, 30.5));
+        look(steps, "bowls", new Vec3(0.2, 22.2, 32.6), new Vec3(0.4, 20.3, 30.5));
+        look(steps, "bowls_below", new Vec3(0.2, 19.6, 32.8), new Vec3(0.4, 20.6, 30.5));
+        look(steps, "plinth", new Vec3(4.6, 21.4, 32.4), new Vec3(4.5, 20.4, 30.5));
+        look(steps, "lens", new Vec3(7.4, 21.3, 32.2), new Vec3(6.5, 20.4, 30.5));
+        look(steps, "receiver", new Vec3(9.5, 21.6, 32.8), new Vec3(8.5, 20.4, 30.5));
+        for (boolean classic : new boolean[]{false, true}) {
+            String tag = classic ? "_classic" : "";
+            steps.add(new Step("switch" + tag, level -> { }, new Vec3(-7, 30, 62), new Vec3(-7, 24, 50), 5, false,
+                    () -> com.aetherteam.aether.AetherConfig.CLIENT.legacy_models.set(classic)));
+            look(steps, "whale_side" + tag, new Vec3(1, 24.5, 50.6), new Vec3(-7, 23.5, 50.5));
+            look(steps, "whale_front" + tag, new Vec3(-1.5, 28, 56.5), new Vec3(-7, 24, 50.5));
+            look(steps, "whale_strap" + tag, new Vec3(-3.5, 25, 53.5), new Vec3(-7, 23.8, 51));
+            look(steps, "whale_top" + tag, new Vec3(-7, 33, 51), new Vec3(-7, 24, 50.5));
+            look(steps, "whale_under" + tag, new Vec3(-2.5, 19.5, 54), new Vec3(-7, 23, 50.5));
+        }
+        steps.add(new Step("restore", level -> { }, new Vec3(0, 24, 38), new Vec3(0, 21, 30), 5, false,
+                () -> com.aetherteam.aether.AetherConfig.CLIENT.legacy_models.set(false)));
         return steps;
     }
 
@@ -216,7 +247,7 @@ public final class SolarTour {
             }
             MinecraftServer server = mc.getSingleplayerServer();
             if (steps == null) {
-                steps = LOOKS ? looks() : script();
+                steps = MODELS ? models() : LOOKS ? looks() : script();
             }
             if (index < 0) {
                 boolean ready = mc.levelRenderer.hasRenderedAllSections() && mc.level.getBlockState(o.below()).isSolid();
