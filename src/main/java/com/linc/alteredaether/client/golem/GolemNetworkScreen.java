@@ -180,6 +180,10 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         boolean focused = search != null && search.isFocused();
         if (search == null) {
             restoreScroll = SCROLLS.getOrDefault(memoryKey(), -1);
+            if (synced() && jei != null) {
+                // following JEI, the search is whatever JEI's is, from the start
+                text = syncedOurs = syncedJei = jei.text();
+            }
         }
         int right = GRID_X + COLUMNS * TILE;
         clearButton = place(new SpriteButton(BUTTON, BUTTON, () -> sprite("clear"), () -> style, button -> {
@@ -1096,17 +1100,10 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     @Override
     public void removed() {
         super.removed();
-        if (minecraft != null && minecraft.player != null && minecraft.player.containerMenu == menu) {
-            // only covered, by a JEI recipe say: this screen comes back as it was
-            return;
-        }
-        // the next opening starts with an empty search; followed, JEI's would bring the text back, so it goes too
-        boolean searching = search != null && !search.getValue().isEmpty();
-        if (searching && synced() && jei != null) {
-            jei.setText("");
-        }
-        // where a search's results were scrolled to means nothing without it
-        SCROLLS.put(memoryKey(), searching ? 0 : scroll);
+        // the next opening starts with an empty search, unless it follows JEI's, which stays; where a search's results
+        // were scrolled to means nothing without it
+        boolean forgotten = search != null && !search.getValue().isEmpty() && !synced();
+        SCROLLS.put(memoryKey(), forgotten ? 0 : scroll);
     }
 
     /** The key this network's scroll is kept by: the dimension and the network. */
