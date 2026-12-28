@@ -166,12 +166,8 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     /** A scroll to put back once the list first arrives (from the last time this tablet was open), or -1. */
     private double restoreScroll = -1;
 
-    /** What a tablet's screen showed when it closed: its search and scroll. */
-    private record Remembered(String search, double scroll) {
-    }
-
-    /** Each tablet's {@link Remembered}, this session, by dimension and place. */
-    private static final Map<String, Remembered> REMEMBERED = new HashMap<>();
+    /** How far each tablet's list was scrolled when its screen closed, this session, by dimension and place. */
+    private static final Map<String, Double> SCROLLS = new HashMap<>();
     private static final int MESSAGE_MS = 3000;
     @Nullable
     private Long flashed;
@@ -198,11 +194,7 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
         String text = search != null ? search.getValue() : "";
         boolean focused = search != null && search.isFocused();
         if (search == null) {
-            Remembered remembered = REMEMBERED.get(memoryKey());
-            if (remembered != null) {
-                text = remembered.search();
-                restoreScroll = remembered.scroll();
-            }
+            restoreScroll = SCROLLS.getOrDefault(memoryKey(), -1.0);
         }
         search = addRenderableWidget(new EditBox(font, 0, 0, CARD_W + SCROLLBAR_WIDTH + 2 - 5, BUTTON - 2,
                 Component.translatable(KEY + "search")));
@@ -1076,12 +1068,13 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
      */
     private void clicked(Row row, boolean ctrl) {
         if (ctrl) {
-            boolean picked = pickOf(row.key()) != null;
-            if (!picked && menu.picks().size() >= GolemSelections.MAX) {
+            GolemSelections.Pick picked = pickOf(row.key());
+            if (picked == null && menu.picks().size() >= GolemSelections.MAX) {
                 refuse(row);
                 return;
             }
-            menu.togglePick(unitOf(row));
+            // a pick is dropped as it is: less than the chain once some of its chests were opened
+            menu.togglePick(picked != null ? picked.chests() : unitOf(row));
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.4F));
             return;
         }
@@ -1347,10 +1340,11 @@ public final class GolemTabletScreen extends AbstractContainerScreen<GolemTablet
     @Override
     public void removed() {
         super.removed();
-        REMEMBERED.put(memoryKey(), new Remembered(search == null ? "" : search.getValue(), scroll));
+        // the next opening starts with an empty search, and where its results were scrolled to means nothing without it
+        SCROLLS.put(memoryKey(), search != null && !search.getValue().isEmpty() ? 0.0 : scroll);
     }
 
-    /** The key this tablet's search and scroll are kept by: its dimension and place. */
+    /** The key this tablet's scroll is kept by: its dimension and place. */
     private String memoryKey() {
         String dimension = minecraft == null || minecraft.level == null ? ""
                 : minecraft.level.dimension().location().toString();

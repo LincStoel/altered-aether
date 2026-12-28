@@ -478,7 +478,7 @@ public final class AAGolemProvider extends JsonDataProvider {
         lang.put(guide + "find.open.title", "Open the list");
         lang.put(guide + "find.open", "Use an empty hand on the golem.");
         lang.put(guide + "find.glow.title", "Click an item");
-        lang.put(guide + "find.glow", "Chests holding it glow for 30 seconds. Each item you pick gets its own colour.");
+        lang.put(guide + "find.glow", "Chests holding it glow for 30 seconds, or until you open them. Each item you pick gets its own colour.");
         lang.put(guide + "find.recipe.title", "Press + on a JEI recipe");
         lang.put(guide + "find.recipe", "Picks out every ingredient you have stored.");
         lang.put(guide + "find.jade.title", "Look at a chest");

@@ -165,7 +165,7 @@ To reserve a chest for one item in either mode, put that item in an item frame o
 
 ### Finding your stuff
 
-Use the golem with an empty hand to open the **Golem Chest Network**, which lists everything in its linked storage. Search for an item, click it, and the chests holding it light up for 30 seconds. With JEI, the "+" button on a recipe picks out all of its ingredients.
+Use the golem with an empty hand to open the **Golem Chest Network**, which lists everything in its linked storage. Search for an item, click it, and the chests holding it light up for 30 seconds, or until you open them. With JEI, the "+" button on a recipe picks out all of its ingredients.
 
 ### Golem tablets
 

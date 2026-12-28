@@ -111,12 +111,8 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         }
     }
 
-    /** What the screen showed when it closed: its search and scroll. */
-    private record Remembered(String search, int scroll) {
-    }
-
-    /** Each network's {@link Remembered}, this session, by dimension and network. */
-    private static final Map<String, Remembered> REMEMBERED = new HashMap<>();
+    /** How far each network's list was scrolled when its screen closed, this session, by dimension and network. */
+    private static final Map<String, Integer> SCROLLS = new HashMap<>();
     /**
      * Whether the key last pressed reached this screen and nothing took it (JEI's keys over an item, the inventory key),
      * so the character it types may start a search. Set by {@link #keyArrived} and {@link #keyLeft}.
@@ -183,11 +179,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         String text = search != null ? search.getValue() : "";
         boolean focused = search != null && search.isFocused();
         if (search == null) {
-            Remembered remembered = REMEMBERED.get(memoryKey());
-            if (remembered != null) {
-                text = remembered.search();
-                restoreScroll = remembered.scroll();
-            }
+            restoreScroll = SCROLLS.getOrDefault(memoryKey(), -1);
         }
         int right = GRID_X + COLUMNS * TILE;
         clearButton = place(new SpriteButton(BUTTON, BUTTON, () -> sprite("clear"), () -> style, button -> {
@@ -218,7 +210,7 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
         search.setTooltipDelay(Duration.ofMillis(500));
         search.setValue(text);
         search.setFocused(focused);
-        // a new search starts at the top (and a remembered scroll, for the old search, is dropped)
+        // a new search starts at the top (and a remembered scroll, for the whole list, is dropped)
         search.setResponder(value -> {
             scroll = 0;
             restoreScroll = -1;
@@ -1104,10 +1096,20 @@ public final class GolemNetworkScreen extends AbstractContainerScreen<GolemNetwo
     @Override
     public void removed() {
         super.removed();
-        REMEMBERED.put(memoryKey(), new Remembered(search == null ? "" : search.getValue(), scroll));
+        if (minecraft != null && minecraft.player != null && minecraft.player.containerMenu == menu) {
+            // only covered, by a JEI recipe say: this screen comes back as it was
+            return;
+        }
+        // the next opening starts with an empty search; followed, JEI's would bring the text back, so it goes too
+        boolean searching = search != null && !search.getValue().isEmpty();
+        if (searching && synced() && jei != null) {
+            jei.setText("");
+        }
+        // where a search's results were scrolled to means nothing without it
+        SCROLLS.put(memoryKey(), searching ? 0 : scroll);
     }
 
-    /** The key this network's search and scroll are kept by: the dimension and the network. */
+    /** The key this network's scroll is kept by: the dimension and the network. */
     private String memoryKey() {
         String dimension = minecraft == null || minecraft.level == null ? ""
                 : minecraft.level.dimension().location().toString();

@@ -1167,7 +1167,7 @@ public final class GolemTour {
                 com.linc.alteredaether.entity.golem.GolemSelections.replace(player(level), net, level, List.of());
             }
             openTablet(level, WALL_TABLET, cam);
-        }, cam, look, 10, true, () -> logTabletClient("picks cleared, reopened (search and scroll remembered)")));
+        }, cam, look, 10, true, () -> logTabletClient("picks cleared, reopened (search empty)")));
     }
 
     /** The dyes the look steps draw the screens in: all sixteen for the tablet, a light, mid and dark for the network. */

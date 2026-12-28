@@ -112,7 +112,7 @@ public final class GolemNetworkMenu extends AbstractContainerMenu implements Gol
         return golemId;
     }
 
-    /** The network's id, as it was when the screen opened (what the screen remembers its search by). */
+    /** The network's id, as it was when the screen opened (what the screen remembers its scroll by). */
     public UUID netId() {
         return netId;
     }

@@ -694,6 +694,73 @@ public final class GolemTabletTests {
         }).thenSucceed();
     }
 
+    /** Uses the block at {@code at} as {@code player}, and says its menu opened (a fake player's never does). */
+    private static void open(GameTestHelper helper, FakePlayer player, BlockPos at) {
+        BlockPos abs = helper.absolutePos(at);
+        player.gameMode.useItemOn(player, helper.getLevel(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(abs.getCenter(), net.minecraft.core.Direction.UP, abs, false));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(player, player.containerMenu));
+    }
+
+    /** Opening a chest takes it out of the storage picked: a chain keeps its others, and a lone chest's pick goes. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void openingAPickedChestDropsIt(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        selectionChests(helper);
+        tablet(helper);
+        FakePlayer player = player(helper, "tablet-opener");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            ServerLevel level = helper.getLevel();
+            GolemNetworks.Net net = net(helper, golem);
+            long a = key(helper, at[0]), b = key(helper, at[1]), c = key(helper, at[2]);
+            ItemStack icon = new ItemStack(Items.CHEST);
+            GolemSelections.toggleChests(player, net, level, List.of(a, b), icon);
+            GolemSelections.toggleChests(player, net, level, List.of(c), icon);
+            open(helper, player, at[2]);
+            List<GolemSelections.Pick> picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().chests().equals(List.of(a, b)),
+                    "opening c should drop its pick alone: " + picks);
+            open(helper, player, at[0]);
+            picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().chests().equals(List.of(b)),
+                    "opening a should leave b picked: " + picks);
+            // the chain picked again takes the place of what was left of it
+            GolemSelections.toggleChests(player, net, level, List.of(a, b), icon);
+            picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().chests().equals(List.of(a, b)),
+                    "picking the chain again gave " + picks);
+        }).thenSucceed();
+    }
+
+    /** Opening a chest a picked item lights puts that chest out; the item stays picked until all holding it are opened. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void openingEveryChestOfAPickedItemDropsIt(GameTestHelper helper) {
+        floor(helper);
+        GravititeGolem golem = golem(helper, HOME);
+        chest(helper, new BlockPos(12, 2, 12), stacks(Items.DIAMOND, 1));
+        chest(helper, new BlockPos(20, 2, 12), stacks(Items.DIAMOND, 1));
+        chest(helper, new BlockPos(12, 2, 20));
+        tablet(helper);
+        FakePlayer player = player(helper, "network-opener");
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            BlockPos[] at = selectionStage(helper, golem);
+            GolemSelections.toggle(player, net(helper, golem), helper.getLevel(), new ItemStack(Items.DIAMOND));
+            open(helper, player, at[2]);
+            List<GolemSelections.Pick> picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().found().isEmpty(),
+                    "opening a chest without diamonds changed the picks: " + picks);
+            open(helper, player, at[0]);
+            picks = picks(helper, player, golem);
+            helper.assertTrue(picks.size() == 1 && picks.getFirst().found().equals(java.util.Set.of(key(helper, at[0]))),
+                    "the first chest should be found, the pick kept: " + picks);
+            open(helper, player, at[1]);
+            helper.assertTrue(picks(helper, player, golem).isEmpty(), "every chest was opened, but the pick is still there");
+        }).thenSucceed();
+    }
+
     /** With nothing replaced, undo does nothing; nor does a replace of nothing, or with the same picks, keep one. */
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void undoWithNothingToUndoDoesNothing(GameTestHelper helper) {
