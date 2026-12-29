@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.5.4
+
+### New
+- **Native allays:** allays gather around crystal trees. Every new crystal island has one to three, and groups live in the crystal-leaved parts of the Skyroot Cathedral. `familiar_density` in the common config sets how many there are.
+- **Golems and modded chests:** golems can link Ascended Quark's and Aether: Beyond Parity's chests, and use both halves of Ars Nouveau's archwood double chests.
+- **Filled buckets:** golems keep filled buckets that don't stack (water, lava, milk, fish and other mods') together, and put them in the Quark crates used for equipment. Pack makers can add to them with the `altered_aether:golem_category/filled_buckets` tag.
+- **Aether Sail Ponder scene.**
+
+### Changed
+- **Golem Chest Network:**
+  - Opening a chest that holds a picked item stops its glow.
+  - Storage holding a picked item glows from within, and through walls. `picked_glow_through_walls` in the client config turns the second part off.
+  - The network and tablet screens open with an empty search, unless the network screen's follows JEI's.
+- **In-game help:** the JEI guides are split into short pages, and the tooltips, Ponder captions and golem messages are shorter and plainer.
+- **Ponder:** long scenes are split up, and captions stay up long enough to read.
+- **Textures and models:** the Solar Receiver, Zanite Lens, Aether Sail frame and ambrosium campfire flame are redrawn, and the aerwhale saddle and Aerogel Wheel are cleaned up.
+
+### Fixed
+- Essence orbs and their rings being painted over by blocks in Ponder.
+- The Zanite Lens tooltip saying 64 lenses heat a full boiler. It takes 288.
+
+## 1.5.3
+
+### Removed
+- **Campfire respawning:** the ambrosium campfire no longer sets your respawn point, and the `any_campfire_sets_respawn` setting is gone. The campfire itself stays.
+
 ## 1.5.2
 
 ### New
